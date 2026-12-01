@@ -1,3 +1,6 @@
+using Hotel.API.Configuracion;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 using Hotel.AccesoDatos.Contexto;
 using Hotel.AccesoDatos.Implementaciones;
 using Hotel.API.Middleware;
@@ -33,6 +36,13 @@ builder.Services.AddHospedajeLogicaNegocio();
 builder.Services.AddRestauranteFinanzasLogicaNegocio();
 builder.Services.AddScoped<IHospedajeAD, HospedajeAD>();
 builder.Services.AddScoped<IEstadoOperativoAD, EstadoOperativoAD>();
+builder.Services.AddSingleton<IContrasenaAD, ContrasenaAD>();
+builder.Services.AddSingleton<ITokenAD, TokenAD>();
+builder.Services.AddScoped<IAutenticacionAD, AutenticacionAD>();
+builder.Services.AddScoped<IAutenticacionLN, AutenticacionLN>();
+builder.Services.AddScoped<ICuentaAD, CuentaAD>();
+builder.Services.AddScoped<IPerfilLN, PerfilLN>();
+builder.Services.AgregarCorsWeb(builder.Configuration);
 builder.Services.AddScoped<IRestauranteFinanzasAD, RestauranteFinanzasAD>();
 
 var issuer = builder.Configuration["Jwt:Issuer"];
@@ -49,6 +59,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         options.MapInboundClaims = false;
         options.TokenValidationParameters = new TokenValidationParameters
         {
+            RoleClaimType = "role",
+            NameClaimType = "sub",
             ValidateIssuer = true,
             ValidIssuer = issuer,
             ValidateAudience = true,
@@ -95,39 +107,86 @@ builder.Services.AddAuthorization(options =>
         policy.RequireClaim("permission", "Menu.Editar");
     });
 
-	options.AddPolicy("Clientes.Leer", policy =>
-	{
-		policy.RequireAuthenticatedUser();
-		policy.RequireClaim("permission", "Clientes.Leer");
-	});
+    options.AddPolicy("Clientes.Leer", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("permission", "Clientes.Leer");
+    });
 
-	options.AddPolicy("Clientes.Editar", policy =>
-	{
-		policy.RequireAuthenticatedUser();
-		policy.RequireClaim("permission", "Clientes.Editar");
-	});
+    options.AddPolicy("Clientes.Editar", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("permission", "Clientes.Editar");
+    });
 
 
-	options.AddPolicy("Habitaciones.CambiarEstado", policy =>
-	{
-		policy.RequireAuthenticatedUser();
-		policy.RequireClaim("permission", "Habitaciones.CambiarEstado");
-	});
+    options.AddPolicy("Habitaciones.CambiarEstado", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("permission", "Habitaciones.CambiarEstado");
+    });
 
-	options.AddPolicy("Parametros.Editar", policy =>
-	{
-		policy.RequireAuthenticatedUser();
-		policy.RequireClaim("permission", "Parametros.Editar");
-	});
+    options.AddPolicy("Parametros.Editar", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("permission", "Parametros.Editar");
+    });
 
-	options.AddPolicy("Usuarios.Gestionar", policy =>
-	{
-		policy.RequireAuthenticatedUser();
-		policy.RequireClaim("permission", "Usuarios.Gestionar");
-	});
+    options.AddPolicy("Usuarios.Gestionar", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("permission", "Usuarios.Gestionar");
+    });
 
+    options.AddPolicy("Auditoria.Ver", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("permission", "Auditoria.Ver");
+    });
+
+    options.AddPolicy("Descuentos.Gestionar", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("permission", "Descuentos.Gestionar");
+    });
+    options.AddPolicy("Habitaciones.Historial", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("permission", "Habitaciones.CambiarEstado", "Auditoria.Ver");
+    });
 });
 
+int solicitudesPorMinuto = Math.Clamp(
+    builder.Configuration.GetValue<int?>("Autenticacion:SolicitudesPorMinuto") ?? 30,
+    1,
+    120);
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("autenticacion", contexto =>
+    {
+        string direccion = contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida";
+        return RateLimitPartition.GetFixedWindowLimiter(direccion, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = solicitudesPorMinuto,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        });
+    });
+
+    options.OnRejected = async (contexto, cancellationToken) =>
+    {
+        contexto.HttpContext.Response.Headers.CacheControl = "no-store";
+        await contexto.HttpContext.Response.WriteAsJsonAsync(new Microsoft.AspNetCore.Mvc.ProblemDetails
+        {
+            Status = StatusCodes.Status429TooManyRequests,
+            Title = "Demasiadas solicitudes",
+            Detail = "Esperá un minuto antes de volver a intentar."
+        }, cancellationToken);
+    };
+});
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
@@ -140,8 +199,21 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+app.UseCors(CorsConfiguracion.NombrePolitica);
 app.UseHttpsRedirection();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+if (args.Length == 2 && args[0] == "--configurar-contrasena")
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException("La configuración interactiva está habilitada únicamente en Desarrollo.");
+    }
+
+    await ConfigurarContrasenaDesarrollo.EjecutarAsync(app.Services, args[1]);
+    return;
+}
+
 app.Run();

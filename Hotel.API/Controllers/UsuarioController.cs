@@ -1,5 +1,5 @@
-﻿
 using Hotel.Dominio.InterfazLN;
+using Hotel.Dominio.EntidadesTipadas;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -53,7 +53,45 @@ public class UsuarioController : ControllerBase
 		return StatusCode(resultado.EstadoHttp, resultado);
 	}
 
-	// PATCH: api/Usuario/5/estado/2
+    [HttpPost]
+    public async Task<IActionResult> Insertar(
+        [FromBody] TCrearUsuario datos,
+        CancellationToken cancellationToken = default)
+    {
+        if (!IntentarObtenerUsuarioId(out int usuarioId))
+        {
+            return Unauthorized();
+        }
+
+        var resultado = await _usuarioLN.InsertarAsync(
+            usuarioId: usuarioId,
+            datos: datos,
+            cancellationToken: cancellationToken);
+
+        return StatusCode(resultado.EstadoHttp, resultado);
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Modificar(
+        int id,
+        [FromBody] TModificarUsuario datos,
+        CancellationToken cancellationToken = default)
+    {
+        if (!IntentarObtenerUsuarioId(out int usuarioId))
+        {
+            return Unauthorized();
+        }
+
+        var resultado = await _usuarioLN.ModificarAsync(
+            usuarioId: usuarioId,
+            id: id,
+            datos: datos,
+            cancellationToken: cancellationToken);
+
+        return StatusCode(resultado.EstadoHttp, resultado);
+    }
+
+    // PATCH: api/Usuario/5/estado/2
 	[HttpPatch("{usuarioDestinoId:int}/estado/{estadoId:int}")]
 	public async Task<IActionResult> CambiarEstado(
 		int usuarioDestinoId,
@@ -114,6 +152,6 @@ public class UsuarioController : ControllerBase
 	{
 		return int.TryParse(
 			User.FindFirst("sub")?.Value,
-			out usuarioId);
+			out usuarioId) && usuarioId > 0;
 	}
 }

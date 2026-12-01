@@ -28,7 +28,12 @@ public class HistorialEstadoHabitacionLN : BaseHospedajeLN<HistorialEstadoHabita
             return Fallar<List<THistorialEstadoHabitacion>>("Revisá la página y el tamaño solicitado (1 a 100).", 400);
         }
 
-        if (!await TienePermisoAsync(usuarioId, "Habitaciones.Leer", cancellationToken))
+        bool puedeGestionarHabitaciones = await TienePermisoAsync(
+            usuarioId, "Habitaciones.CambiarEstado", cancellationToken);
+        bool puedeAuditar = await TienePermisoAsync(
+            usuarioId, "Auditoria.Ver", cancellationToken);
+
+        if (!puedeGestionarHabitaciones && !puedeAuditar)
         {
             return Fallar<List<THistorialEstadoHabitacion>>("No tenés permiso para consultar el historial.", 403);
         }

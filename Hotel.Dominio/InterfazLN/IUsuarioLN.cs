@@ -12,6 +12,17 @@ public interface IUsuarioLN
     Task<Respuesta<TUsuario>> ObtenerAsync(
         int usuarioId, int id, CancellationToken cancellationToken = default);
 
+    Task<Respuesta<TUsuario>> InsertarAsync(
+        int usuarioId,
+        TCrearUsuario datos,
+        CancellationToken cancellationToken = default);
+
+    Task<Respuesta<TUsuario>> ModificarAsync(
+        int usuarioId,
+        int id,
+        TModificarUsuario datos,
+        CancellationToken cancellationToken = default);
+
     Task<Respuesta<bool>> CambiarEstadoAsync(
         int usuarioId,
         int usuarioDestinoId,

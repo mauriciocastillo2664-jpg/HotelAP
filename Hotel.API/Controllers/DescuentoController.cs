@@ -1,4 +1,4 @@
-﻿
+
 using Hotel.Dominio.EntidadesTipadas;
 using Hotel.Dominio.InterfazLN;
 using Microsoft.AspNetCore.Authorization;
@@ -8,7 +8,7 @@ namespace Hotel.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Policy = "Parametros.Editar")]
+[Authorize(Policy = "Descuentos.Gestionar")]
 public class DescuentoController : ControllerBase
 {
 	private readonly IDescuentoLN _logicaNegocio;

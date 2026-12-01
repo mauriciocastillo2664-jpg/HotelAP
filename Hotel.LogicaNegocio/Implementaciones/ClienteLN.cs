@@ -12,12 +12,16 @@ namespace Hotel.LogicaNegocio.Implementaciones;
 
 public class ClienteLN : BaseLN<ClienteLN>, IClienteLN
 {
+    private readonly ICuentaAD _cuentas;
+
     public ClienteLN(
         IUnidadTrabajoEF unidadDeTrabajo,
         IMapper mapper,
-        ILogger<ClienteLN> logger)
+        ILogger<ClienteLN> logger,
+        ICuentaAD cuentas)
         : base(unidadDeTrabajo, logger, mapper)
     {
+        _cuentas = cuentas;
     }
 
     public Task<Respuesta<List<TCliente>>> ListarAsync(
@@ -140,49 +144,112 @@ public class ClienteLN : BaseLN<ClienteLN>, IClienteLN
             return Fallar<TCliente>(error, 400);
         }
 
-        var entidad = await _unidadDeTrabajo.Repositorio<Cliente>().ObtenerEntidadAsync(
-            registro => registro.Id == datos.Id, cancellationToken);
-
-        if (entidad == null)
+        Respuesta<TCliente>? fallo = null;
+        await _unidadDeTrabajo.EjecutarEnTransaccionAsync(async token =>
         {
-            return Fallar<TCliente>("No existe el registro a modificar.", 404);
+            await _cuentas.BloquearIdentificadoresAsync(token);
+            int? usuarioVinculadoId = await _unidadDeTrabajo.Repositorio<Usuario>().Consultar()
+                .Where(usuario => usuario.ClienteId == datos.Id)
+                .Select(usuario => (int?)usuario.Id)
+                .SingleOrDefaultAsync(token);
+
+            if (usuarioVinculadoId.HasValue)
+            {
+                var usuario = await _cuentas.BloquearUsuarioAsync(usuarioVinculadoId.Value, token);
+                if (usuario == null)
+                {
+                    fallo = Fallar<TCliente>("La cuenta vinculada cambió. Volvé a consultar el cliente.", 409);
+                    return;
+                }
+            }
+
+            var entidad = await _cuentas.BloquearClienteAsync(datos.Id, token);
+            if (entidad == null)
+            {
+                fallo = Fallar<TCliente>("No existe el registro a modificar.", 404);
+                return;
+            }
+
+            if (datos.RowVersion == null || !datos.RowVersion.SequenceEqual(entidad.RowVersion))
+            {
+                fallo = Fallar<TCliente>("El registro cambió. Actualizá los datos antes de modificarlo.", 409);
+                return;
+            }
+
+            if (usuarioVinculadoId.HasValue)
+            {
+                bool cambiaDatosCompartidos = datos.TipoIdentificacionId != entidad.TipoIdentificacionId
+                    || datos.NumeroIdentificacion.Trim() != entidad.NumeroIdentificacion
+                    || datos.Nombres.Trim() != entidad.Nombres
+                    || datos.Apellidos.Trim() != entidad.Apellidos
+                    || datos.Email.Trim() != entidad.Email
+                    || (datos.Telefono ?? string.Empty).Trim() != (entidad.Telefono ?? string.Empty).Trim();
+
+                if (cambiaDatosCompartidos)
+                {
+                    fallo = Fallar<TCliente>(
+                        "Editá los datos compartidos desde Cuenta o Perfil para mantener la información sincronizada.",
+                        409);
+                    return;
+                }
+            }
+
+            bool tipoValido = await _unidadDeTrabajo.Repositorio<TipoIdentificacion>().Consultar()
+                .AnyAsync(registro => registro.Id == datos.TipoIdentificacionId && registro.Activo, token);
+            if (!tipoValido)
+            {
+                fallo = Fallar<TCliente>("La referencia TipoIdentificacionId no existe o está inactiva.", 400);
+                return;
+            }
+
+            if (datos.DescuentoId.HasValue)
+            {
+                bool descuentoValido = await _unidadDeTrabajo.Repositorio<Descuento>().Consultar()
+                    .AnyAsync(registro => registro.Id == datos.DescuentoId && registro.Activo, token);
+                if (!descuentoValido)
+                {
+                    fallo = Fallar<TCliente>("La referencia DescuentoId no existe o está inactiva.", 400);
+                    return;
+                }
+            }
+
+            bool existe = await _unidadDeTrabajo.Repositorio<Cliente>().Consultar()
+                .AnyAsync(registro => registro.Id != datos.Id
+                    && (registro.Email == datos.Email.Trim()
+                        || (registro.TipoIdentificacionId == datos.TipoIdentificacionId
+                            && registro.NumeroIdentificacion == datos.NumeroIdentificacion.Trim())), token);
+            if (existe)
+            {
+                fallo = Fallar<TCliente>("Ya existe un registro con esos datos únicos.", 409);
+                return;
+            }
+
+            if (!usuarioVinculadoId.HasValue)
+            {
+                _mapper.Map(datos, entidad);
+                entidad.NumeroIdentificacion = datos.NumeroIdentificacion.Trim();
+                entidad.Nombres = datos.Nombres.Trim();
+                entidad.Apellidos = datos.Apellidos.Trim();
+                entidad.Email = datos.Email.Trim();
+            }
+            else
+            {
+                entidad.Nacionalidad = datos.Nacionalidad;
+                entidad.FechaNacimiento = datos.FechaNacimiento;
+                entidad.Preferencias = datos.Preferencias;
+                entidad.DescuentoId = datos.DescuentoId;
+            }
+
+            _unidadDeTrabajo.Repositorio<Cliente>().Modificar(entidad);
+        }, cancellationToken);
+
+        if (fallo != null)
+        {
+            return fallo;
         }
 
-        if (datos.RowVersion == null || !datos.RowVersion.SequenceEqual(entidad.RowVersion))
-        {
-            return Fallar<TCliente>("El registro cambió. Actualizá los datos antes de modificarlo.", 409);
-        }
-
-        if (!await _unidadDeTrabajo.Repositorio<TipoIdentificacion>().Consultar()
-            .AnyAsync(registro => registro.Id == datos.TipoIdentificacionId && registro.Activo, cancellationToken))
-        {
-            return Fallar<TCliente>("La referencia TipoIdentificacionId no existe o está inactiva.", 400);
-        }
-
-        if (datos.DescuentoId.HasValue && !await _unidadDeTrabajo.Repositorio<Descuento>().Consultar()
-            .AnyAsync(registro => registro.Id == datos.DescuentoId && registro.Activo, cancellationToken))
-        {
-            return Fallar<TCliente>("La referencia DescuentoId no existe o está inactiva.", 400);
-        }
-
-        bool existe = await _unidadDeTrabajo.Repositorio<Cliente>().Consultar()
-            .AnyAsync(registro => registro.Id != datos.Id && (registro.Email == datos.Email.Trim() || (registro.TipoIdentificacionId == datos.TipoIdentificacionId && registro.NumeroIdentificacion == datos.NumeroIdentificacion.Trim())), cancellationToken);
-
-        if (existe)
-        {
-            return Fallar<TCliente>("Ya existe un registro con esos datos únicos.", 409);
-        }
-
-        _mapper.Map(datos, entidad);
-        entidad.NumeroIdentificacion = datos.NumeroIdentificacion.Trim();
-        entidad.Nombres = datos.Nombres.Trim();
-        entidad.Apellidos = datos.Apellidos.Trim();
-        entidad.Email = datos.Email.Trim();
-        _unidadDeTrabajo.Repositorio<Cliente>().Modificar(entidad);
-        await _unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
-        _logger.LogInformation("Se guardó Cliente con identificador {Id}.", entidad.Id);
-
-        return await ObtenerAsync(entidad.Id, cancellationToken);
+        _logger.LogInformation("Se modificó Cliente con identificador {Id}.", datos.Id);
+        return await ObtenerAsync(datos.Id, cancellationToken);
     }
 
     private static string Validar(TCliente datos)

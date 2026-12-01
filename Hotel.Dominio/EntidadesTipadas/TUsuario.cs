@@ -28,5 +28,7 @@ public class TUsuario
 
     public DateTime FechaCreacion { get; set; }
 
+    public byte[]? ClienteRowVersion { get; set; }
+
     public byte[] RowVersion { get; set; } = Array.Empty<byte>();
 }
