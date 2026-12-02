@@ -1,0 +1,36 @@
+.panel-modulo {
+  max-width: 760px;
+  padding: 32px;
+  border: 1px solid #dce5e2;
+  border-radius: 20px;
+  background: white;
+}
+
+h1 {
+  margin: 8px 0 12px;
+  font-size: 32px;
+}
+
+p {
+  line-height: 1.6;
+  color: #52665e;
+}
+
+.etiqueta {
+  color: #176653;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+}
+
+.aviso {
+  margin: 28px 0;
+  padding: 24px;
+  background: #f3f6f2;
+  border-radius: 12px;
+}
+
+a {
+  color: #176653;
+  font-weight: 600;
+}

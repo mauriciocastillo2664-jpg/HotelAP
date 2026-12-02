@@ -1,0 +1,72 @@
+<a class="skip-link" href="#contenido-principal">Ir al contenido</a>
+
+<div class="layout">
+  <aside id="menu-principal" class="sidebar" [class.is-open]="menuAbierto" aria-label="Menú principal"
+         (keydown.escape)="cerrarMenu()">
+    <a class="brand" routerLink="/inicio" (click)="cerrarMenu()">
+      <span class="brand-symbol" aria-hidden="true">H</span>
+      <span>Hotel<span class="brand-accent">AP</span><small>PORTAL WEB</small></span>
+    </a>
+
+    <nav aria-label="Secciones del hotel">
+      <a class="nav-link home-link" routerLink="/inicio" routerLinkActive="active" (click)="cerrarMenu()">
+        <span class="nav-marker" aria-hidden="true">⌂</span>
+        Inicio
+      </a>
+
+      @for (grupo of grupos(); track grupo) {
+        <p class="nav-group">{{ grupo }}</p>
+        @for (opcion of opciones(); track opcion.ruta) {
+          @if (opcion.grupo === grupo) {
+            <a class="nav-link" [routerLink]="['/modulos', opcion.ruta]" routerLinkActive="active"
+               (click)="cerrarMenu()">
+              <span class="nav-dot" aria-hidden="true"></span>
+              {{ opcion.titulo }}
+            </a>
+          }
+        }
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      <span class="session-dot" aria-hidden="true"></span>
+      Sesión iniciada
+    </div>
+  </aside>
+
+  @if (menuAbierto) {
+    <button type="button" class="menu-backdrop" aria-label="Cerrar menú" (click)="cerrarMenu()"></button>
+  }
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="topbar-heading">
+        <button type="button" class="menu-toggle" (click)="menuAbierto = !menuAbierto"
+                [attr.aria-expanded]="menuAbierto" aria-controls="menu-principal" aria-label="Abrir o cerrar menú">
+          <span aria-hidden="true">☰</span>
+        </button>
+        <span class="portal-label">Gestión del hotel</span>
+      </div>
+
+      <div class="account">
+        <span class="avatar" aria-hidden="true">{{ autenticacion.usuario()?.nombres?.charAt(0) || 'H' }}</span>
+        <div class="account-details">
+          <strong>{{ autenticacion.usuario()?.nombreUsuario }}</strong>
+          <span>{{ autenticacion.usuario()?.roles?.join(' · ') || 'Sin roles asignados' }}</span>
+        </div>
+        <button type="button" class="logout-button" [disabled]="cerrandoSesion" (click)="cerrarSesion()">
+          {{ cerrandoSesion ? 'Saliendo…' : 'Salir' }}
+        </button>
+      </div>
+    </header>
+
+    <main id="contenido-principal" class="content" tabindex="-1">
+      <router-outlet></router-outlet>
+    </main>
+
+    <footer class="footer">
+      <span>HotelAP</span>
+      <span>Un mejor servicio, desde la organización.</span>
+    </footer>
+  </div>
+</div>

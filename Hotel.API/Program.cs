@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.DataProtection;
+using Hotel.API.Servicios;
 using Hotel.API.Configuracion;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
@@ -42,6 +44,12 @@ builder.Services.AddScoped<IAutenticacionAD, AutenticacionAD>();
 builder.Services.AddScoped<IAutenticacionLN, AutenticacionLN>();
 builder.Services.AddScoped<ICuentaAD, CuentaAD>();
 builder.Services.AddScoped<IPerfilLN, PerfilLN>();
+builder.Services.AddDataProtection().SetApplicationName("HotelAP");
+builder.Services.AddSingleton<IProteccionCorreoAD, ProteccionCorreoAD>();
+builder.Services.AddSingleton<IEnvioCorreoAD, CorreoSmtpAD>();
+builder.Services.AddScoped<IContrasenaCuentaAD, ContrasenaCuentaAD>();
+builder.Services.AddScoped<IContrasenaCuentaLN, ContrasenaCuentaLN>();
+builder.Services.AddHostedService<EnvioCorreosService>();
 builder.Services.AgregarCorsWeb(builder.Configuration);
 builder.Services.AddScoped<IRestauranteFinanzasAD, RestauranteFinanzasAD>();
 
@@ -197,6 +205,10 @@ app.UseMiddleware<ExcepcionesMiddleware>();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "HotelAP API v1");
+    });
 }
 
 app.UseCors(CorsConfiguracion.NombrePolitica);

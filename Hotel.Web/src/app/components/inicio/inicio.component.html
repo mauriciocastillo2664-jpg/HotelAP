@@ -1,0 +1,48 @@
+<section aria-labelledby="inicio-title">
+  <header class="page-header">
+    <p class="eyebrow">TU ESPACIO EN HOTELAP</p>
+    <h1 id="inicio-title">Hola, {{ autenticacion.usuario()?.nombres || autenticacion.usuario()?.nombreUsuario }}.</h1>
+    <p>Estas son las secciones disponibles para tu cuenta. El menú se adapta a los permisos que tenés asignados.</p>
+  </header>
+
+  <div class="welcome-panel">
+    <div>
+      <span class="welcome-label">ACCESO PERSONALIZADO</span>
+      <h2>Todo empieza con una buena organización.</h2>
+      <p>Elegí una sección para conocer las funciones de tu perfil dentro del hotel.</p>
+    </div>
+    <span class="welcome-symbol" aria-hidden="true">H</span>
+  </div>
+
+  <div class="section-heading">
+    <h2>Tus secciones</h2>
+    <span>{{ opciones().length }} disponibles</span>
+  </div>
+
+  @if (opciones().length > 0) {
+    <div class="module-grid">
+      @for (opcion of opciones(); track opcion.ruta) {
+        <a class="module-card" [routerLink]="['/modulos', opcion.ruta]">
+          <div class="card-heading">
+            <span class="module-group">{{ opcion.grupo }}</span>
+            <span class="card-arrow" aria-hidden="true">↗</span>
+          </div>
+          <h3>{{ opcion.titulo }}</h3>
+          <p>{{ opcion.descripcion }}</p>
+          <span class="module-status">Interfaz en preparación</span>
+        </a>
+      }
+    </div>
+  } @else {
+    <div class="empty-state" role="status">
+      <h3>Tu cuenta todavía no tiene secciones asignadas.</h3>
+      <p>Contactá a la administración del hotel para que revise tus roles y permisos.</p>
+    </div>
+  }
+
+  <div class="development-note">
+    <span aria-hidden="true">i</span>
+    <p>Esta primera etapa incluye el inicio de sesión y la navegación por permisos.
+      Las pantallas de gestión de cada sección se incorporarán en las siguientes etapas.</p>
+  </div>
+</section>

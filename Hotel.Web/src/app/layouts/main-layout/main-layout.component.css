@@ -1,0 +1,296 @@
+:host {
+  display: block;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  height: 100vh;
+  flex-direction: column;
+  padding: 30px 17px 20px;
+  color: #e3eeeb;
+  background: #153d3c;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 9px 36px;
+  color: #ffffff;
+  font-size: 24px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.brand-symbol {
+  display: grid;
+  width: 42px;
+  height: 46px;
+  place-items: center;
+  border: 1px solid #bfa66d;
+  border-radius: 10px;
+  color: #d7c18f;
+  font-family: Georgia, serif;
+}
+
+.brand-accent {
+  color: #d7c18f;
+}
+
+.brand small {
+  display: block;
+  margin-top: 3px;
+  color: #9ab7b1;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 3px;
+}
+
+nav {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.nav-link {
+  display: flex;
+  min-height: 43px;
+  align-items: center;
+  gap: 12px;
+  margin: 3px 0;
+  padding: 10px 13px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: #c6d9d4;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.nav-link:hover,
+.nav-link.active {
+  color: #ffffff;
+  background: #ffffff10;
+}
+
+.nav-link.active {
+  border-color: #ffffff16;
+}
+
+.nav-marker {
+  width: 15px;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.nav-dot {
+  width: 5px;
+  height: 5px;
+  margin: 0 5px;
+  border-radius: 50%;
+  background: #90afa6;
+}
+
+.active .nav-dot {
+  background: #d7c18f;
+}
+
+.nav-group {
+  margin: 26px 13px 10px;
+  color: #92aea7;
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.sidebar-footer {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 20px;
+  padding: 17px 12px 0;
+  border-top: 1px solid #ffffff12;
+  color: #a6c0b9;
+  font-size: 11px;
+}
+
+.session-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #9acdb7;
+}
+
+.shell {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.topbar {
+  display: flex;
+  min-height: 83px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 36px;
+  border-bottom: 1px solid var(--color-border);
+  background: #ffffff;
+}
+
+.topbar-heading,
+.account {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.portal-label {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.avatar {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--color-primary);
+  background: #eaf1eb;
+  font-weight: 650;
+}
+
+.account-details {
+  display: grid;
+  gap: 4px;
+}
+
+.account-details strong {
+  font-size: 12px;
+}
+
+.account-details span {
+  max-width: 250px;
+  color: var(--color-muted);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.logout-button {
+  min-height: 36px;
+  margin-left: 10px;
+  padding: 7px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  color: var(--color-primary);
+  background: #ffffff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.content {
+  flex: 1;
+  padding: 36px;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 36px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 10px;
+}
+
+.menu-toggle,
+.menu-backdrop {
+  display: none;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 50;
+  top: -70px;
+  left: 16px;
+  padding: 12px;
+  color: #ffffff;
+  background: var(--color-primary);
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: fixed;
+    z-index: 30;
+    left: 0;
+    display: none;
+    width: 250px;
+  }
+
+  .sidebar.is-open {
+    display: flex;
+  }
+
+  .menu-toggle {
+    display: block;
+    min-width: 38px;
+    min-height: 38px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    color: var(--color-primary);
+    background: #ffffff;
+    cursor: pointer;
+  }
+
+  .menu-backdrop {
+    position: fixed;
+    z-index: 20;
+    inset: 0;
+    display: block;
+    border: 0;
+    background: #122d2b66;
+  }
+
+  .topbar,
+  .footer {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  .content {
+    padding: 28px 20px;
+  }
+}
+
+@media (max-width: 500px) {
+  .portal-label,
+  .avatar {
+    display: none;
+  }
+
+  .account-details span {
+    max-width: 160px;
+  }
+
+  .footer {
+    flex-direction: column;
+    gap: 8px;
+  }
+}

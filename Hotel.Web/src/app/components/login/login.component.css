@@ -1,0 +1,211 @@
+:host {
+  display: block;
+}
+
+.login-page {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100vh;
+}
+
+.presentation {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 48px 64px 32px;
+  color: #ffffff;
+  background: radial-gradient(ellipse at bottom right, #225958 0%, transparent 65%), #123a3b;
+}
+
+.presentation::after {
+  position: absolute;
+  right: -170px;
+  bottom: -210px;
+  width: 560px;
+  height: 560px;
+  border: 1px solid #ffffff1a;
+  border-radius: 50%;
+  box-shadow: 0 0 0 65px #ffffff04, 0 0 0 130px #ffffff03;
+  content: '';
+  pointer-events: none;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  color: inherit;
+  font-size: 25px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.brand-symbol {
+  display: grid;
+  width: 43px;
+  height: 43px;
+  place-items: center;
+  border: 1px solid #d8c28d;
+  border-radius: 12px;
+  color: #e1cfa4;
+  font-family: Georgia, serif;
+}
+
+.brand-accent {
+  color: #d8c28d;
+}
+
+.presentation-content {
+  position: relative;
+  z-index: 1;
+  padding: 70px 0;
+}
+
+.presentation .eyebrow {
+  color: #d8c28d;
+}
+
+h1 {
+  margin: 22px 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(36px, 4vw, 59px);
+  font-weight: 400;
+  line-height: 1.14;
+  letter-spacing: -1px;
+}
+
+.presentation-description {
+  max-width: 370px;
+  color: #c7dbd9;
+  line-height: 1.8;
+}
+
+.presentation-detail {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-top: 36px;
+  color: #d8c28d;
+  font-size: 13px;
+}
+
+.detail-line {
+  width: 32px;
+  height: 1px;
+  background: #d8c28d;
+}
+
+.presentation-footer {
+  color: #a3bcba;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.access {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 35px;
+  padding: 60px 40px;
+  background: #fbfaf7;
+}
+
+.access-card {
+  width: 100%;
+  max-width: 400px;
+}
+
+h2 {
+  margin: 12px 0;
+  font-size: 33px;
+  letter-spacing: -1px;
+}
+
+.access-description,
+.access-help p {
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+form {
+  display: grid;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  padding-right: 78px;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  height: 46px;
+  padding: 0 10px;
+  border: 0;
+  color: var(--color-primary);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.login-submit {
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.access-help {
+  margin-top: 30px;
+  padding-top: 24px;
+  border-top: 1px solid var(--color-border);
+  font-size: 13px;
+}
+
+.access-help p {
+  margin-bottom: 0;
+  font-size: 12px;
+}
+
+.access-footer {
+  max-width: 400px;
+  color: var(--color-muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .presentation {
+    padding: 36px;
+  }
+}
+
+@media (max-width: 680px) {
+  .login-page {
+    grid-template-columns: 1fr;
+  }
+
+  .presentation {
+    padding: 24px;
+  }
+
+  .presentation-content,
+  .presentation-footer {
+    display: none;
+  }
+
+  .access {
+    min-height: calc(100vh - 91px);
+    padding: 40px 24px;
+  }
+}
