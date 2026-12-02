@@ -49,6 +49,8 @@ builder.Services.AddSingleton<IProteccionCorreoAD, ProteccionCorreoAD>();
 builder.Services.AddSingleton<IEnvioCorreoAD, CorreoSmtpAD>();
 builder.Services.AddScoped<IContrasenaCuentaAD, ContrasenaCuentaAD>();
 builder.Services.AddScoped<IContrasenaCuentaLN, ContrasenaCuentaLN>();
+builder.Services.AddScoped<IInvitacionCuentaAD, InvitacionCuentaAD>();
+builder.Services.AddScoped<IInvitacionCuentaLN, InvitacionCuentaLN>();
 builder.Services.AddHostedService<EnvioCorreosService>();
 builder.Services.AgregarCorsWeb(builder.Configuration);
 builder.Services.AddScoped<IRestauranteFinanzasAD, RestauranteFinanzasAD>();

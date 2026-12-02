@@ -4,6 +4,11 @@ import { permisoGuard } from './auth/permiso.guard';
 
 export const routes: Routes = [
   {
+    path: 'activar-cuenta',
+    title: 'Activar cuenta | HotelAP',
+    loadComponent: () => import('./components/activar-cuenta/activar-cuenta.component').then(modulo => modulo.ActivarCuentaComponent)
+  },
+  {
     path: 'login',
     canActivate: [invitadoGuard],
     title: 'Iniciar sesión | HotelAP',
@@ -20,6 +25,27 @@ export const routes: Routes = [
         path: 'inicio',
         title: 'Inicio | HotelAP',
         loadComponent: () => import('./components/inicio/inicio.component').then(modulo => modulo.InicioComponent)
+      },
+      {
+        path: 'modulos/perfil',
+        data: { modulo: 'perfil' },
+        canActivate: [permisoGuard],
+        title: 'Mi perfil | HotelAP',
+        loadComponent: () => import('./components/perfil/perfil.component').then(modulo => modulo.PerfilComponent)
+      },
+      {
+        path: 'modulos/usuarios',
+        data: { modulo: 'usuarios' },
+        canActivate: [permisoGuard],
+        title: 'Usuarios | HotelAP',
+        loadComponent: () => import('./components/usuarios/usuarios.component').then(modulo => modulo.UsuariosComponent)
+      },
+      {
+        path: 'modulos/roles',
+        data: { modulo: 'roles' },
+        canActivate: [permisoGuard],
+        title: 'Roles | HotelAP',
+        loadComponent: () => import('./components/roles/roles.component').then(modulo => modulo.RolesComponent)
       },
       {
         path: 'modulos/:modulo',

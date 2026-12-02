@@ -1,0 +1,189 @@
+<section aria-labelledby="perfil-titulo">
+  <header class="page-header">
+    <p class="eyebrow">MI CUENTA</p>
+    <h1 id="perfil-titulo">Mi perfil</h1>
+    <p>Consultá tus datos personales y mantené segura tu cuenta.</p>
+  </header>
+
+  @if (requiereReingreso) {
+    <div class="panel success-panel" role="status">
+      <span class="success-symbol" aria-hidden="true">✓</span>
+      <h2>Cambios guardados</h2>
+      <p>{{ mensajeExito }}</p>
+      <button type="button" class="button button-primary" (click)="volverAIngresar()">
+        Volver a iniciar sesión
+      </button>
+    </div>
+  } @else if (cargando) {
+    <div class="panel loading-panel" role="status" aria-live="polite">Cargando tu perfil…</div>
+  } @else {
+    @if (error) {
+      <div class="message message-error page-message" role="alert">
+        <p>{{ error }}</p>
+        @if (!perfil || conflicto) {
+          <button type="button" class="button button-secondary" (click)="cargarPerfil()">
+            {{ conflicto ? 'Descartar cambios y recargar perfil' : 'Volver a intentar' }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (perfil; as datosPerfil) {
+      <div class="profile-grid">
+        <article class="panel identity-panel">
+          <span class="profile-avatar" aria-hidden="true">{{ datosPerfil.nombres.charAt(0) }}</span>
+          <h2>{{ datosPerfil.nombres }} {{ datosPerfil.apellidos }}</h2>
+          <p class="username">{{ datosPerfil.nombreUsuario }}</p>
+          <span class="account-kind">{{ datosPerfil.clienteId !== null ? 'Cuenta vinculada a cliente' : 'Cuenta de personal' }}</span>
+          <dl>
+            <div>
+              <dt>Documento de identidad</dt>
+              <dd>{{ datosPerfil.numeroIdentificacion }}</dd>
+            </div>
+            <div>
+              <dt>Correo registrado</dt>
+              <dd>{{ datosPerfil.email }}</dd>
+            </div>
+          </dl>
+          <p class="identity-note">El usuario y el documento de identidad los administra el personal autorizado.</p>
+        </article>
+
+        <article class="panel data-panel" aria-labelledby="datos-titulo">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">INFORMACIÓN PERSONAL</p>
+              <h2 id="datos-titulo">Tus datos</h2>
+            </div>
+            <span class="required-note">* Campo obligatorio</span>
+          </div>
+
+          <form [formGroup]="formulario" (ngSubmit)="guardarPerfil()" [attr.aria-busy]="guardando">
+            <fieldset [disabled]="guardando || cambiandoContrasena || conflicto">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="perfil-nombres">Nombres *</label>
+                  <input id="perfil-nombres" formControlName="nombres" autocomplete="given-name" maxlength="100"
+                         [attr.aria-invalid]="campoInvalido('nombres')" aria-describedby="nombres-error">
+                  <span id="nombres-error" class="field-error">
+                    @if (campoInvalido('nombres')) { Ingresá tus nombres, hasta 100 caracteres. }
+                  </span>
+                </div>
+                <div class="field">
+                  <label for="perfil-apellidos">Apellidos *</label>
+                  <input id="perfil-apellidos" formControlName="apellidos" autocomplete="family-name" maxlength="100"
+                         [attr.aria-invalid]="campoInvalido('apellidos')" aria-describedby="apellidos-error">
+                  <span id="apellidos-error" class="field-error">
+                    @if (campoInvalido('apellidos')) { Ingresá tus apellidos, hasta 100 caracteres. }
+                  </span>
+                </div>
+                <div class="field">
+                  <label for="perfil-email">Correo electrónico *</label>
+                  <input id="perfil-email" type="email" formControlName="email" autocomplete="email" maxlength="150"
+                         [attr.aria-invalid]="campoInvalido('email')" aria-describedby="email-error">
+                  <span id="email-error" class="field-error">
+                    @if (campoInvalido('email')) { Ingresá un correo válido, hasta 150 caracteres. }
+                  </span>
+                </div>
+                <div class="field">
+                  <label for="perfil-telefono">Teléfono</label>
+                  <input id="perfil-telefono" type="tel" formControlName="telefono" autocomplete="tel" maxlength="20"
+                         [attr.aria-invalid]="campoInvalido('telefono')" aria-describedby="telefono-error">
+                  <span id="telefono-error" class="field-error">
+                    @if (campoInvalido('telefono')) { El teléfono admite hasta 20 caracteres. }
+                  </span>
+                </div>
+
+                @if (datosPerfil.clienteId !== null) {
+                  <div class="field">
+                    <label for="perfil-nacionalidad">Nacionalidad</label>
+                    <input id="perfil-nacionalidad" formControlName="nacionalidad" maxlength="50"
+                           [attr.aria-invalid]="campoInvalido('nacionalidad')" aria-describedby="nacionalidad-error">
+                    <span id="nacionalidad-error" class="field-error">
+                      @if (campoInvalido('nacionalidad')) { La nacionalidad admite hasta 50 caracteres. }
+                    </span>
+                  </div>
+                  <div class="field">
+                    <label for="perfil-fecha">Fecha de nacimiento</label>
+                    <input id="perfil-fecha" type="date" formControlName="fechaNacimiento" autocomplete="bday" [max]="fechaMaxima"
+                           [attr.aria-invalid]="campoInvalido('fechaNacimiento')" aria-describedby="fecha-error">
+                    <span id="fecha-error" class="field-error">
+                      @if (campoInvalido('fechaNacimiento')) { La fecha no puede estar en el futuro. }
+                    </span>
+                  </div>
+                  <div class="field full-width">
+                    <label for="perfil-preferencias">Preferencias para tu estadía</label>
+                    <textarea id="perfil-preferencias" formControlName="preferencias" maxlength="300" rows="3"
+                              placeholder="Contanos tus preferencias para la atención del hotel."
+                              [attr.aria-invalid]="campoInvalido('preferencias')" aria-describedby="preferencias-error"></textarea>
+                    <span id="preferencias-error" class="field-error">
+                      @if (campoInvalido('preferencias')) { Las preferencias admiten hasta 300 caracteres. }
+                    </span>
+                  </div>
+                }
+              </div>
+              <div class="form-footer">
+                <p>Después de guardar, te pediremos iniciar sesión nuevamente.</p>
+                <button type="submit" class="button button-primary" [disabled]="guardando || cambiandoContrasena || conflicto">
+                  {{ guardando ? 'Guardando…' : 'Guardar cambios' }}
+                </button>
+              </div>
+            </fieldset>
+          </form>
+        </article>
+      </div>
+
+      <article class="panel password-panel" aria-labelledby="seguridad-titulo">
+        <div class="password-description">
+          <p class="eyebrow">SEGURIDAD</p>
+          <h2 id="seguridad-titulo">Cambiar contraseña</h2>
+          <p>Usá entre 12 y 128 caracteres. Elegí una contraseña que no utilicés en otros servicios.</p>
+          <p>Después del cambio, las sesiones renovables anteriores serán revocadas y tendrás que ingresar nuevamente.</p>
+        </div>
+
+        <form [formGroup]="formularioContrasena" (ngSubmit)="cambiarContrasena()" [attr.aria-busy]="cambiandoContrasena">
+          <fieldset [disabled]="guardando || cambiandoContrasena">
+            <div class="field">
+              <label for="clave-actual">Contraseña actual *</label>
+              <input id="clave-actual" type="password" formControlName="contrasenaActual" autocomplete="current-password" maxlength="1024"
+                     [attr.aria-invalid]="formularioContrasena.controls.contrasenaActual.touched && formularioContrasena.controls.contrasenaActual.invalid"
+                     aria-describedby="clave-actual-error">
+              <span id="clave-actual-error" class="field-error">
+                @if (formularioContrasena.controls.contrasenaActual.touched && formularioContrasena.controls.contrasenaActual.invalid) {
+                  Ingresá tu contraseña actual.
+                }
+              </span>
+            </div>
+            <div class="field">
+              <label for="clave-nueva">Nueva contraseña *</label>
+              <input id="clave-nueva" type="password" formControlName="nuevaContrasena" autocomplete="new-password" minlength="12" maxlength="128"
+                     [attr.aria-invalid]="formularioContrasena.controls.nuevaContrasena.touched && formularioContrasena.controls.nuevaContrasena.invalid"
+                     aria-describedby="clave-nueva-error">
+              <span id="clave-nueva-error" class="field-error">
+                @if (formularioContrasena.controls.nuevaContrasena.touched && formularioContrasena.controls.nuevaContrasena.invalid) {
+                  Ingresá entre 12 y 128 caracteres.
+                }
+              </span>
+            </div>
+            <div class="field">
+              <label for="clave-confirmacion">Repetir nueva contraseña *</label>
+              <input id="clave-confirmacion" type="password" formControlName="confirmacion" autocomplete="new-password" maxlength="128"
+                     [attr.aria-invalid]="formularioContrasena.controls.confirmacion.touched && (formularioContrasena.controls.confirmacion.invalid || formularioContrasena.hasError('contrasenasDistintas'))"
+                     aria-describedby="clave-confirmacion-error">
+              <span id="clave-confirmacion-error" class="field-error">
+                @if (formularioContrasena.controls.confirmacion.touched && (formularioContrasena.controls.confirmacion.invalid || formularioContrasena.hasError('contrasenasDistintas'))) {
+                  Las contraseñas nuevas deben coincidir.
+                }
+              </span>
+            </div>
+            @if (errorContrasena) {
+              <div class="message message-error page-message" role="alert">{{ errorContrasena }}</div>
+            }
+            <button type="submit" class="button button-primary" [disabled]="guardando || cambiandoContrasena">
+              {{ cambiandoContrasena ? 'Cambiando contraseña…' : 'Cambiar contraseña' }}
+            </button>
+          </fieldset>
+        </form>
+      </article>
+    }
+  }
+</section>

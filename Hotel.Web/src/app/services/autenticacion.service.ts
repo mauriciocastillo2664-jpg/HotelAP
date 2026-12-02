@@ -113,10 +113,12 @@ export class AutenticacionService {
     );
   }
 
-  finalizarSesion(): void {
+  finalizarSesion(navegar = true): void {
     this.versionSesion++;
     this.sesion.set(null);
-    void this.router.navigateByUrl('/login');
+    if (navegar) {
+      void this.router.navigateByUrl('/login');
+    }
   }
 
   private extraerSesion(respuesta: IRespuesta<ISesionAutenticada>): ISesionAutenticada {

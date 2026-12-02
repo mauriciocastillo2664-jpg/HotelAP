@@ -1,0 +1,91 @@
+.activation-page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 32px 20px;
+  background: radial-gradient(circle at top left, #24625a, #123d3b 65%);
+}
+
+.activation-card {
+  width: min(100%, 540px);
+  padding: 40px;
+  border: 1px solid var(--color-border);
+  border-radius: 22px;
+  background: #fffefa;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 36px;
+  color: var(--color-primary-dark);
+  font-size: 24px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.brand-symbol {
+  display: grid;
+  width: 45px;
+  height: 45px;
+  place-items: center;
+  border: 1px solid var(--color-accent);
+  border-radius: 11px;
+  color: #9c7b3c;
+  font-family: Georgia, serif;
+}
+
+.brand-accent {
+  color: #9c7b3c;
+}
+
+h1 {
+  margin: 12px 0;
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+
+p,
+small {
+  color: var(--color-muted);
+  line-height: 1.6;
+}
+
+fieldset {
+  display: grid;
+  gap: 20px;
+  margin: 24px 0;
+  padding: 0;
+  border: 0;
+}
+
+.text-button,
+.login-link {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  color: var(--color-primary);
+  background: transparent;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.help {
+  margin: 24px 0;
+  font-size: 13px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 560px) {
+  .activation-card {
+    padding: 28px 22px;
+  }
+}

@@ -1,0 +1,205 @@
+<section aria-labelledby="usuarios-titulo">
+  <header class="page-header page-actions">
+    <div>
+      <p class="eyebrow">ADMINISTRACIÓN</p>
+      <h1 id="usuarios-titulo">Usuarios y acceso</h1>
+      <p>Administrá las cuentas del hotel y asigná los roles que corresponden a cada persona.</p>
+    </div>
+    <button type="button" class="button button-primary" (click)="nuevaCuenta()"
+            [disabled]="ocupado || !catalogosListos">Crear cuenta</button>
+  </header>
+
+  @if (errorCatalogos) {
+    <div class="message message-error" role="alert">
+      {{ errorCatalogos }}
+      <button type="button" class="text-button" (click)="cargarCatalogos()" [disabled]="cargandoCatalogos">Reintentar catálogos</button>
+    </div>
+  }
+  @if (cargandoCatalogos) {
+    <p role="status">Cargando tipos de identificación, estados y roles…</p>
+  }
+
+  <section class="panel" aria-labelledby="cuentas-titulo" [attr.aria-busy]="cargando">
+    <div class="section-heading">
+      <h2 id="cuentas-titulo">Cuentas registradas</h2>
+      <button type="button" class="button button-secondary" (click)="cargarUsuarios()" [disabled]="cargando || ocupado">Actualizar lista</button>
+    </div>
+    @if (errorLista) {
+      <p class="message message-error" role="alert">{{ errorLista }}</p>
+    }
+    @if (cargando) {
+      <p role="status">Consultando cuentas…</p>
+    }
+    <div class="table-scroll">
+      <table>
+        <caption class="sr-only">Usuarios registrados, con opción para editar sus datos y acceso.</caption>
+        <thead>
+          <tr><th scope="col">Usuario</th><th scope="col">Persona</th><th scope="col">Correo</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr>
+        </thead>
+        <tbody>
+          @for (usuario of usuarios; track usuario.id) {
+            <tr [class.selected]="seleccionado?.id === usuario.id">
+              <td><strong>{{ usuario.nombreUsuario }}</strong><small>#{{ usuario.id }}</small></td>
+              <td>{{ usuario.nombres }} {{ usuario.apellidos }}</td>
+              <td>{{ usuario.email }}</td>
+              <td><span class="badge">{{ nombreEstado(usuario.estadoUsuarioId) }}</span></td>
+              <td><button type="button" class="text-button" (click)="seleccionar(usuario)" [disabled]="ocupado"
+                          [attr.aria-label]="'Editar datos y acceso de ' + usuario.nombreUsuario">Editar</button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5">{{ cargando ? 'Cargando…' : 'No hay cuentas en esta página.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination" aria-label="Paginación de usuarios">
+      <button type="button" class="button button-secondary" (click)="cargarUsuarios(pagina - 1)"
+              [disabled]="pagina === 1 || cargando || ocupado">Anterior</button>
+      <span aria-live="polite">Página {{ pagina }} · {{ usuarios.length }} registros</span>
+      <button type="button" class="button button-secondary" (click)="cargarUsuarios(pagina + 1)"
+              [disabled]="usuarios.length < tamanoPagina || cargando || ocupado">Siguiente</button>
+    </div>
+  </section>
+
+  @if (cargandoDetalle) {
+    <p role="status">Cargando los datos actuales de la cuenta…</p>
+  }
+  @if (error) {
+    <div class="message message-error" role="alert">{{ error }}</div>
+  }
+  @if (mensaje) {
+    <div class="message message-success" role="status">{{ mensaje }}</div>
+  }
+  @if (requiereIngreso) {
+    <div class="message" role="status">
+      <p>Modificaste tu propia cuenta. Ingresá nuevamente para actualizar tu identidad y tus permisos.</p>
+      <button type="button" class="button button-primary" (click)="volverAIngresar()">Volver a iniciar sesión</button>
+    </div>
+  }
+
+  @if (editorAbierto) {
+    <section class="panel" aria-labelledby="editor-titulo" [attr.aria-busy]="guardando || cargandoDetalle">
+      <div class="section-heading">
+        <h2 id="editor-titulo">{{ seleccionado ? 'Editar cuenta: ' + seleccionado.nombreUsuario : 'Crear una cuenta' }}</h2>
+        <button type="button" class="text-button" (click)="cerrarEditor()" [disabled]="ocupado">Cerrar edición</button>
+      </div>
+      @if (conflicto && seleccionado) {
+        <div class="message message-error" role="alert">
+          <p>Revisá el conflicto y consultá la versión actual antes de volver a guardar. Recargar reemplaza los cambios sin guardar.</p>
+          <button type="button" class="button button-secondary" (click)="seleccionar(seleccionado)" [disabled]="ocupado">Recargar datos actuales</button>
+        </div>
+      }
+      <p class="help">Los campos marcados con * son obligatorios.</p>
+      <form [formGroup]="formulario" (ngSubmit)="guardar()">
+        <fieldset [disabled]="ocupado || !catalogosListos || conflicto">
+          <legend class="sr-only">Datos de la cuenta</legend>
+          <div class="form-grid">
+            <div class="field">
+              <label for="usuario-tipo">Tipo de identificación *</label>
+              <select id="usuario-tipo" formControlName="tipoIdentificacionId" [attr.aria-invalid]="campoInvalido('tipoIdentificacionId')">
+                <option [ngValue]="0">Seleccioná un tipo</option>
+                @for (tipo of tiposIdentificacion; track tipo.id) {
+                  @if (tipo.activo || tipo.id === seleccionado?.tipoIdentificacionId) {
+                    <option [ngValue]="tipo.id" [disabled]="!tipo.activo">{{ tipo.nombre }}{{ tipo.activo ? '' : ' (inactivo)' }}</option>
+                  }
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="usuario-identificacion">Número de identificación *</label>
+              <input id="usuario-identificacion" formControlName="numeroIdentificacion" maxlength="30" [attr.aria-invalid]="campoInvalido('numeroIdentificacion')">
+            </div>
+            <div class="field">
+              <label for="usuario-nombre">Nombre de usuario *</label>
+              <input id="usuario-nombre" formControlName="nombreUsuario" maxlength="50" autocomplete="off" spellcheck="false" [attr.aria-invalid]="campoInvalido('nombreUsuario')">
+            </div>
+            <div class="field">
+              <label for="usuario-correo">Correo electrónico *</label>
+              <input id="usuario-correo" type="email" formControlName="email" maxlength="150" autocomplete="off" [attr.aria-invalid]="campoInvalido('email')">
+            </div>
+            <div class="field">
+              <label for="usuario-nombres">Nombres *</label>
+              <input id="usuario-nombres" formControlName="nombres" maxlength="100" autocomplete="off" [attr.aria-invalid]="campoInvalido('nombres')">
+            </div>
+            <div class="field">
+              <label for="usuario-apellidos">Apellidos *</label>
+              <input id="usuario-apellidos" formControlName="apellidos" maxlength="100" autocomplete="off" [attr.aria-invalid]="campoInvalido('apellidos')">
+            </div>
+            <div class="field">
+              <label for="usuario-telefono">Teléfono</label>
+              <input id="usuario-telefono" type="tel" formControlName="telefono" maxlength="20" autocomplete="off" [attr.aria-invalid]="campoInvalido('telefono')">
+            </div>
+            <div class="field">
+              <label for="usuario-cliente">ID del cliente vinculado</label>
+              <input id="usuario-cliente" type="number" min="1" step="1" formControlName="clienteId" aria-describedby="cliente-ayuda" [attr.aria-invalid]="campoInvalido('clienteId')">
+              <small id="cliente-ayuda">Opcional para cuentas nuevas. Los datos deben coincidir con el expediente del cliente. El vínculo existente se conserva al editar.</small>
+            </div>
+          </div>
+          <div class="form-footer">
+            <p class="help">{{ seleccionado ? 'Los cambios de identidad pueden requerir que esta persona vuelva a iniciar sesión.' : 'La cuenta se crea pendiente de activación y sin roles. La persona recibirá un enlace para crear su propia contraseña; después podrás asignar su acceso.' }}</p>
+            <button type="submit" class="button button-primary">{{ guardando ? 'Guardando…' : seleccionado ? 'Guardar cambios' : 'Crear cuenta' }}</button>
+          </div>
+        </fieldset>
+      </form>
+
+      @if (seleccionado) {
+        <section class="access-section" aria-labelledby="acceso-titulo">
+          <h3 id="acceso-titulo">Acceso de {{ seleccionado.nombreUsuario }}</h3>
+          <dl class="account-summary">
+            <div><dt>Estado actual</dt><dd>{{ nombreEstado(seleccionado.estadoUsuarioId) }}</dd></div>
+            <div><dt>Último acceso</dt><dd>{{ seleccionado.ultimoAcceso ? (seleccionado.ultimoAcceso | date:'dd/MM/yyyy HH:mm') : 'Sin accesos registrados' }}</dd></div>
+          </dl>
+          @if (invitacionPendiente) {
+            <div class="message invitation-panel" role="status">
+              <h4>Invitación pendiente</h4>
+              <p>Esta persona debe abrir el enlace enviado a <strong>{{ seleccionado.email }}</strong> y crear su contraseña para activar la cuenta.</p>
+              <p>Si corregís el correo o los datos personales, guardá los cambios y reenviá la invitación. El enlace anterior dejará de funcionar.</p>
+              <button type="button" class="button button-secondary" (click)="prepararReenvio()"
+                      [disabled]="ocupado || conflicto">Reenviar invitación</button>
+            </div>
+          }
+          <h4>Cambiar estado</h4>
+          @if (esCuentaPropia) {
+            <p class="help">Para evitar perder tu acceso, el estado de tu propia cuenta debe cambiarlo otro administrador.</p>
+          }
+          <div class="option-list">
+            @for (estado of estados; track estado.id) {
+              @if (estado.nombre !== 'PendienteVerificacion') {
+                <button type="button" class="button button-secondary" (click)="prepararEstado(estado)"
+                        [disabled]="ocupado || esCuentaPropia || estado.id === seleccionado.estadoUsuarioId || (invitacionPendiente && estado.permiteAcceso)">{{ estado.nombre }}</button>
+              }
+            }
+          </div>
+          <h4>Roles asignados</h4>
+          <p class="help">Una persona puede tener varios roles. Cada rol reúne los permisos que determina la administración.</p>
+          <ul class="role-list">
+            @for (rol of roles; track rol.id) {
+              <li>
+                <div><strong>{{ rol.nombre }}</strong><small>{{ rol.descripcion || 'Sin descripción' }}</small></div>
+                <button type="button" class="button button-secondary" (click)="prepararRol(rol, tieneRol(rol.id))" [disabled]="ocupado">
+                  {{ tieneRol(rol.id) ? 'Quitar rol' : 'Asignar rol' }}
+                </button>
+              </li>
+            } @empty {
+              <li>No hay roles configurados.</li>
+            }
+          </ul>
+          @if (accion) {
+            <div class="confirmation" role="alert" aria-labelledby="confirmacion-titulo">
+              <h4 id="confirmacion-titulo">Confirmá el cambio de acceso</h4>
+              <p>
+                {{ accion.tipo === 'reenviarInvitacion' ? 'Reenviar la invitación a' : accion.tipo === 'estado' ? 'Cambiar el estado a' : accion.tipo === 'asignarRol' ? 'Asignar el rol' : 'Quitar el rol' }}
+                <strong>{{ accion.nombre }}</strong> para <strong>{{ seleccionado.nombreUsuario }}</strong>.
+                {{ accion.tipo === 'reenviarInvitacion' ? 'Se invalidarán los enlaces anteriores y se preparará un correo nuevo.' : 'Esta acción puede cambiar sus permisos y su acceso al sistema.' }}
+              </p>
+              <div class="option-list">
+                <button type="button" class="button button-primary" (click)="confirmarAccion()" [disabled]="ocupado">Confirmar cambio</button>
+                <button type="button" class="button button-secondary" (click)="accion = null" [disabled]="ocupado">Cancelar</button>
+              </div>
+            </div>
+          }
+        </section>
+      }
+    </section>
+  }
+</section>

@@ -17,19 +17,22 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
     private readonly IEstadoOperativoAD _estados;
     private readonly IContrasenaAD _contrasenas;
     private readonly ICuentaAD _cuentas;
+    private readonly IInvitacionCuentaAD _invitaciones;
 
     public UsuarioLN(
         IUnidadTrabajoEF unidadDeTrabajo, IMapper mapper, ILogger<UsuarioLN> logger,
         IAutorizacionLN autorizacion,
         IEstadoOperativoAD estados,
         IContrasenaAD contrasenas,
-        ICuentaAD cuentas)
+        ICuentaAD cuentas,
+        IInvitacionCuentaAD invitaciones)
         : base(unidadDeTrabajo, logger, mapper)
     {
         _autorizacion = autorizacion;
         _estados = estados;
         _contrasenas = contrasenas;
         _cuentas = cuentas;
+        _invitaciones = invitaciones;
     }
 
     // usuarioId debe obtenerse de la identidad autenticada en la capa de API.
@@ -100,97 +103,147 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
             return Fallar<bool>("El usuario y el estado deben ser positivos.", 400);
         }
 
-        return await _estados.CambiarEstadoUsuarioAsync(
-            usuarioDestinoId, estadoId, usuarioId, cancellationToken);
+        Respuesta<bool> resultado = new() { Data = true };
+        await _unidadDeTrabajo.EjecutarEnTransaccionAsync(async token =>
+        {
+            await _cuentas.BloquearIdentificadoresAsync(token);
+            if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", token))
+            {
+                resultado = Fallar<bool>("No tenés permiso para administrar usuarios.", 403);
+                return;
+            }
+
+            var usuario = await _cuentas.BloquearUsuarioAsync(usuarioDestinoId, token);
+            var estado = await _unidadDeTrabajo.Repositorio<EstadoUsuario>()
+                .ObtenerEntidadAsync(registro => registro.Id == estadoId, token);
+            if (usuario == null || estado == null)
+            {
+                resultado = Fallar<bool>("El usuario o el estado no existe.", 404);
+                return;
+            }
+
+            bool invitacionPendiente = await _unidadDeTrabajo.Repositorio<EstadoUsuario>().Consultar()
+                .AnyAsync(actual => actual.Id == usuario.EstadoUsuarioId
+                    && actual.Nombre == "PendienteVerificacion", token);
+            if (invitacionPendiente && estado.PermiteAcceso)
+            {
+                resultado = Fallar<bool>("La persona debe establecer su contraseña desde la invitación para activar la cuenta.", 409);
+                return;
+            }
+
+            if (!invitacionPendiente && estado.Nombre == "PendienteVerificacion")
+            {
+                resultado = Fallar<bool>("El estado pendiente se asigna únicamente al crear una cuenta por invitación.", 409);
+                return;
+            }
+
+            if (!estado.PermiteAcceso)
+            {
+                bool conservaAdministrador = await _unidadDeTrabajo.Repositorio<Usuario>().Consultar()
+                    .AnyAsync(otro => otro.Id != usuarioDestinoId && otro.EstadoUsuario.PermiteAcceso
+                        && otro.Rols.Any(rol => rol.Permisos.Any(permiso => permiso.Codigo == "Usuarios.Gestionar")), token);
+                if (!conservaAdministrador)
+                {
+                    resultado = Fallar<bool>("No podés desactivar la última cuenta con permiso para administrar usuarios.", 409);
+                    return;
+                }
+            }
+
+            // El procedimiento registra el estado, la auditoría y la revocación de sesiones.
+            resultado = await _estados.CambiarEstadoUsuarioAsync(
+                usuarioDestinoId, estadoId, usuarioId, token);
+            if (resultado.Success && invitacionPendiente && estado.Nombre != "PendienteVerificacion")
+            {
+                await InvalidarInvitacionesAsync(usuarioDestinoId, DateTime.UtcNow, token);
+            }
+        }, cancellationToken);
+        return resultado;
     }
-    public async Task<Respuesta<bool>> AsignarRolAsync(
+
+    public Task<Respuesta<bool>> AsignarRolAsync(
         int usuarioId, int usuarioDestinoId, int rolId,
         CancellationToken cancellationToken = default)
     {
-        if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", cancellationToken))
-        {
-            return Fallar<bool>("No tenés permiso para administrar usuarios y roles.", 403);
-        }
-
-        var entidad = await _unidadDeTrabajo.Repositorio<Usuario>()
-            .Consultar(seguimiento: true)
-            .Include(registro => registro.Rols)
-            .SingleOrDefaultAsync(registro => registro.Id == usuarioDestinoId, cancellationToken);
-        var relacionado = await _unidadDeTrabajo.Repositorio<Rol>()
-            .ObtenerEntidadAsync(registro => registro.Id == rolId, cancellationToken);
-
-        if (entidad == null || relacionado == null)
-        {
-            return Fallar<bool>("No existe el usuario, rol o permiso solicitado.", 404);
-        }
-
-        bool asignado = entidad.Rols.Any(registro => registro.Id == rolId);
-
-        if (!asignado)
-        {
-            entidad.Rols.Add(relacionado);
-            var auditoria = new Auditoria
-            {
-                UsuarioId = usuarioId,
-                Accion = "AsignarRol",
-                Entidad = "Usuario",
-                EntidadId = entidad.Id,
-                Resultado = "Exito",
-                FechaUtc = DateTime.UtcNow
-            };
-            await _unidadDeTrabajo.Repositorio<Auditoria>().InsertarAsync(auditoria, cancellationToken);
-            await _unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
-        }
-
-        return new Respuesta<bool>
-        {
-            Data = true
-        };
+        return CambiarRolAsync(usuarioId, usuarioDestinoId, rolId, asignar: true, cancellationToken);
     }
 
-    public async Task<Respuesta<bool>> QuitarRolAsync(
+    public Task<Respuesta<bool>> QuitarRolAsync(
         int usuarioId, int usuarioDestinoId, int rolId,
         CancellationToken cancellationToken = default)
     {
-        if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", cancellationToken))
+        return CambiarRolAsync(usuarioId, usuarioDestinoId, rolId, asignar: false, cancellationToken);
+    }
+
+    private async Task<Respuesta<bool>> CambiarRolAsync(
+        int usuarioId, int usuarioDestinoId, int rolId, bool asignar,
+        CancellationToken cancellationToken)
+    {
+        if (usuarioDestinoId <= 0 || rolId <= 0)
         {
-            return Fallar<bool>("No tenés permiso para administrar usuarios y roles.", 403);
+            return Fallar<bool>("El usuario y el rol deben ser positivos.", 400);
         }
 
-        var entidad = await _unidadDeTrabajo.Repositorio<Usuario>()
-            .Consultar(seguimiento: true)
-            .Include(registro => registro.Rols)
-            .SingleOrDefaultAsync(registro => registro.Id == usuarioDestinoId, cancellationToken);
-        var relacionado = await _unidadDeTrabajo.Repositorio<Rol>()
-            .ObtenerEntidadAsync(registro => registro.Id == rolId, cancellationToken);
-
-        if (entidad == null || relacionado == null)
+        Respuesta<bool> resultado = new() { Data = true };
+        await _unidadDeTrabajo.EjecutarEnTransaccionAsync(async token =>
         {
-            return Fallar<bool>("No existe el usuario, rol o permiso solicitado.", 404);
-        }
-
-        bool asignado = entidad.Rols.Any(registro => registro.Id == rolId);
-
-        if (asignado)
-        {
-            entidad.Rols.Remove(relacionado);
-            var auditoria = new Auditoria
+            // Un mismo bloqueo serializa cambios de roles, permisos y estados de cuentas.
+            await _cuentas.BloquearIdentificadoresAsync(token);
+            if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", token))
             {
-                UsuarioId = usuarioId,
-                Accion = "QuitarRol",
-                Entidad = "Usuario",
-                EntidadId = entidad.Id,
-                Resultado = "Exito",
-                FechaUtc = DateTime.UtcNow
-            };
-            await _unidadDeTrabajo.Repositorio<Auditoria>().InsertarAsync(auditoria, cancellationToken);
-            await _unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
-        }
+                resultado = Fallar<bool>("No tenés permiso para administrar usuarios y roles.", 403);
+                return;
+            }
 
-        return new Respuesta<bool>
-        {
-            Data = true
-        };
+            var usuario = await _cuentas.BloquearUsuarioAsync(usuarioDestinoId, token);
+            var rol = await _unidadDeTrabajo.Repositorio<Rol>()
+                .ObtenerEntidadAsync(registro => registro.Id == rolId, token);
+            if (usuario == null || rol == null)
+            {
+                resultado = Fallar<bool>("El usuario o el rol no existe.", 404);
+                return;
+            }
+
+            // Cargar las asignaciones después de bloquear evita utilizar datos anteriores.
+            await _unidadDeTrabajo.Repositorio<Usuario>().Consultar(seguimiento: true)
+                .Include(registro => registro.Rols)
+                .SingleAsync(registro => registro.Id == usuarioDestinoId, token);
+            bool asignado = usuario.Rols.Any(registro => registro.Id == rolId);
+            if (asignado == asignar)
+            {
+                return;
+            }
+
+            if (!asignar)
+            {
+                bool conservaAdministrador = await _unidadDeTrabajo.Repositorio<Usuario>().Consultar()
+                    .AnyAsync(otro => otro.EstadoUsuario.PermiteAcceso
+                        && otro.Rols.Any(otroRol => (otro.Id != usuarioDestinoId || otroRol.Id != rolId)
+                            && otroRol.Permisos.Any(permiso => permiso.Codigo == "Usuarios.Gestionar")), token);
+                if (!conservaAdministrador)
+                {
+                    resultado = Fallar<bool>("No podés quitar el último acceso a la administración de usuarios.", 409);
+                    return;
+                }
+                usuario.Rols.Remove(rol);
+            }
+            else
+            {
+                usuario.Rols.Add(rol);
+            }
+
+            DateTime ahoraUtc = DateTime.UtcNow;
+            var sesiones = await _unidadDeTrabajo.Repositorio<RefreshToken>().Consultar(seguimiento: true)
+                .Where(sesion => sesion.UsuarioId == usuarioDestinoId && sesion.FechaRevocacion == null)
+                .ToListAsync(token);
+            foreach (var sesion in sesiones)
+            {
+                sesion.FechaRevocacion = ahoraUtc;
+            }
+
+            await RegistrarAuditoriaAsync(usuarioId, usuarioDestinoId,
+                asignar ? "AsignarRol" : "QuitarRol", token);
+        }, cancellationToken);
+        return resultado;
     }
 
 
@@ -217,7 +270,18 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
             return Fallar<TUsuario>(error, 400);
         }
 
-        if (string.IsNullOrEmpty(datos.Contrasena) || datos.Contrasena.Length < 12 || datos.Contrasena.Length > 128)
+        if (datos.EnviarInvitacion && !string.IsNullOrEmpty(datos.Contrasena))
+        {
+            return Fallar<TUsuario>("No enviés una contraseña inicial cuando la cuenta se crea por invitación.", 400);
+        }
+
+        if (datos.EnviarInvitacion && !_invitaciones.EstaConfigurada)
+        {
+            return Fallar<TUsuario>("El servicio de invitaciones requiere configuración del servidor.", 503);
+        }
+
+        if (!datos.EnviarInvitacion
+            && (string.IsNullOrEmpty(datos.Contrasena) || datos.Contrasena.Length < 12 || datos.Contrasena.Length > 128))
         {
             return Fallar<TUsuario>("La contraseña debe tener entre 12 y 128 caracteres.", 400);
         }
@@ -228,13 +292,21 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
         datos.Nombres = datos.Nombres.Trim();
         datos.Apellidos = datos.Apellidos.Trim();
         datos.Telefono = NormalizarTelefono(datos.Telefono);
-        string hash = _contrasenas.GenerarHash(datos.Contrasena);
+        string hash = datos.EnviarInvitacion
+            ? _invitaciones.CrearHashInicial()
+            : _contrasenas.GenerarHash(datos.Contrasena);
         int identificadorCreado = 0;
         Respuesta<TUsuario>? fallo = null;
 
         await _unidadDeTrabajo.EjecutarEnTransaccionAsync(async token =>
         {
             await _cuentas.BloquearIdentificadoresAsync(token);
+            if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", token))
+            {
+                fallo = Fallar<TUsuario>("Tu cuenta ya no tiene permiso para administrar usuarios.", 403);
+                return;
+            }
+
             if (!await TipoIdentificacionActivoAsync(datos.TipoIdentificacionId, token))
             {
                 fallo = Fallar<TUsuario>("El tipo de identificación no existe o está inactivo.", 400);
@@ -265,13 +337,15 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
                 }
             }
 
-            int estadoActivoId = await _unidadDeTrabajo.Repositorio<EstadoUsuario>().Consultar()
-                .Where(estado => estado.Nombre == "Activo" && estado.PermiteAcceso)
+            string estadoInicial = datos.EnviarInvitacion ? "PendienteVerificacion" : "Activo";
+            int estadoInicialId = await _unidadDeTrabajo.Repositorio<EstadoUsuario>().Consultar()
+                .Where(estado => estado.Nombre == estadoInicial
+                    && estado.PermiteAcceso == !datos.EnviarInvitacion)
                 .Select(estado => estado.Id)
                 .SingleOrDefaultAsync(token);
-            if (estadoActivoId == 0)
+            if (estadoInicialId == 0)
             {
-                fallo = Fallar<TUsuario>("Falta configurar el estado activo de las cuentas.", 400);
+                fallo = Fallar<TUsuario>("Falta configurar el estado inicial de las cuentas.", 503);
                 return;
             }
 
@@ -286,13 +360,18 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
                 Telefono = datos.Telefono,
                 ClienteId = datos.ClienteId,
                 PasswordHash = hash,
-                EstadoUsuarioId = estadoActivoId,
+                EstadoUsuarioId = estadoInicialId,
                 FechaCreacion = DateTime.UtcNow
             };
 
             await _unidadDeTrabajo.Repositorio<Usuario>().InsertarAsync(entidad, token);
             await _unidadDeTrabajo.GuardarCambiosAsync(token);
             identificadorCreado = entidad.Id;
+            if (datos.EnviarInvitacion)
+            {
+                // La cuenta, el token y el correo se confirman juntos al cerrar esta transacción.
+                await _invitaciones.PrepararEnvioAsync(entidad.Id, usuarioId, token);
+            }
             await RegistrarAuditoriaAsync(usuarioId, entidad.Id, "CrearUsuario", token);
         }, cancellationToken);
 
@@ -354,6 +433,12 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
         await _unidadDeTrabajo.EjecutarEnTransaccionAsync(async token =>
         {
             await _cuentas.BloquearIdentificadoresAsync(token);
+            if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", token))
+            {
+                fallo = Fallar<TUsuario>("Tu cuenta ya no tiene permiso para administrar usuarios.", 403);
+                return;
+            }
+
             var entidad = await _cuentas.BloquearUsuarioAsync(id, token);
             if (entidad == null)
             {
@@ -454,6 +539,7 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
                 {
                     sesion.FechaRevocacion = ahoraUtc;
                 }
+                await InvalidarInvitacionesAsync(id, ahoraUtc, token);
             }
 
             await RegistrarAuditoriaAsync(usuarioId, id, "ModificarUsuario", token);
@@ -465,6 +551,41 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
         }
 
         return await ObtenerAsync(usuarioId, id, cancellationToken);
+    }
+
+    private async Task InvalidarInvitacionesAsync(
+        int usuarioId,
+        DateTime ahoraUtc,
+        CancellationToken cancellationToken)
+    {
+        var invitaciones = await _unidadDeTrabajo.Repositorio<TokenUsuario>().Consultar(seguimiento: true)
+            .Where(registro => registro.UsuarioId == usuarioId && registro.Tipo == "VerificacionCorreo"
+                && registro.FechaUso == null)
+            .ToListAsync(cancellationToken);
+        foreach (var invitacion in invitaciones)
+        {
+            invitacion.FechaUso = ahoraUtc;
+        }
+
+        var correos = await _unidadDeTrabajo.Repositorio<Correo>().Consultar(seguimiento: true)
+            .Where(correo => correo.UsuarioId == usuarioId && correo.TipoCorreo.Nombre == "VerificacionCuenta"
+                && correo.EstadoCorreo.Nombre == "Pendiente" && correo.Direccion == "Enviado")
+            .ToListAsync(cancellationToken);
+        if (correos.Count == 0)
+        {
+            return;
+        }
+
+        int fallidoId = await _unidadDeTrabajo.Repositorio<EstadoCorreo>().Consultar()
+            .Where(estado => estado.Nombre == "Fallido")
+            .Select(estado => estado.Id)
+            .SingleAsync(cancellationToken);
+        foreach (var correo in correos)
+        {
+            correo.EstadoCorreoId = fallidoId;
+            correo.Cuerpo = "La invitación anterior fue invalidada por un cambio en la cuenta.";
+            correo.MensajeError = "Invitación invalidada por cambios de identidad o acceso.";
+        }
     }
 
     private Task<bool> TipoIdentificacionActivoAsync(int id, CancellationToken cancellationToken)
@@ -602,12 +723,20 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
             Apellidos = entidad.Apellidos,
             Telefono = entidad.Telefono,
             EstadoUsuarioId = entidad.EstadoUsuarioId,
+            InvitacionPendiente = entidad.EstadoUsuario.Nombre == "PendienteVerificacion",
             IntentosFallidos = entidad.IntentosFallidos,
             UltimoAcceso = entidad.UltimoAcceso,
             ClienteId = entidad.ClienteId,
             FechaCreacion = entidad.FechaCreacion,
             ClienteRowVersion = entidad.Cliente == null ? null : entidad.Cliente.RowVersion,
-            RowVersion = entidad.RowVersion
+            RowVersion = entidad.RowVersion,
+            Roles = entidad.Rols.OrderBy(rol => rol.Nombre)
+                .Select(rol => new TRol
+                {
+                    Id = rol.Id,
+                    Nombre = rol.Nombre,
+                    Descripcion = rol.Descripcion
+                }).ToList()
         };
     }
 }

@@ -9,7 +9,7 @@ describe('Guardas de acceso', () => {
   let router: Router;
 
   function ruta(modulo: string): ActivatedRouteSnapshot {
-    return { paramMap: convertToParamMap({ modulo }) } as ActivatedRouteSnapshot;
+    return { data: {}, paramMap: convertToParamMap({ modulo }) } as ActivatedRouteSnapshot;
   }
 
   const estado = { url: '/panel/usuarios' } as RouterStateSnapshot;

@@ -4,6 +4,8 @@ public class TUsuario
 {
     public int Id { get; set; }
 
+    public List<TRol> Roles { get; set; } = new();
+
     public int TipoIdentificacionId { get; set; }
 
     public string NumeroIdentificacion { get; set; } = string.Empty;
@@ -19,6 +21,8 @@ public class TUsuario
     public string? Telefono { get; set; }
 
     public int EstadoUsuarioId { get; set; }
+
+    public bool InvitacionPendiente { get; set; }
 
     public int IntentosFallidos { get; set; }
 

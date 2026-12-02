@@ -13,13 +13,15 @@ namespace Hotel.LogicaNegocio.Implementaciones;
 public class RolLN : BaseLN<RolLN>, IRolLN
 {
     private readonly IAutorizacionLN _autorizacion;
+    private readonly ICuentaAD _cuentas;
 
     public RolLN(
         IUnidadTrabajoEF unidadDeTrabajo, IMapper mapper, ILogger<RolLN> logger,
-        IAutorizacionLN autorizacion)
+        IAutorizacionLN autorizacion, ICuentaAD cuentas)
         : base(unidadDeTrabajo, logger, mapper)
     {
         _autorizacion = autorizacion;
+        _cuentas = cuentas;
     }
 
     // usuarioId debe obtenerse de la identidad autenticada en la capa de API.
@@ -74,94 +76,109 @@ public class RolLN : BaseLN<RolLN>, IRolLN
         };
     }
 
-    public async Task<Respuesta<bool>> AsignarPermisoAsync(
+    public Task<Respuesta<bool>> AsignarPermisoAsync(
         int usuarioId, int rolId, int permisoId,
         CancellationToken cancellationToken = default)
     {
-        if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", cancellationToken))
-        {
-            return Fallar<bool>("No tenés permiso para administrar usuarios y roles.", 403);
-        }
-
-        var entidad = await _unidadDeTrabajo.Repositorio<Rol>()
-            .Consultar(seguimiento: true)
-            .Include(registro => registro.Permisos)
-            .SingleOrDefaultAsync(registro => registro.Id == rolId, cancellationToken);
-        var relacionado = await _unidadDeTrabajo.Repositorio<Permiso>()
-            .ObtenerEntidadAsync(registro => registro.Id == permisoId, cancellationToken);
-
-        if (entidad == null || relacionado == null)
-        {
-            return Fallar<bool>("No existe el usuario, rol o permiso solicitado.", 404);
-        }
-
-        bool asignado = entidad.Permisos.Any(registro => registro.Id == permisoId);
-
-        if (!asignado)
-        {
-            entidad.Permisos.Add(relacionado);
-            var auditoria = new Auditoria
-            {
-                UsuarioId = usuarioId,
-                Accion = "AsignarPermiso",
-                Entidad = "Rol",
-                EntidadId = entidad.Id,
-                Resultado = "Exito",
-                FechaUtc = DateTime.UtcNow
-            };
-            await _unidadDeTrabajo.Repositorio<Auditoria>().InsertarAsync(auditoria, cancellationToken);
-            await _unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
-        }
-
-        return new Respuesta<bool>
-        {
-            Data = true
-        };
+        return CambiarPermisoAsync(usuarioId, rolId, permisoId, asignar: true, cancellationToken);
     }
 
-    public async Task<Respuesta<bool>> QuitarPermisoAsync(
+    public Task<Respuesta<bool>> QuitarPermisoAsync(
         int usuarioId, int rolId, int permisoId,
         CancellationToken cancellationToken = default)
     {
-        if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", cancellationToken))
+        return CambiarPermisoAsync(usuarioId, rolId, permisoId, asignar: false, cancellationToken);
+    }
+
+    private async Task<Respuesta<bool>> CambiarPermisoAsync(
+        int usuarioId, int rolId, int permisoId, bool asignar,
+        CancellationToken cancellationToken)
+    {
+        if (rolId <= 0 || permisoId <= 0)
         {
-            return Fallar<bool>("No tenés permiso para administrar usuarios y roles.", 403);
+            return Fallar<bool>("El rol y el permiso deben ser positivos.", 400);
         }
 
-        var entidad = await _unidadDeTrabajo.Repositorio<Rol>()
-            .Consultar(seguimiento: true)
-            .Include(registro => registro.Permisos)
-            .SingleOrDefaultAsync(registro => registro.Id == rolId, cancellationToken);
-        var relacionado = await _unidadDeTrabajo.Repositorio<Permiso>()
-            .ObtenerEntidadAsync(registro => registro.Id == permisoId, cancellationToken);
-
-        if (entidad == null || relacionado == null)
+        Respuesta<bool> resultado = new() { Data = true };
+        await _unidadDeTrabajo.EjecutarEnTransaccionAsync(async token =>
         {
-            return Fallar<bool>("No existe el usuario, rol o permiso solicitado.", 404);
-        }
+            await _cuentas.BloquearIdentificadoresAsync(token);
+            if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", token))
+            {
+                resultado = Fallar<bool>("No tenés permiso para administrar roles y permisos.", 403);
+                return;
+            }
 
-        bool asignado = entidad.Permisos.Any(registro => registro.Id == permisoId);
+            var rol = await _unidadDeTrabajo.Repositorio<Rol>().Consultar(seguimiento: true)
+                .Include(registro => registro.Permisos)
+                .SingleOrDefaultAsync(registro => registro.Id == rolId, token);
+            var permiso = await _unidadDeTrabajo.Repositorio<Permiso>()
+                .ObtenerEntidadAsync(registro => registro.Id == permisoId, token);
+            if (rol == null || permiso == null)
+            {
+                resultado = Fallar<bool>("El rol o el permiso no existe.", 404);
+                return;
+            }
 
-        if (asignado)
-        {
-            entidad.Permisos.Remove(relacionado);
-            var auditoria = new Auditoria
+            bool asignado = rol.Permisos.Any(registro => registro.Id == permisoId);
+            if (asignado == asignar)
+            {
+                return;
+            }
+
+            if (!asignar && permiso.Codigo == "Usuarios.Gestionar")
+            {
+                bool conservaAdministrador = await _unidadDeTrabajo.Repositorio<Usuario>().Consultar()
+                    .AnyAsync(usuario => usuario.EstadoUsuario.PermiteAcceso
+                        && usuario.Rols.Any(otroRol => otroRol.Id != rolId
+                            && otroRol.Permisos.Any(otroPermiso => otroPermiso.Codigo == "Usuarios.Gestionar")), token);
+                if (!conservaAdministrador)
+                {
+                    resultado = Fallar<bool>("No podés quitar el último acceso a la administración de usuarios.", 409);
+                    return;
+                }
+            }
+
+            // Bloquear las cuentas en orden establece un orden común con login y renovación.
+            var usuarios = await _unidadDeTrabajo.Repositorio<Usuario>().Consultar()
+                .Where(usuario => usuario.Rols.Any(asignacion => asignacion.Id == rolId))
+                .OrderBy(usuario => usuario.Id)
+                .Select(usuario => usuario.Id)
+                .ToListAsync(token);
+            foreach (int identificador in usuarios)
+            {
+                await _cuentas.BloquearUsuarioAsync(identificador, token);
+            }
+
+            if (asignar)
+            {
+                rol.Permisos.Add(permiso);
+            }
+            else
+            {
+                rol.Permisos.Remove(permiso);
+            }
+
+            DateTime ahoraUtc = DateTime.UtcNow;
+            var sesiones = await _unidadDeTrabajo.Repositorio<RefreshToken>().Consultar(seguimiento: true)
+                .Where(sesion => usuarios.Contains(sesion.UsuarioId) && sesion.FechaRevocacion == null)
+                .ToListAsync(token);
+            foreach (var sesion in sesiones)
+            {
+                sesion.FechaRevocacion = ahoraUtc;
+            }
+
+            await _unidadDeTrabajo.Repositorio<Auditoria>().InsertarAsync(new Auditoria
             {
                 UsuarioId = usuarioId,
-                Accion = "QuitarPermiso",
+                Accion = asignar ? "AsignarPermiso" : "QuitarPermiso",
                 Entidad = "Rol",
-                EntidadId = entidad.Id,
+                EntidadId = rolId,
                 Resultado = "Exito",
-                FechaUtc = DateTime.UtcNow
-            };
-            await _unidadDeTrabajo.Repositorio<Auditoria>().InsertarAsync(auditoria, cancellationToken);
-            await _unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
-        }
-
-        return new Respuesta<bool>
-        {
-            Data = true
-        };
+                FechaUtc = ahoraUtc
+            }, token);
+        }, cancellationToken);
+        return resultado;
     }
 
     private static Expression<Func<Rol, TRol>> Proyectar()
@@ -170,7 +187,14 @@ public class RolLN : BaseLN<RolLN>, IRolLN
         {
             Id = entidad.Id,
             Nombre = entidad.Nombre,
-            Descripcion = entidad.Descripcion
+            Descripcion = entidad.Descripcion,
+            Permisos = entidad.Permisos.OrderBy(permiso => permiso.Codigo)
+                .Select(permiso => new TPermiso
+                {
+                    Id = permiso.Id,
+                    Codigo = permiso.Codigo,
+                    Descripcion = permiso.Descripcion
+                }).ToList()
         };
     }
 }

@@ -23,4 +23,6 @@ public class TCrearUsuario
     public int? ClienteId { get; set; }
 
     public string Contrasena { get; set; } = string.Empty;
+
+    public bool EnviarInvitacion { get; set; }
 }

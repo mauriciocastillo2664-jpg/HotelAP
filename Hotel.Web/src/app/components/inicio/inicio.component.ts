@@ -18,4 +18,7 @@ export class InicioComponent {
       return !opcion.permiso || this.autenticacion.tienePermiso(opcion.permiso);
     });
   });
+  moduloDisponible(ruta: string): boolean {
+    return ['perfil', 'usuarios', 'roles'].includes(ruta);
+  }
 }

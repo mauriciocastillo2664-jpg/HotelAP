@@ -1,0 +1,187 @@
+.panel {
+  padding: 28px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.panel h2 {
+  margin: 10px 0 14px;
+  font-size: 21px;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: minmax(230px, .8fr) minmax(0, 2fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.identity-panel {
+  overflow-wrap: anywhere;
+}
+
+.profile-avatar,
+.success-symbol {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  border: 1px solid var(--color-accent);
+  border-radius: 18px;
+  color: var(--color-primary);
+  background: #f3f6f0;
+  font-family: Georgia, serif;
+  font-size: 32px;
+}
+
+.username {
+  margin: 0 0 18px;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.account-kind {
+  display: inline-block;
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: #75602e;
+  background: #f6f1e6;
+  font-size: 12px;
+}
+
+dl {
+  margin: 28px 0 20px;
+}
+
+dl > div {
+  margin-top: 20px;
+}
+
+dt {
+  margin-bottom: 7px;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.identity-note,
+.password-description p,
+.form-footer p {
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.panel-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.required-note {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.form-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border);
+}
+
+.form-footer p {
+  max-width: 300px;
+  margin: 0;
+}
+
+.password-panel {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 1fr);
+  gap: 40px;
+  margin-top: 24px;
+}
+
+.password-panel form .field {
+  margin-bottom: 16px;
+}
+
+.page-message {
+  margin-bottom: 24px;
+}
+
+.page-message p {
+  margin: 0 0 12px;
+}
+
+.success-panel {
+  max-width: 720px;
+}
+
+.success-panel p {
+  margin-bottom: 24px;
+  line-height: 1.7;
+}
+
+.loading-panel {
+  color: var(--color-muted);
+}
+
+textarea {
+  resize: vertical;
+}
+
+@media (max-width: 1100px) {
+  .profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .panel {
+    padding: 22px;
+  }
+
+  .form-grid,
+  .password-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .password-panel {
+    gap: 20px;
+  }
+
+  .form-footer .button {
+    width: 100%;
+  }
+}

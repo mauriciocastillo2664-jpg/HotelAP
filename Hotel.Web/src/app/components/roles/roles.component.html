@@ -1,0 +1,125 @@
+<section aria-labelledby="roles-titulo">
+  <header class="page-header">
+    <p class="eyebrow">ADMINISTRACIÓN</p>
+    <h1 id="roles-titulo">Roles y permisos</h1>
+    <p>Definí qué puede hacer cada rol. Los cambios se aplican a todas las cuentas que lo tienen asignado.</p>
+  </header>
+
+  @if (mensaje) {
+    <div class="message message-success" role="status">{{ mensaje }}</div>
+  }
+
+  @if (requiereReingreso) {
+    <div class="message reingreso" role="status">
+      <strong>Cambiaste los permisos de uno de tus roles.</strong>
+      <p>Volvé a iniciar sesión para cargar tus permisos actualizados.</p>
+      <button type="button" class="button button-primary" (click)="volverAIngresar()">Volver a iniciar sesión</button>
+    </div>
+  }
+
+  @if (error) {
+    <div class="message message-error" role="alert">
+      <p>{{ error }}</p>
+      <button type="button" class="button button-secondary" (click)="cargarCatalogos()">Reintentar carga</button>
+    </div>
+  }
+
+  @if (cargando) {
+    <p class="loading" role="status">Cargando roles y permisos…</p>
+  }
+
+  <div class="roles-layout" [attr.aria-busy]="operacionEnCurso">
+    <aside class="panel roles-lista" aria-label="Roles disponibles">
+      <div class="panel-heading">
+        <h2>Roles del sistema</h2>
+        <button type="button" class="refresh-button" (click)="cargarCatalogos()"
+                [disabled]="operacionEnCurso || requiereReingreso">Actualizar</button>
+      </div>
+      <p class="muted">Seleccioná un rol para consultar sus permisos.</p>
+      @for (rol of roles; track rol.id) {
+        <button type="button" class="rol-item" [class.seleccionado]="rolSeleccionado?.id === rol.id"
+                [attr.aria-pressed]="rolSeleccionado?.id === rol.id"
+                [disabled]="operacionEnCurso || requiereReingreso" (click)="seleccionarRol(rol)">
+          <strong>{{ rol.nombre }}</strong>
+          <span>{{ rol.descripcion || 'Rol del sistema' }}</span>
+        </button>
+      } @empty {
+        @if (!cargando && !error) {
+          <p class="empty-state">No hay roles registrados.</p>
+        }
+      }
+    </aside>
+
+    <div class="panel detalle-rol">
+      @if (errorDetalle) {
+        <div class="message message-error" role="alert">{{ errorDetalle }}</div>
+      }
+      @if (cargandoDetalle) {
+        <p class="loading" role="status">Consultando permisos del rol…</p>
+      }
+      @if (rolSeleccionado; as rol) {
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">PERMISOS DEL ROL</p>
+            <h2>{{ rol.nombre }}</h2>
+          </div>
+          <span class="badge">{{ rol.permisos?.length || 0 }} asignados</span>
+        </div>
+        <p class="muted">{{ rol.descripcion || 'Consultá y administrá los permisos de este rol.' }}</p>
+
+        @if (afectaMiCuenta && !requiereReingreso) {
+          <p class="self-warning">Tu cuenta tiene este rol. Si lo modificás, tendrás que volver a iniciar sesión.</p>
+        }
+
+        @if (cambioPendiente; as cambio) {
+          <section class="confirmation" role="region" aria-labelledby="confirmacion-permiso">
+            <h3 id="confirmacion-permiso">Confirmar {{ cambio.quitar ? 'retiro' : 'asignación' }} de permiso</h3>
+            <p>Vas a {{ cambio.quitar ? 'quitar' : 'asignar' }} <strong>{{ cambio.permiso.codigo }}</strong>
+              {{ cambio.quitar ? 'del' : 'al' }} rol <strong>{{ rol.nombre }}</strong>.</p>
+            <p>Este cambio afecta a todas las cuentas que tengan el rol.</p>
+            <div class="actions">
+              <button type="button" class="button" [class.button-danger]="cambio.quitar"
+                      [class.button-primary]="!cambio.quitar" [disabled]="guardando" (click)="confirmarCambio()">
+                {{ guardando ? 'Guardando…' : 'Confirmar cambio' }}
+              </button>
+              <button type="button" class="button button-secondary" [disabled]="guardando" (click)="cancelarCambio()">Cancelar</button>
+            </div>
+          </section>
+        }
+
+        <div class="field filter-field">
+          <label for="filtro-permiso">Buscar permiso</label>
+          <input id="filtro-permiso" type="search" [formControl]="filtro" placeholder="Código o descripción">
+        </div>
+        <ul class="permisos-lista">
+          @for (permiso of permisosFiltrados; track permiso.id) {
+            <li class="permiso-item">
+              <div>
+                <strong>{{ permiso.codigo }}</strong>
+                <p>{{ permiso.descripcion || 'Permiso de acceso a una función del sistema.' }}</p>
+                <span class="status" [class.status-asignado]="tienePermiso(permiso.id)">
+                  {{ tienePermiso(permiso.id) ? 'Asignado' : 'Sin asignar' }}
+                </span>
+              </div>
+              <button type="button" class="button button-secondary" [disabled]="operacionEnCurso || requiereReingreso || cambioPendiente !== null"
+                      [attr.aria-label]="(tienePermiso(permiso.id) ? 'Quitar ' : 'Asignar ') + permiso.codigo"
+                      (click)="prepararCambio(permiso)">
+                {{ tienePermiso(permiso.id) ? 'Quitar' : 'Asignar' }}
+              </button>
+            </li>
+          } @empty {
+            <li class="empty-state">No hay permisos que coincidan con la búsqueda.</li>
+          }
+        </ul>
+      } @else {
+        @if (!cargandoDetalle) {
+          <div class="empty-detail">
+            <span class="empty-symbol" aria-hidden="true">R</span>
+            <h2>Elegí un rol</h2>
+            <p>Acá podrás consultar sus permisos y preparar cambios de acceso.</p>
+          </div>
+        }
+      }
+    </div>
+  </div>
+</section>

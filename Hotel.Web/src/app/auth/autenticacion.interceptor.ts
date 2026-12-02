@@ -9,8 +9,10 @@ export const autenticacionInterceptor: HttpInterceptorFn = (solicitud, siguiente
   const esApi = solicitud.url.startsWith(`${environment.apiUrl}/`);
   const esAutenticacion = solicitud.url.startsWith(`${environment.apiUrl}/Autenticacion/`);
 
+  const esActivacion = solicitud.url === `${environment.apiUrl}/Invitacion/Aceptar`;
+
   // Nunca enviar credenciales a otros servidores ni al propio flujo de renovación.
-  if (!esApi || esAutenticacion || !autenticacion.autenticado()) {
+  if (!esApi || esAutenticacion || esActivacion || !autenticacion.autenticado()) {
     return siguiente(solicitud);
   }
 

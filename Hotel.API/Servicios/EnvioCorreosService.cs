@@ -11,6 +11,7 @@ public class EnvioCorreosService : BackgroundService
     private readonly IEnvioCorreoAD _envio;
     private readonly ILogger<EnvioCorreosService> _logger;
     private readonly int _minutosRecuperacion;
+    private readonly int _minutosInvitacion;
     private readonly int _intervaloSegundos;
 
     public EnvioCorreosService(
@@ -22,6 +23,7 @@ public class EnvioCorreosService : BackgroundService
         _envio = envio;
         _logger = logger;
         _minutosRecuperacion = Math.Clamp(configuracion.GetValue<int?>("Recuperacion:MinutosVigencia") ?? 30, 1, 60);
+        _minutosInvitacion = Math.Clamp(configuracion.GetValue<int?>("Invitaciones:MinutosVigencia") ?? 60, 1, 1440);
         _intervaloSegundos = Math.Clamp(configuracion.GetValue<int?>("Correo:IntervaloSegundos") ?? 15, 1, 300);
     }
 
@@ -88,13 +90,17 @@ public class EnvioCorreosService : BackgroundService
         }
 
         bool protegido = correo.Cuerpo.StartsWith(ProteccionCorreoAD.Prefijo, StringComparison.Ordinal);
-        bool recuperacion = await contexto.TiposCorreo.AsNoTracking()
-            .AnyAsync(tipo => tipo.Id == correo.TipoCorreoId && tipo.Nombre == "RecuperarContrasena", cancellationToken);
+        string? tipoCorreo = await contexto.TiposCorreo.AsNoTracking()
+            .Where(tipo => tipo.Id == correo.TipoCorreoId)
+            .Select(tipo => tipo.Nombre)
+            .SingleOrDefaultAsync(cancellationToken);
+        bool contenidoSeguridad = tipoCorreo == "RecuperarContrasena" || tipoCorreo == "VerificacionCuenta";
+        int minutosVigencia = tipoCorreo == "VerificacionCuenta" ? _minutosInvitacion : _minutosRecuperacion;
 
         try
         {
-            if (recuperacion && (!protegido
-                || correo.FechaRegistro.AddMinutes(_minutosRecuperacion) <= DateTime.UtcNow))
+            if (contenidoSeguridad && (!protegido
+                || correo.FechaRegistro.AddMinutes(minutosVigencia) <= DateTime.UtcNow))
             {
                 correo.Intentos++;
                 correo.EstadoCorreoId = estados["Fallido"];

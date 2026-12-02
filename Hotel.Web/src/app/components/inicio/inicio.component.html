@@ -29,7 +29,7 @@
           </div>
           <h3>{{ opcion.titulo }}</h3>
           <p>{{ opcion.descripcion }}</p>
-          <span class="module-status">Interfaz en preparación</span>
+          <span class="module-status">{{ moduloDisponible(opcion.ruta) ? 'Disponible' : 'Interfaz en preparación' }}</span>
         </a>
       }
     </div>
@@ -42,7 +42,7 @@
 
   <div class="development-note">
     <span aria-hidden="true">i</span>
-    <p>Esta primera etapa incluye el inicio de sesión y la navegación por permisos.
-      Las pantallas de gestión de cada sección se incorporarán en las siguientes etapas.</p>
+    <p>Ya podés gestionar tu perfil y, con los permisos correspondientes, administrar usuarios y roles.
+      Las demás pantallas de gestión se incorporarán en las siguientes etapas.</p>
   </div>
 </section>
