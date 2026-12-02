@@ -4,102 +4,107 @@
 
 .login-page {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   min-height: 100vh;
+  padding: 38px;
+  background: #f1edf7;
 }
 
 .presentation {
   position: relative;
   display: flex;
+  overflow: hidden;
   flex-direction: column;
   justify-content: space-between;
-  overflow: hidden;
-  padding: 48px 64px 32px;
-  color: #ffffff;
-  background: radial-gradient(ellipse at bottom right, #225958 0%, transparent 65%), #123a3b;
+  padding: 40px 54px;
+  border-radius: 28px 0 0 28px;
+  color: #3f2859;
+  background: linear-gradient(140deg, #f9ded3, #eadff4 65%);
 }
 
 .presentation::after {
   position: absolute;
-  right: -170px;
-  bottom: -210px;
-  width: 560px;
-  height: 560px;
-  border: 1px solid #ffffff1a;
-  border-radius: 50%;
-  box-shadow: 0 0 0 65px #ffffff04, 0 0 0 130px #ffffff03;
+  right: -90px;
+  bottom: -80px;
+  width: 360px;
+  height: 360px;
+  transform: rotate(-18deg);
+  border: 1px solid #583b7824;
+  border-radius: 72px;
+  box-shadow: 0 0 0 36px #583b7806, 0 0 0 72px #583b7804;
   content: '';
   pointer-events: none;
 }
 
 .brand {
   display: flex;
+  width: fit-content;
   align-items: center;
   gap: 12px;
-  width: fit-content;
-  color: inherit;
+  color: #3f2859;
   font-size: 25px;
-  font-weight: 650;
+  font-weight: 750;
   text-decoration: none;
 }
 
 .brand-symbol {
   display: grid;
-  width: 43px;
-  height: 43px;
+  width: 45px;
+  height: 45px;
   place-items: center;
-  border: 1px solid #d8c28d;
-  border-radius: 12px;
-  color: #e1cfa4;
-  font-family: Georgia, serif;
+  border-radius: 15px 4px 15px 4px;
+  color: #ffffff;
+  background: #583b78;
 }
 
 .brand-accent {
-  color: #d8c28d;
+  color: #b94e3d;
 }
 
 .presentation-content {
   position: relative;
   z-index: 1;
-  padding: 70px 0;
+  padding: 64px 0;
 }
 
 .presentation .eyebrow {
-  color: #d8c28d;
+  color: #874637;
 }
 
 h1 {
-  margin: 22px 0;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(36px, 4vw, 59px);
-  font-weight: 400;
-  line-height: 1.14;
-  letter-spacing: -1px;
+  margin: 24px 0;
+  font-size: clamp(34px, 3.6vw, 54px);
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -2px;
 }
 
 .presentation-description {
-  max-width: 370px;
-  color: #c7dbd9;
+  max-width: 380px;
+  color: #6b567b;
   line-height: 1.8;
 }
 
 .presentation-detail {
   display: flex;
   align-items: center;
-  gap: 15px;
-  margin-top: 36px;
-  color: #d8c28d;
+  gap: 14px;
+  margin-top: 32px;
+  color: #874637;
   font-size: 13px;
 }
 
 .detail-line {
   width: 32px;
-  height: 1px;
-  background: #d8c28d;
+  height: 4px;
+  border-radius: 4px;
+  background: #cc604c;
 }
 
 .presentation-footer {
-  color: #a3bcba;
+  position: relative;
+  z-index: 1;
+  color: #6b567b;
   font-size: 10px;
   letter-spacing: 2px;
 }
@@ -109,20 +114,21 @@ h1 {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 35px;
-  padding: 60px 40px;
-  background: #fbfaf7;
+  gap: 28px;
+  padding: 56px 40px;
+  border-radius: 0 28px 28px 0;
+  background: #ffffff;
 }
 
 .access-card {
   width: 100%;
-  max-width: 400px;
+  max-width: 390px;
 }
 
 h2 {
-  margin: 12px 0;
-  font-size: 33px;
-  letter-spacing: -1px;
+  margin: 14px 0;
+  font-size: 34px;
+  letter-spacing: -1.2px;
 }
 
 .access-description,
@@ -135,7 +141,7 @@ h2 {
 form {
   display: grid;
   gap: 12px;
-  margin-top: 32px;
+  margin-top: 30px;
 }
 
 .password-field {
@@ -166,9 +172,10 @@ form {
 }
 
 .access-help {
-  margin-top: 30px;
-  padding-top: 24px;
-  border-top: 1px solid var(--color-border);
+  margin-top: 28px;
+  padding: 18px;
+  border-radius: 14px;
+  background: #f7f3fb;
   font-size: 13px;
 }
 
@@ -178,34 +185,41 @@ form {
 }
 
 .access-footer {
-  max-width: 400px;
+  max-width: 390px;
   color: var(--color-muted);
   font-size: 11px;
   text-align: center;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
+  .login-page {
+    padding: 20px;
+  }
+
   .presentation {
-    padding: 36px;
+    padding: 32px;
   }
 }
 
 @media (max-width: 680px) {
   .login-page {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
   }
 
   .presentation {
     padding: 24px;
+    border-radius: 22px 22px 0 0;
   }
 
   .presentation-content,
-  .presentation-footer {
+  .presentation-footer,
+  .presentation::after {
     display: none;
   }
 
   .access {
-    min-height: calc(100vh - 91px);
-    padding: 40px 24px;
+    padding: 34px 24px;
+    border-radius: 0 0 22px 22px;
   }
 }

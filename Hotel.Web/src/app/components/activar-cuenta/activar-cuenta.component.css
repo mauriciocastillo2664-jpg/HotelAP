@@ -3,15 +3,16 @@
   min-height: 100vh;
   place-items: center;
   padding: 32px 20px;
-  background: radial-gradient(circle at top left, #24625a, #123d3b 65%);
+  background: radial-gradient(ellipse at top left, #f7dfd5, transparent 55%), #ede5f5;
 }
 
 .activation-card {
   width: min(100%, 540px);
   padding: 40px;
   border: 1px solid var(--color-border);
-  border-radius: 22px;
-  background: #fffefa;
+  border-radius: 28px;
+  box-shadow: 0 24px 70px #44235e14;
+  background: #ffffff;
 }
 
 .brand {
@@ -31,13 +32,15 @@
   height: 45px;
   place-items: center;
   border: 1px solid var(--color-accent);
-  border-radius: 11px;
-  color: #9c7b3c;
-  font-family: Georgia, serif;
+  border-radius: 14px 4px 14px 4px;
+  background: var(--color-primary-soft);
+  color: #b94e3d;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  font-weight: 700;
 }
 
 .brand-accent {
-  color: #9c7b3c;
+  color: #b94e3d;
 }
 
 h1 {

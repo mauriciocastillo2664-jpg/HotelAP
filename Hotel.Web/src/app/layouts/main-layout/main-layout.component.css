@@ -4,54 +4,57 @@
 
 .layout {
   display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
+  grid-template-columns: 270px minmax(0, 1fr);
   min-height: 100vh;
 }
 
 .sidebar {
   position: sticky;
-  top: 0;
+  top: 16px;
   display: flex;
-  height: 100vh;
+  height: calc(100vh - 32px);
   flex-direction: column;
-  padding: 30px 17px 20px;
-  color: #e3eeeb;
-  background: #153d3c;
+  margin: 16px 0 16px 16px;
+  padding: 26px 15px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 22px;
+  color: var(--color-text);
+  background: #ffffff;
+  box-shadow: var(--shadow-panel);
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 0 9px 36px;
-  color: #ffffff;
+  margin: 0 9px 30px;
+  color: var(--color-primary-dark);
   font-size: 24px;
-  font-weight: 650;
+  font-weight: 750;
   text-decoration: none;
 }
 
 .brand-symbol {
   display: grid;
-  width: 42px;
-  height: 46px;
+  width: 43px;
+  height: 43px;
   place-items: center;
-  border: 1px solid #bfa66d;
-  border-radius: 10px;
-  color: #d7c18f;
-  font-family: Georgia, serif;
+  border-radius: 14px 4px 14px 4px;
+  color: #ffffff;
+  background: var(--color-primary);
 }
 
 .brand-accent {
-  color: #d7c18f;
+  color: #b94e3d;
 }
 
 .brand small {
   display: block;
-  margin-top: 3px;
-  color: #9ab7b1;
+  margin-top: 4px;
+  color: var(--color-muted);
   font-size: 8px;
-  font-weight: 500;
-  letter-spacing: 3px;
+  font-weight: 600;
+  letter-spacing: 2px;
 }
 
 nav {
@@ -62,26 +65,27 @@ nav {
 
 .nav-link {
   display: flex;
-  min-height: 43px;
+  min-height: 44px;
   align-items: center;
   gap: 12px;
-  margin: 3px 0;
-  padding: 10px 13px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  color: #c6d9d4;
+  margin: 4px 0;
+  padding: 10px 12px;
+  border-left: 3px solid transparent;
+  border-radius: 4px 12px 12px 4px;
+  color: #71667e;
   font-size: 13px;
   text-decoration: none;
 }
 
-.nav-link:hover,
-.nav-link.active {
-  color: #ffffff;
-  background: #ffffff10;
+.nav-link:hover {
+  background: #f8f5fb;
 }
 
 .nav-link.active {
-  border-color: #ffffff16;
+  border-left-color: var(--color-accent);
+  color: var(--color-primary-dark);
+  background: var(--color-primary-soft);
+  font-weight: 650;
 }
 
 .nav-marker {
@@ -94,20 +98,20 @@ nav {
   width: 5px;
   height: 5px;
   margin: 0 5px;
-  border-radius: 50%;
-  background: #90afa6;
+  border-radius: 2px;
+  background: #b7a8c6;
 }
 
 .active .nav-dot {
-  background: #d7c18f;
+  background: var(--color-accent);
 }
 
 .nav-group {
-  margin: 26px 13px 10px;
-  color: #92aea7;
+  margin: 24px 14px 9px;
+  color: #80738d;
   font-size: 9px;
   font-weight: 650;
-  letter-spacing: 1.5px;
+  letter-spacing: 1.3px;
   text-transform: uppercase;
 }
 
@@ -115,18 +119,18 @@ nav {
   display: flex;
   align-items: center;
   gap: 9px;
-  margin-top: 20px;
-  padding: 17px 12px 0;
-  border-top: 1px solid #ffffff12;
-  color: #a6c0b9;
+  margin-top: 18px;
+  padding: 16px 12px 0;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-muted);
   font-size: 11px;
 }
 
 .session-dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: #9acdb7;
+  background: #6f4f91;
 }
 
 .shell {
@@ -137,13 +141,11 @@ nav {
 
 .topbar {
   display: flex;
-  min-height: 83px;
+  min-height: 90px;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px 36px;
-  border-bottom: 1px solid var(--color-border);
-  background: #ffffff;
+  padding: 18px 36px;
 }
 
 .topbar-heading,
@@ -154,19 +156,20 @@ nav {
 }
 
 .portal-label {
-  color: var(--color-muted);
+  color: var(--color-primary-dark);
   font-size: 13px;
+  font-weight: 600;
 }
 
 .avatar {
   display: grid;
-  width: 36px;
-  height: 36px;
+  width: 39px;
+  height: 39px;
   place-items: center;
-  border-radius: 50%;
-  color: var(--color-primary);
-  background: #eaf1eb;
-  font-weight: 650;
+  border-radius: 13px;
+  color: #874637;
+  background: #f9e3d9;
+  font-weight: 700;
 }
 
 .account-details {
@@ -188,9 +191,9 @@ nav {
 .logout-button {
   min-height: 36px;
   margin-left: 10px;
-  padding: 7px 12px;
+  padding: 7px 14px;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: 12px;
   color: var(--color-primary);
   background: #ffffff;
   font-size: 12px;
@@ -199,7 +202,7 @@ nav {
 
 .content {
   flex: 1;
-  padding: 36px;
+  padding: 12px 36px 36px;
 }
 
 .footer {
@@ -207,7 +210,6 @@ nav {
   justify-content: space-between;
   gap: 16px;
   padding: 20px 36px;
-  border-top: 1px solid var(--color-border);
   color: var(--color-muted);
   font-size: 10px;
 }
@@ -233,7 +235,7 @@ nav {
 
 @media (max-width: 860px) {
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .sidebar {
@@ -242,6 +244,7 @@ nav {
     left: 0;
     display: none;
     width: 250px;
+    margin-top: 0;
   }
 
   .sidebar.is-open {
@@ -253,7 +256,7 @@ nav {
     min-width: 38px;
     min-height: 38px;
     border: 1px solid var(--color-border);
-    border-radius: 6px;
+    border-radius: 12px;
     color: var(--color-primary);
     background: #ffffff;
     cursor: pointer;
@@ -265,7 +268,7 @@ nav {
     inset: 0;
     display: block;
     border: 0;
-    background: #122d2b66;
+    background: #2c183d66;
   }
 
   .topbar,
@@ -275,7 +278,7 @@ nav {
   }
 
   .content {
-    padding: 28px 20px;
+    padding: 12px 20px 28px;
   }
 }
 

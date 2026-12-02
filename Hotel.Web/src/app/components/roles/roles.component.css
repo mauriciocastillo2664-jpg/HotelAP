@@ -9,8 +9,9 @@
   min-width: 0;
   padding: 24px;
   border: 1px solid var(--color-border);
-  border-radius: 16px;
+  border-radius: 20px;
   background: #ffffff;
+  box-shadow: var(--shadow-panel);
 }
 
 .panel-heading {
@@ -69,7 +70,7 @@ h3 {
 
 .rol-item.seleccionado {
   border-color: var(--color-primary);
-  background: #edf5f0;
+  background: #f0e9f8;
 }
 
 .badge {
@@ -77,17 +78,17 @@ h3 {
   padding: 7px 10px;
   border-radius: 20px;
   color: var(--color-primary);
-  background: #edf5f0;
+  background: #f0e9f8;
   font-size: 12px;
 }
 
 .self-warning,
 .confirmation {
   padding: 16px;
-  border: 1px solid #e7d7b3;
+  border: 1px solid #edc7b6;
   border-radius: 10px;
-  color: #735a26;
-  background: #fbf7ed;
+  color: #874637;
+  background: #fff4ed;
   font-size: 13px;
   line-height: 1.7;
 }
@@ -179,9 +180,10 @@ h3 {
   place-items: center;
   margin-bottom: 16px;
   border: 1px solid var(--color-accent);
-  border-radius: 14px;
+  border-radius: 20px;
   color: var(--color-primary);
-  font-family: Georgia, serif;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  font-weight: 700;
   font-size: 30px;
 }
 
@@ -202,8 +204,8 @@ h3 {
 }
 
 .reingreso {
-  border-color: #e7d7b3;
-  background: #fbf7ed;
+  border-color: #edc7b6;
+  background: #fff4ed;
 }
 
 @media (max-width: 1000px) {
