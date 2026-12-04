@@ -1,0 +1,49 @@
+<main class="activation-page">
+  <section class="activation-card" aria-labelledby="recuperar-titulo">
+    <a class="brand" routerLink="/login" aria-label="Hotel Palmera Dorada, ir al inicio de sesión">
+      <img class="brand-logo" src="logo-palmera.png" alt="" width="34" height="48">
+      <span class="brand-text">
+        <span class="brand-name">Hotel Palmera Dorada</span>
+        <span class="brand-tagline">Resort &amp; Spa</span>
+      </span>
+    </a>
+    @if (enviada) {
+      <p class="eyebrow">REVISÁ TU CORREO</p>
+      <h1 id="recuperar-titulo">Solicitud recibida</h1>
+      <div class="message message-success" role="status">
+        Si la cuenta existe, te enviamos un correo con un enlace para crear una nueva contraseña.
+      </div>
+      <p class="help">El enlace vence en unos minutos y solo puede usarse una vez. Si no lo ves, revisá la carpeta de correo no deseado.</p>
+      <a class="button button-primary" routerLink="/login">Volver al inicio de sesión</a>
+    } @else {
+      <p class="eyebrow">RECUPERAR ACCESO</p>
+      <h1 id="recuperar-titulo">¿Olvidaste tu contraseña?</h1>
+      <p>Ingresá tu usuario o correo y te enviaremos un enlace para crear una nueva.</p>
+      @if (error) {
+        <div class="message message-error" role="alert">{{ error }}</div>
+      }
+      <form [formGroup]="formulario" (ngSubmit)="solicitar()" [attr.aria-busy]="enviando">
+        <fieldset [disabled]="enviando">
+          <legend class="sr-only">Solicitar enlace de recuperación</legend>
+          <div class="field">
+            <label for="recuperar-identificador">Usuario o correo electrónico</label>
+            <input id="recuperar-identificador" type="text" formControlName="identificador"
+                   autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="150"
+                   placeholder="Ingresá tu usuario o correo"
+                   aria-describedby="recuperar-identificador-error"
+                   [attr.aria-invalid]="formulario.controls.identificador.touched && formulario.controls.identificador.invalid">
+            <span id="recuperar-identificador-error" class="field-error">
+              @if (formulario.controls.identificador.touched && formulario.controls.identificador.invalid) {
+                Ingresá tu usuario o correo electrónico.
+              }
+            </span>
+          </div>
+          <button type="submit" class="button button-primary">
+            {{ enviando ? 'Enviando…' : 'Enviar enlace' }}
+          </button>
+        </fieldset>
+      </form>
+      <a class="login-link" routerLink="/login">Volver al inicio de sesión</a>
+    }
+  </section>
+</main>

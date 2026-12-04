@@ -1,0 +1,189 @@
+<section aria-labelledby="clientes-titulo">
+  <header class="page-header page-actions">
+    <div>
+      <p class="eyebrow">OPERACIÓN</p>
+      <h1 id="clientes-titulo">Clientes</h1>
+      <p>Consultá y mantené al día la información de los clientes y huéspedes del hotel.</p>
+    </div>
+    @if (puedeEditar) {
+      <button type="button" class="button button-primary" (click)="nuevoCliente()"
+              [disabled]="ocupado || !tiposListos">Nuevo cliente</button>
+    }
+  </header>
+
+  @if (errorTipos) {
+    <div class="message message-error" role="alert">
+      {{ errorTipos }}
+      <button type="button" class="text-button" (click)="cargarTipos()" [disabled]="cargandoTipos">Reintentar</button>
+    </div>
+  }
+
+  <section class="panel" aria-labelledby="lista-titulo" [attr.aria-busy]="cargando">
+    <div class="section-heading">
+      <h2 id="lista-titulo">Clientes registrados</h2>
+    </div>
+
+    <form class="search" role="search" [formGroup]="busqueda" (ngSubmit)="buscar()">
+      <div class="field">
+        <label for="clientes-buscar">Buscar cliente</label>
+        <input id="clientes-buscar" type="search" formControlName="texto" maxlength="100"
+               placeholder="Nombre, identificación o correo" autocomplete="off">
+      </div>
+      <button type="submit" class="button button-primary" [disabled]="cargando">Buscar</button>
+      @if (textoActual) {
+        <button type="button" class="button button-secondary" (click)="limpiarBusqueda()" [disabled]="cargando">Ver todos</button>
+      }
+    </form>
+
+    @if (errorLista) {
+      <p class="message message-error" role="alert">{{ errorLista }}</p>
+    }
+    @if (cargando) {
+      <p role="status">Consultando clientes…</p>
+    }
+    <div class="table-scroll">
+      <table>
+        <caption class="sr-only">Clientes registrados{{ textoActual ? ' que coinciden con “' + textoActual + '”' : '' }}.</caption>
+        <thead>
+          <tr><th scope="col">Cliente</th><th scope="col">Identificación</th><th scope="col">Correo</th><th scope="col">Teléfono</th><th scope="col">Acciones</th></tr>
+        </thead>
+        <tbody>
+          @for (cliente of clientes; track cliente.id) {
+            <tr [class.selected]="seleccionado?.id === cliente.id">
+              <td><strong>{{ cliente.nombres }} {{ cliente.apellidos }}</strong><small>#{{ cliente.id }}</small></td>
+              <td>{{ cliente.numeroIdentificacion }}<small>{{ nombreTipo(cliente.tipoIdentificacionId) }}</small></td>
+              <td>{{ cliente.email }}</td>
+              <td>{{ cliente.telefono || '—' }}</td>
+              <td>
+                <button type="button" class="text-button" (click)="seleccionar(cliente)" [disabled]="ocupado"
+                        [attr.aria-label]="(puedeEditar ? 'Editar a ' : 'Ver a ') + cliente.nombres + ' ' + cliente.apellidos">
+                  {{ puedeEditar ? 'Editar' : 'Ver' }}
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5">{{ cargando ? 'Cargando…' : textoActual ? 'No hay clientes que coincidan con la búsqueda.' : 'No hay clientes en esta página.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination" aria-label="Paginación de clientes">
+      <button type="button" class="button button-secondary" (click)="cargarClientes(pagina - 1)"
+              [disabled]="pagina === 1 || cargando">Anterior</button>
+      <span aria-live="polite">Página {{ pagina }} · {{ clientes.length }} registros</span>
+      <button type="button" class="button button-secondary" (click)="cargarClientes(pagina + 1)"
+              [disabled]="clientes.length < tamanoPagina || cargando">Siguiente</button>
+    </div>
+  </section>
+
+  @if (cargandoDetalle) {
+    <p role="status">Cargando los datos actuales del cliente…</p>
+  }
+  @if (error) {
+    <div class="message message-error" role="alert">{{ error }}</div>
+  }
+  @if (mensaje) {
+    <div class="message message-success" role="status">{{ mensaje }}</div>
+  }
+
+  @if (editorAbierto) {
+    <section class="panel" aria-labelledby="editor-titulo" [attr.aria-busy]="guardando || cargandoDetalle">
+      <div class="section-heading">
+        <h2 id="editor-titulo">
+          {{ seleccionado ? (puedeEditar ? 'Editar cliente: ' : 'Cliente: ') + seleccionado.nombres + ' ' + seleccionado.apellidos : 'Registrar un cliente' }}
+        </h2>
+        <button type="button" class="text-button" (click)="cerrarEditor()" [disabled]="ocupado">Cerrar</button>
+      </div>
+      @if (conflicto && seleccionado) {
+        <div class="message message-error" role="alert">
+          <p>Revisá el aviso y consultá la versión actual antes de volver a guardar. Recargar reemplaza los cambios sin guardar.</p>
+          <button type="button" class="button button-secondary" (click)="seleccionar(seleccionado)" [disabled]="ocupado">Recargar datos actuales</button>
+        </div>
+      }
+      @if (puedeEditar) {
+        <p class="help">Los campos marcados con * son obligatorios.</p>
+      }
+      <form [formGroup]="formulario" (ngSubmit)="guardar()">
+        <fieldset [disabled]="ocupado || !tiposListos || conflicto">
+          <legend class="sr-only">Datos del cliente</legend>
+          <div class="form-grid">
+            <div class="field">
+              <label for="cliente-tipo">Tipo de identificación *</label>
+              <select id="cliente-tipo" formControlName="tipoIdentificacionId" [attr.aria-invalid]="campoInvalido('tipoIdentificacionId')">
+                <option [ngValue]="0">Seleccioná un tipo</option>
+                @for (tipo of tiposIdentificacion; track tipo.id) {
+                  @if (tipo.activo || tipo.id === seleccionado?.tipoIdentificacionId) {
+                    <option [ngValue]="tipo.id" [disabled]="!tipo.activo">{{ tipo.nombre }}{{ tipo.activo ? '' : ' (inactivo)' }}</option>
+                  }
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="cliente-identificacion">Número de identificación *</label>
+              <input id="cliente-identificacion" formControlName="numeroIdentificacion" maxlength="30" autocomplete="off"
+                     [attr.aria-invalid]="campoInvalido('numeroIdentificacion')">
+            </div>
+            <div class="field">
+              <label for="cliente-nombres">Nombres *</label>
+              <input id="cliente-nombres" formControlName="nombres" maxlength="100" autocomplete="off"
+                     [attr.aria-invalid]="campoInvalido('nombres')">
+            </div>
+            <div class="field">
+              <label for="cliente-apellidos">Apellidos *</label>
+              <input id="cliente-apellidos" formControlName="apellidos" maxlength="100" autocomplete="off"
+                     [attr.aria-invalid]="campoInvalido('apellidos')">
+            </div>
+            <div class="field">
+              <label for="cliente-correo">Correo electrónico *</label>
+              <input id="cliente-correo" type="email" formControlName="email" maxlength="150" autocomplete="off"
+                     aria-describedby="cliente-correo-error" [attr.aria-invalid]="campoInvalido('email')">
+              <span id="cliente-correo-error" class="field-error">
+                @if (campoInvalido('email')) {
+                  Ingresá un correo electrónico válido.
+                }
+              </span>
+            </div>
+            <div class="field">
+              <label for="cliente-telefono">Teléfono</label>
+              <input id="cliente-telefono" type="tel" formControlName="telefono" maxlength="20" autocomplete="off"
+                     [attr.aria-invalid]="campoInvalido('telefono')">
+            </div>
+            <div class="field">
+              <label for="cliente-nacionalidad">Nacionalidad</label>
+              <input id="cliente-nacionalidad" formControlName="nacionalidad" maxlength="50" autocomplete="off"
+                     [attr.aria-invalid]="campoInvalido('nacionalidad')">
+            </div>
+            <div class="field">
+              <label for="cliente-nacimiento">Fecha de nacimiento</label>
+              <input id="cliente-nacimiento" type="date" formControlName="fechaNacimiento" [max]="fechaMaxima"
+                     aria-describedby="cliente-nacimiento-error" [attr.aria-invalid]="campoInvalido('fechaNacimiento')">
+              <span id="cliente-nacimiento-error" class="field-error">
+                @if (campoInvalido('fechaNacimiento')) {
+                  La fecha de nacimiento no puede estar en el futuro.
+                }
+              </span>
+            </div>
+            <div class="field field-wide">
+              <label for="cliente-preferencias">Preferencias</label>
+              <textarea id="cliente-preferencias" formControlName="preferencias" maxlength="300" rows="3"
+                        aria-describedby="cliente-preferencias-ayuda" [attr.aria-invalid]="campoInvalido('preferencias')"></textarea>
+              <small id="cliente-preferencias-ayuda">
+                Por ejemplo: alergias, tipo de cama o piso preferido. {{ formulario.controls.preferencias.value.length }}/300 caracteres.
+              </small>
+            </div>
+          </div>
+          @if (puedeEditar) {
+            <div class="form-footer">
+              <p class="help">
+                {{ seleccionado ? 'Si el cliente tiene una cuenta de huésped, su nombre, identificación, correo y teléfono se editan desde esa cuenta.' : 'El cliente queda registrado sin cuenta de acceso.' }}
+              </p>
+              <button type="submit" class="button button-primary">
+                {{ guardando ? 'Guardando…' : seleccionado ? 'Guardar cambios' : 'Registrar cliente' }}
+              </button>
+            </div>
+          }
+        </fieldset>
+      </form>
+    </section>
+  }
+</section>

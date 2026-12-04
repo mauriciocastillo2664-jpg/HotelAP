@@ -8,7 +8,9 @@ namespace Hotel.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Policy = "Usuarios.Gestionar")]
+// Consultar el catálogo solo requiere sesión: Recepción lo necesita para registrar clientes.
+// Crear, modificar y eliminar tipos sigue reservado a la administración.
+[Authorize]
 public class TipoIdentificacionController : ControllerBase
 {
 	private readonly ITipoIdentificacionLN _logicaNegocio;
@@ -69,6 +71,7 @@ public class TipoIdentificacionController : ControllerBase
 
 	// POST: api/TipoIdentificacion/Insertar
 	[HttpPost("Insertar")]
+	[Authorize(Policy = "Usuarios.Gestionar")]
 	public async Task<IActionResult> Insertar(
 		[FromBody] TTipoIdentificacion datos,
 		CancellationToken cancellationToken = default)
@@ -82,6 +85,7 @@ public class TipoIdentificacionController : ControllerBase
 
 	// PUT: api/TipoIdentificacion/Modificar
 	[HttpPut("Modificar")]
+	[Authorize(Policy = "Usuarios.Gestionar")]
 	public async Task<IActionResult> Modificar(
 		[FromBody] TTipoIdentificacion datos,
 		CancellationToken cancellationToken = default)
@@ -95,6 +99,7 @@ public class TipoIdentificacionController : ControllerBase
 
 	// DELETE: api/TipoIdentificacion/Eliminar/1
 	[HttpDelete("Eliminar/{id:int}")]
+	[Authorize(Policy = "Usuarios.Gestionar")]
 	public async Task<IActionResult> Eliminar(
 		int id,
 		CancellationToken cancellationToken = default)

@@ -185,6 +185,13 @@ form {
   cursor: pointer;
 }
 
+.forgot-link {
+  justify-self: end;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .login-submit {
   justify-content: space-between;
   margin-top: 6px;

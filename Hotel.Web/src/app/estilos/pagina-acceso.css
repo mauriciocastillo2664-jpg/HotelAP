@@ -1,3 +1,5 @@
+/* Estilos compartidos por las pantallas públicas de cuenta: activar, recuperar y restablecer contraseña. */
+
 .activation-page {
   display: grid;
   min-height: 100vh;
@@ -46,7 +48,7 @@
 }
 
 .brand-tagline {
-  color: var(--color-accent-dark);
+  color: var(--color-primary);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 3px;
@@ -83,6 +85,15 @@ fieldset {
   background: transparent;
   font-weight: 600;
   cursor: pointer;
+}
+
+.activation-card > .button {
+  margin: 16px 16px 16px 0;
+}
+
+.login-link {
+  display: inline-block;
+  margin-top: 16px;
 }
 
 .help {

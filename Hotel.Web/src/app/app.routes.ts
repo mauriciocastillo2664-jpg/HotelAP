@@ -9,6 +9,19 @@ export const routes: Routes = [
     loadComponent: () => import('./components/activar-cuenta/activar-cuenta.component').then(modulo => modulo.ActivarCuentaComponent)
   },
   {
+    path: 'recuperar-contrasena',
+    canActivate: [invitadoGuard],
+    title: 'Recuperar contraseña | Palmera Dorada',
+    loadComponent: () => import('./components/recuperar-contrasena/recuperar-contrasena.component')
+      .then(modulo => modulo.RecuperarContrasenaComponent)
+  },
+  {
+    path: 'restablecer-contrasena',
+    title: 'Restablecer contraseña | Palmera Dorada',
+    loadComponent: () => import('./components/restablecer-contrasena/restablecer-contrasena.component')
+      .then(modulo => modulo.RestablecerContrasenaComponent)
+  },
+  {
     path: 'login',
     canActivate: [invitadoGuard],
     title: 'Iniciar sesión | Palmera Dorada',
@@ -32,6 +45,13 @@ export const routes: Routes = [
         canActivate: [permisoGuard],
         title: 'Mi perfil | Palmera Dorada',
         loadComponent: () => import('./components/perfil/perfil.component').then(modulo => modulo.PerfilComponent)
+      },
+      {
+        path: 'modulos/clientes',
+        data: { modulo: 'clientes' },
+        canActivate: [permisoGuard],
+        title: 'Clientes | Palmera Dorada',
+        loadComponent: () => import('./components/clientes/clientes.component').then(modulo => modulo.ClientesComponent)
       },
       {
         path: 'modulos/usuarios',
