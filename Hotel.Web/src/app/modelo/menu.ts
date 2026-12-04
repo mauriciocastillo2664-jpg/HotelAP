@@ -26,6 +26,7 @@ export const MENU_PRINCIPAL: readonly IOpcionMenu[] = [
   { titulo: 'Menú del restaurante', descripcion: 'Administración de platillos y categorías.', ruta: 'menu', permiso: 'Menu.Editar', grupo: 'Restaurante' },
   { titulo: 'Usuarios', descripcion: 'Cuentas de acceso y asignación de roles.', ruta: 'usuarios', permiso: 'Usuarios.Gestionar', grupo: 'Administración' },
   { titulo: 'Roles y permisos', descripcion: 'Permisos de cada rol del hotel.', ruta: 'roles', permiso: 'Usuarios.Gestionar', grupo: 'Administración' },
+  { titulo: 'Tipos de habitación', descripcion: 'Capacidad y tarifas base en colones.', ruta: 'tipos-habitacion', permiso: 'Habitaciones.Editar', grupo: 'Administración' },
   { titulo: 'Configuración', descripcion: 'Parámetros generales del hotel.', ruta: 'configuracion', permiso: 'Parametros.Editar', grupo: 'Administración' },
   { titulo: 'Descuentos', descripcion: 'Administración de los descuentos disponibles.', ruta: 'descuentos', permiso: 'Descuentos.Gestionar', grupo: 'Administración' },
   { titulo: 'Reportes', descripcion: 'Consulta de información para supervisión.', ruta: 'reportes', permiso: 'Reportes.Ver', grupo: 'Administración' },

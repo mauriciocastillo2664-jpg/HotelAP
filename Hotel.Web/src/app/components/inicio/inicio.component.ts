@@ -26,6 +26,6 @@ export class InicioComponent {
   });
 
   moduloDisponible(ruta: string): boolean {
-    return ['perfil', 'clientes', 'usuarios', 'roles'].includes(ruta);
+    return ['perfil', 'clientes', 'tipos-habitacion', 'usuarios', 'roles'].includes(ruta);
   }
 }

@@ -54,6 +54,14 @@ export const routes: Routes = [
         loadComponent: () => import('./components/clientes/clientes.component').then(modulo => modulo.ClientesComponent)
       },
       {
+        path: 'modulos/tipos-habitacion',
+        data: { modulo: 'tipos-habitacion' },
+        canActivate: [permisoGuard],
+        title: 'Tipos de habitación | Palmera Dorada',
+        loadComponent: () => import('./components/tipos-habitacion/tipos-habitacion.component')
+          .then(modulo => modulo.TiposHabitacionComponent)
+      },
+      {
         path: 'modulos/usuarios',
         data: { modulo: 'usuarios' },
         canActivate: [permisoGuard],

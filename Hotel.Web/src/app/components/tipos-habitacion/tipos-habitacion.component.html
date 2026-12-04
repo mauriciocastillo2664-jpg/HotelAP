@@ -1,0 +1,159 @@
+<section aria-labelledby="tipos-titulo">
+  <header class="page-header page-actions">
+    <div>
+      <p class="eyebrow">ADMINISTRACIÓN</p>
+      <h1 id="tipos-titulo">Tipos de habitación</h1>
+      <p>Definí la capacidad y la tarifa base en colones de cada tipo de habitación del hotel.</p>
+    </div>
+    <button type="button" class="button button-primary" (click)="nuevoTipo()" [disabled]="guardando">Nuevo tipo</button>
+  </header>
+
+  <section class="panel" aria-labelledby="lista-titulo" [attr.aria-busy]="cargando">
+    <div class="section-heading">
+      <h2 id="lista-titulo">Tipos registrados</h2>
+      <button type="button" class="button button-secondary" (click)="cargarTipos()" [disabled]="cargando || guardando">Actualizar lista</button>
+    </div>
+    @if (errorLista) {
+      <p class="message message-error" role="alert">{{ errorLista }}</p>
+    }
+    @if (cargando) {
+      <p role="status">Consultando tipos de habitación…</p>
+    }
+    <div class="table-scroll">
+      <table>
+        <caption class="sr-only">Tipos de habitación con su capacidad, tarifas en colones y estado.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Tipo</th><th scope="col">Capacidad</th><th scope="col" class="numero">Precio por noche</th>
+            <th scope="col" class="numero">Persona adicional</th><th scope="col">Estado</th><th scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (tipo of tipos; track tipo.id) {
+            <tr [class.selected]="seleccionado?.id === tipo.id" [class.inactive]="!tipo.activo">
+              <td><strong>{{ tipo.nombre }}</strong><small>{{ tipo.descripcion || 'Sin descripción' }}</small></td>
+              <td>{{ textoCapacidad(tipo) }}<small>{{ tipo.personasIncluidas }} {{ tipo.personasIncluidas === 1 ? 'incluida' : 'incluidas' }} en el precio</small></td>
+              <td class="numero">{{ tipo.precioBasePorNoche | colones }}</td>
+              <td class="numero">{{ tipo.cargoPersonaAdicional | colones }}</td>
+              <td><span class="badge" [class.badge-off]="!tipo.activo">{{ tipo.activo ? 'Activo' : 'Inactivo' }}</span></td>
+              <td class="actions">
+                <button type="button" class="text-button" (click)="editar(tipo)" [disabled]="guardando"
+                        [attr.aria-label]="'Editar ' + tipo.nombre">Editar</button>
+                <button type="button" class="text-button" (click)="prepararEstado(tipo)" [disabled]="guardando"
+                        [attr.aria-label]="(tipo.activo ? 'Desactivar ' : 'Reactivar ') + tipo.nombre">
+                  {{ tipo.activo ? 'Desactivar' : 'Reactivar' }}
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6">{{ cargando ? 'Cargando…' : 'Todavía no hay tipos de habitación registrados.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  @if (accion) {
+    <div class="confirmation" role="alert" aria-labelledby="confirmacion-titulo">
+      <h3 id="confirmacion-titulo">{{ accion.activar ? 'Reactivar' : 'Desactivar' }} “{{ accion.tipo.nombre }}”</h3>
+      <p>
+        {{ accion.activar
+          ? 'El tipo volverá a estar disponible para asignarlo a habitaciones.'
+          : 'El tipo no se borra: queda inactivo y no podrá asignarse a habitaciones nuevas. Podés reactivarlo después.' }}
+      </p>
+      <div class="option-list">
+        <button type="button" class="button button-primary" (click)="confirmarEstado()" [disabled]="guardando">
+          {{ guardando ? 'Aplicando…' : accion.activar ? 'Sí, reactivar' : 'Sí, desactivar' }}
+        </button>
+        <button type="button" class="button button-secondary" (click)="accion = null" [disabled]="guardando">Cancelar</button>
+      </div>
+    </div>
+  }
+  @if (error) {
+    <div class="message message-error" role="alert">{{ error }}</div>
+  }
+  @if (mensaje) {
+    <div class="message message-success" role="status">{{ mensaje }}</div>
+  }
+
+  @if (editorAbierto) {
+    <section class="panel" aria-labelledby="editor-titulo" [attr.aria-busy]="guardando">
+      <div class="section-heading">
+        <h2 id="editor-titulo">{{ seleccionado ? 'Editar: ' + seleccionado.nombre : 'Nuevo tipo de habitación' }}</h2>
+        <button type="button" class="text-button" (click)="cerrarEditor()" [disabled]="guardando">Cerrar</button>
+      </div>
+      <p class="help">Los campos marcados con * son obligatorios. Los montos se registran en colones (₡).</p>
+      <form [formGroup]="formulario" (ngSubmit)="guardar()">
+        <fieldset [disabled]="guardando">
+          <legend class="sr-only">Datos del tipo de habitación</legend>
+          <div class="form-grid">
+            <div class="field field-wide">
+              <label for="tipo-nombre">Nombre *</label>
+              <input id="tipo-nombre" formControlName="nombre" maxlength="50" autocomplete="off"
+                     placeholder="Por ejemplo: Suite Junior" [attr.aria-invalid]="campoInvalido('nombre')">
+            </div>
+            <div class="field field-wide">
+              <label for="tipo-descripcion">Descripción</label>
+              <textarea id="tipo-descripcion" formControlName="descripcion" maxlength="300" rows="2"
+                        aria-describedby="tipo-descripcion-ayuda" [attr.aria-invalid]="campoInvalido('descripcion')"></textarea>
+              <small id="tipo-descripcion-ayuda">
+                Por ejemplo: camas, vista o comodidades. {{ formulario.controls.descripcion.value.length }}/300 caracteres.
+              </small>
+            </div>
+            <div class="field">
+              <label for="tipo-adultos">Capacidad de adultos *</label>
+              <input id="tipo-adultos" type="number" min="1" max="20" step="1" formControlName="capacidadAdultos"
+                     aria-describedby="tipo-adultos-error" [attr.aria-invalid]="campoInvalido('capacidadAdultos')">
+              <span id="tipo-adultos-error" class="field-error">
+                @if (campoInvalido('capacidadAdultos')) { Indicá un número entero entre 1 y 20. }
+              </span>
+            </div>
+            <div class="field">
+              <label for="tipo-ninos">Capacidad de niños *</label>
+              <input id="tipo-ninos" type="number" min="0" max="20" step="1" formControlName="capacidadNinos"
+                     aria-describedby="tipo-ninos-error" [attr.aria-invalid]="campoInvalido('capacidadNinos')">
+              <span id="tipo-ninos-error" class="field-error">
+                @if (campoInvalido('capacidadNinos')) { Indicá un número entero entre 0 y 20. }
+              </span>
+            </div>
+            <div class="field">
+              <label for="tipo-incluidas">Personas incluidas en el precio *</label>
+              <input id="tipo-incluidas" type="number" min="1" step="1" formControlName="personasIncluidas"
+                     aria-describedby="tipo-incluidas-error" [attr.aria-invalid]="personasInvalidas">
+              <span id="tipo-incluidas-error" class="field-error">
+                @if (personasInvalidas) { Debe ser al menos 1 y no superar la capacidad total (adultos + niños). }
+              </span>
+            </div>
+            <div class="field">
+              <label for="tipo-precio">Precio base por noche (₡) *</label>
+              <input id="tipo-precio" type="number" min="0.01" step="0.01" [max]="montoMaximo" formControlName="precioBasePorNoche"
+                     inputmode="decimal" placeholder="Por ejemplo: 45000"
+                     aria-describedby="tipo-precio-error" [attr.aria-invalid]="campoInvalido('precioBasePorNoche')">
+              <span id="tipo-precio-error" class="field-error">
+                @if (campoInvalido('precioBasePorNoche')) { Indicá un monto mayor que cero, con hasta dos decimales. }
+              </span>
+            </div>
+            <div class="field">
+              <label for="tipo-cargo">Cargo por persona adicional (₡) *</label>
+              <input id="tipo-cargo" type="number" min="0" step="0.01" [max]="montoMaximo" formControlName="cargoPersonaAdicional"
+                     inputmode="decimal" aria-describedby="tipo-cargo-ayuda" [attr.aria-invalid]="campoInvalido('cargoPersonaAdicional')">
+              <small id="tipo-cargo-ayuda">Por noche, por cada persona que supere las incluidas. Usá 0 si no aplica.</small>
+            </div>
+          </div>
+          <div class="form-footer">
+            <p class="help">
+              @if (seleccionado) {
+                Estado actual: <strong>{{ seleccionado.activo ? 'Activo' : 'Inactivo' }}</strong>. Para cambiarlo usá Desactivar o Reactivar en la tabla.
+              } @else {
+                El tipo se crea activo y queda disponible para asignarlo a habitaciones.
+              }
+            </p>
+            <button type="submit" class="button button-primary">
+              {{ guardando ? 'Guardando…' : seleccionado ? 'Guardar cambios' : 'Crear tipo' }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+  }
+</section>
