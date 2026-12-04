@@ -1,22 +1,18 @@
 <section aria-labelledby="inicio-title">
-  <header class="page-header">
-    <p class="eyebrow">TU ESPACIO EN HOTELAP</p>
-    <h1 id="inicio-title">Hola, {{ autenticacion.usuario()?.nombres || autenticacion.usuario()?.nombreUsuario }}.</h1>
-    <p>Estas son las secciones disponibles para tu cuenta. El menú se adapta a los permisos que tenés asignados.</p>
-  </header>
-
   <div class="welcome-panel">
     <div>
-      <span class="welcome-label">ACCESO PERSONALIZADO</span>
-      <h2>Todo empieza con una buena organización.</h2>
-      <p>Elegí una sección para conocer las funciones de tu perfil dentro del hotel.</p>
+      <p class="eyebrow">TU ESPACIO EN PALMERA DORADA</p>
+      <h1 id="inicio-title">Hola, {{ autenticacion.usuario()?.nombres || autenticacion.usuario()?.nombreUsuario }}.</h1>
+      <p>Estas son las secciones disponibles para tu cuenta. El menú se adapta a los permisos que tenés asignados.</p>
     </div>
-    <span class="welcome-symbol" aria-hidden="true">H</span>
+    <span class="welcome-count">
+      <strong>{{ opciones().length }}</strong>
+      secciones disponibles
+    </span>
   </div>
 
   <div class="section-heading">
     <h2>Tus secciones</h2>
-    <span>{{ opciones().length }} disponibles</span>
   </div>
 
   @if (opciones().length > 0) {
@@ -24,12 +20,17 @@
       @for (opcion of opciones(); track opcion.ruta) {
         <a class="module-card" [routerLink]="['/modulos', opcion.ruta]">
           <div class="card-heading">
-            <span class="module-group">{{ opcion.grupo }}</span>
-            <span class="card-arrow" aria-hidden="true">↗</span>
+            <span class="module-icon">
+              <lucide-icon [img]="iconoGrupo(opcion.grupo)" [size]="20" aria-hidden="true"></lucide-icon>
+            </span>
+            <lucide-icon class="card-arrow" [img]="iconoAbrir" [size]="18" aria-hidden="true"></lucide-icon>
           </div>
+          <span class="module-group">{{ opcion.grupo }}</span>
           <h3>{{ opcion.titulo }}</h3>
           <p>{{ opcion.descripcion }}</p>
-          <span class="module-status">{{ moduloDisponible(opcion.ruta) ? 'Disponible' : 'Interfaz en preparación' }}</span>
+          <span class="module-status" [class.is-ready]="moduloDisponible(opcion.ruta)">
+            {{ moduloDisponible(opcion.ruta) ? 'Disponible' : 'En preparación' }}
+          </span>
         </a>
       }
     </div>
@@ -41,7 +42,7 @@
   }
 
   <div class="development-note">
-    <span aria-hidden="true">i</span>
+    <lucide-icon [img]="iconoNota" [size]="18" aria-hidden="true"></lucide-icon>
     <p>Ya podés gestionar tu perfil y, con los permisos correspondientes, administrar usuarios y roles.
       Las demás pantallas de gestión se incorporarán en las siguientes etapas.</p>
   </div>

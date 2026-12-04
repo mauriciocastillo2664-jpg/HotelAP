@@ -1,14 +1,36 @@
 :root {
-  --color-primary: #583b78;
-  --color-primary-dark: #3f2859;
-  --color-text: #2c2438;
-  --color-muted: #71667e;
-  --color-border: #e5dfee;
-  --color-background: #f7f5fa;
-  --color-accent: #cc604c;
-  --color-primary-soft: #f0e9f8;
-  --color-accent-soft: #fff0e8;
-  --shadow-panel: 0 8px 28px #39224f08;
+  /* Paleta de Hotel Palmera Dorada: café oscuro, dorado de la palmera y crema. */
+  --color-dark: #2b2118;
+  --color-dark-soft: #43352a;
+  --color-primary: #8a6a1f;
+  --color-primary-dark: #6f5418;
+  --color-primary-soft: #f3e9d2;
+  --color-accent: #c9a24a;
+  --color-accent-dark: #b8902f;
+  --color-accent-soft: #f6edd8;
+
+  --color-text: #2b2118;
+  --color-muted: #6b5d4f;
+  --color-on-dark: #e9dfcd;
+  --color-border: #e3d8c5;
+  --color-background: #f3ece0;
+  --color-surface: #fbf8f2;
+
+  --color-success: #1d6b45;
+  --color-success-soft: #e8f5ee;
+  --color-success-border: #b9dcc8;
+  --color-danger: #a3262f;
+  --color-danger-soft: #fdeeee;
+  --color-danger-border: #f0c4c6;
+  --color-warning: #6e5200;
+  --color-warning-soft: #fbf0d4;
+  --color-warning-border: #e8d08f;
+
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow-panel: 0 1px 3px #2b211814, 0 4px 14px #2b21180a;
+  --shadow-raised: 0 8px 28px #2b21181f;
+
   font-family: 'Segoe UI', Arial, sans-serif;
   color: var(--color-text);
   background: var(--color-background);
@@ -37,9 +59,13 @@ textarea {
   -webkit-tap-highlight-color: transparent;
 }
 
+a {
+  color: var(--color-primary);
+}
+
 :focus-visible {
-  outline: 3px solid #cc604c;
-  outline-offset: 3px;
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 button:disabled {
@@ -47,48 +73,66 @@ button:disabled {
   opacity: .65;
 }
 
+::selection {
+  color: var(--color-dark);
+  background: #ecdcb4;
+}
+
 .eyebrow {
   margin: 0;
   color: var(--color-primary);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 2px;
+  letter-spacing: 1.5px;
 }
 
 .button {
   display: inline-flex;
-  min-height: 46px;
+  min-height: 44px;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding: 12px 18px;
+  gap: 10px;
+  padding: 10px 18px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease;
 }
 
 .button-primary {
-  color: #ffffff;
-  background: var(--color-primary);
-  box-shadow: 0 5px 12px #583b781a;
+  color: var(--color-dark);
+  background: var(--color-accent);
 }
 
 .button-primary:hover:not(:disabled) {
-  background: var(--color-primary-dark);
+  background: var(--color-accent-dark);
 }
 
 .button-secondary {
-  border-color: var(--color-border);
-  color: var(--color-text);
-  background: #ffffff;
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-surface);
+}
+
+.button-secondary:hover:not(:disabled) {
+  background: var(--color-primary-soft);
+}
+
+.button-accent {
+  color: var(--color-dark);
+  background: var(--color-accent);
+}
+
+.button-accent:hover:not(:disabled) {
+  background: var(--color-accent-dark);
 }
 
 .field {
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 
 .field label {
@@ -100,56 +144,79 @@ button:disabled {
 .field select,
 .field textarea {
   width: 100%;
-  min-height: 46px;
-  padding: 12px 14px;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #cbbca3;
+  border-radius: var(--radius);
   color: var(--color-text);
-  background: #fdfcfe;
+  background: #ffffff;
   font-size: 14px;
 }
 
-.field input::placeholder {
-  color: #887d96;
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--color-primary);
+  outline: 2px solid var(--color-primary-soft);
 }
 
-.field input[aria-invalid='true'] {
-  border-color: #b23d3d;
+.field input::placeholder {
+  color: #9a8b78;
+}
+
+.field input[aria-invalid='true'],
+.field select[aria-invalid='true'],
+.field textarea[aria-invalid='true'] {
+  border-color: var(--color-danger);
 }
 
 .field-error {
   min-height: 15px;
-  color: #a52f35;
+  color: var(--color-danger);
   font-size: 12px;
 }
 
 .message {
-  padding: 14px 16px;
+  padding: 12px 16px;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius);
   font-size: 13px;
   line-height: 1.6;
 }
 
 .message-error {
-  border-color: #e9c7c7;
-  color: #8e2e34;
-  background: #fff2f1;
+  border-color: var(--color-danger-border);
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.message-success {
+  border-color: var(--color-success-border);
+  color: var(--color-success);
+  background: var(--color-success-soft);
+}
+
+.message-warning {
+  border-color: var(--color-warning-border);
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
 }
 
 .page-header {
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
 .page-header h1 {
-  margin: 12px 0;
-  font-size: clamp(26px, 3vw, 34px);
-  font-weight: 650;
-  letter-spacing: -1px;
+  margin: 8px 0;
+  color: var(--color-dark);
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 700;
+  letter-spacing: -.5px;
 }
 
 .page-header > p:last-child {
   max-width: 670px;
+  margin: 0;
   color: var(--color-muted);
   font-size: 14px;
   line-height: 1.7;
@@ -160,21 +227,6 @@ button:disabled {
   *::before,
   *::after {
     scroll-behavior: auto !important;
+    transition: none !important;
   }
-}
-
-.field input:focus,
-.field select:focus,
-.field textarea:focus {
-  border-color: var(--color-primary);
-}
-
-.button-secondary:hover:not(:disabled) {
-  border-color: var(--color-primary);
-  background: var(--color-primary-soft);
-}
-
-::selection {
-  color: #3f2859;
-  background: #e7d9f3;
 }

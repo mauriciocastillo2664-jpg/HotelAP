@@ -9,8 +9,8 @@
   min-width: 0;
   padding: 24px;
   border: 1px solid var(--color-border);
-  border-radius: 20px;
-  background: #ffffff;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
   box-shadow: var(--shadow-panel);
 }
 
@@ -55,9 +55,9 @@ h3 {
   margin-top: 12px;
   padding: 16px;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   color: var(--color-text);
-  background: #ffffff;
+  background: var(--color-surface);
   text-align: left;
   cursor: pointer;
 }
@@ -70,25 +70,25 @@ h3 {
 
 .rol-item.seleccionado {
   border-color: var(--color-primary);
-  background: #f0e9f8;
+  background: var(--color-primary-soft);
 }
 
 .badge {
   flex-shrink: 0;
   padding: 7px 10px;
-  border-radius: 20px;
+  border-radius: 999px;
   color: var(--color-primary);
-  background: #f0e9f8;
+  background: var(--color-primary-soft);
   font-size: 12px;
 }
 
 .self-warning,
 .confirmation {
   padding: 16px;
-  border: 1px solid #edc7b6;
-  border-radius: 10px;
-  color: #874637;
-  background: #fff4ed;
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius);
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
   font-size: 13px;
   line-height: 1.7;
 }
@@ -110,7 +110,7 @@ h3 {
 
 .button-danger {
   color: #ffffff;
-  background: #a23e43;
+  background: var(--color-danger);
 }
 
 .filter-field {
@@ -180,7 +180,7 @@ h3 {
   place-items: center;
   margin-bottom: 16px;
   border: 1px solid var(--color-accent);
-  border-radius: 20px;
+  border-radius: var(--radius);
   color: var(--color-primary);
   font-family: 'Segoe UI', Arial, sans-serif;
   font-weight: 700;
@@ -198,14 +198,14 @@ h3 {
 }
 
 .message-success {
-  border-color: #bdd9c8;
-  color: #20583d;
-  background: #edf7ef;
+  border-color: var(--color-success-border);
+  color: var(--color-success);
+  background: var(--color-success-soft);
 }
 
 .reingreso {
-  border-color: #edc7b6;
-  background: #fff4ed;
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-soft);
 }
 
 @media (max-width: 1000px) {

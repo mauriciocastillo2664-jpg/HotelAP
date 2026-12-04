@@ -5,13 +5,13 @@ import { permisoGuard } from './auth/permiso.guard';
 export const routes: Routes = [
   {
     path: 'activar-cuenta',
-    title: 'Activar cuenta | HotelAP',
+    title: 'Activar cuenta | Palmera Dorada',
     loadComponent: () => import('./components/activar-cuenta/activar-cuenta.component').then(modulo => modulo.ActivarCuentaComponent)
   },
   {
     path: 'login',
     canActivate: [invitadoGuard],
-    title: 'Iniciar sesión | HotelAP',
+    title: 'Iniciar sesión | Palmera Dorada',
     loadComponent: () => import('./components/login/login.component').then(modulo => modulo.LoginComponent)
   },
   {
@@ -23,40 +23,40 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'inicio' },
       {
         path: 'inicio',
-        title: 'Inicio | HotelAP',
+        title: 'Inicio | Palmera Dorada',
         loadComponent: () => import('./components/inicio/inicio.component').then(modulo => modulo.InicioComponent)
       },
       {
         path: 'modulos/perfil',
         data: { modulo: 'perfil' },
         canActivate: [permisoGuard],
-        title: 'Mi perfil | HotelAP',
+        title: 'Mi perfil | Palmera Dorada',
         loadComponent: () => import('./components/perfil/perfil.component').then(modulo => modulo.PerfilComponent)
       },
       {
         path: 'modulos/usuarios',
         data: { modulo: 'usuarios' },
         canActivate: [permisoGuard],
-        title: 'Usuarios | HotelAP',
+        title: 'Usuarios | Palmera Dorada',
         loadComponent: () => import('./components/usuarios/usuarios.component').then(modulo => modulo.UsuariosComponent)
       },
       {
         path: 'modulos/roles',
         data: { modulo: 'roles' },
         canActivate: [permisoGuard],
-        title: 'Roles | HotelAP',
+        title: 'Roles | Palmera Dorada',
         loadComponent: () => import('./components/roles/roles.component').then(modulo => modulo.RolesComponent)
       },
       {
         path: 'modulos/:modulo',
         canActivate: [permisoGuard],
         runGuardsAndResolvers: 'paramsChange',
-        title: 'Mi espacio | HotelAP',
+        title: 'Mi espacio | Palmera Dorada',
         loadComponent: () => import('./components/modulo/modulo.component').then(modulo => modulo.ModuloComponent)
       },
       {
         path: 'sin-acceso',
-        title: 'Acceso no disponible | HotelAP',
+        title: 'Acceso no disponible | Palmera Dorada',
         loadComponent: () => import('./components/sin-acceso/sin-acceso.component').then(modulo => modulo.SinAccesoComponent)
       }
     ]

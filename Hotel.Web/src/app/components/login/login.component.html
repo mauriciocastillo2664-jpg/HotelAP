@@ -1,84 +1,99 @@
 <main class="login-page">
-  <section class="presentation" aria-labelledby="presentation-title">
-    <a class="brand" href="/login" aria-label="HotelAP, inicio de sesión">
-      <span class="brand-symbol" aria-hidden="true">H</span>
-      <span>Hotel<span class="brand-accent">AP</span></span>
-    </a>
-
-    <div class="presentation-content">
-      <p class="eyebrow">GESTIÓN HOTELERA</p>
-      <h1 id="presentation-title">Cada estancia<br>empieza con una<br>buena atención.</h1>
-      <p class="presentation-description">
-        Un espacio para organizar el hotel y acompañar a cada huésped,
-        desde su reservación hasta su salida.
-      </p>
-      <div class="presentation-detail">
-        <span class="detail-line" aria-hidden="true"></span>
-        <span>Personas, servicio y organización.</span>
-      </div>
+  <header class="login-header">
+    <div class="inner">
+      <a class="brand" href="/login" aria-label="Hotel Palmera Dorada, inicio de sesión">
+        <img class="brand-logo" src="logo-palmera.png" alt="" width="29" height="40">
+        <span class="brand-text">
+          <span class="brand-name">Hotel Palmera Dorada</span>
+          <span class="brand-tagline">Resort &amp; Spa</span>
+        </span>
+      </a>
+      <span class="header-label">Portal de gestión</span>
     </div>
+  </header>
 
-    <p class="presentation-footer">HOTELAP · PORTAL WEB</p>
-  </section>
+  <section class="hero">
+    <div class="inner hero-grid">
+      <div class="presentation" aria-labelledby="presentation-title">
+        <p class="eyebrow">GESTIÓN HOTELERA</p>
+        <h1 id="presentation-title">Cada estancia empieza con una buena atención.</h1>
+        <p class="presentation-description">
+          Un espacio para organizar el hotel y acompañar a cada huésped,
+          desde su reservación hasta su salida.
+        </p>
+        <ul class="features">
+          <li>
+            <lucide-icon [img]="iconoReservaciones" [size]="20" aria-hidden="true"></lucide-icon>
+            Reservaciones y disponibilidad
+          </li>
+          <li>
+            <lucide-icon [img]="iconoRecepcion" [size]="20" aria-hidden="true"></lucide-icon>
+            Entradas, salidas y huéspedes
+          </li>
+          <li>
+            <lucide-icon [img]="iconoRestaurante" [size]="20" aria-hidden="true"></lucide-icon>
+            Restaurante, cargos y pagos
+          </li>
+        </ul>
+      </div>
 
-  <section class="access" aria-labelledby="login-title">
-    <div class="access-card">
-      <p class="eyebrow">BIENVENIDO DE NUEVO</p>
-      <h2 id="login-title">Iniciá sesión</h2>
-      <p class="access-description">Ingresá con tu cuenta para acceder a tus opciones del hotel.</p>
+      <section class="access-card" aria-labelledby="login-title">
+        <h2 id="login-title">Iniciá sesión</h2>
+        <p class="access-description">Ingresá con tu cuenta para acceder a tus opciones del hotel.</p>
 
-      <form [formGroup]="formulario" (ngSubmit)="iniciarSesion()" [attr.aria-busy]="cargando">
-        <div class="field">
-          <label for="identificador">Usuario o correo electrónico</label>
-          <input id="identificador" type="text" formControlName="identificador"
-                 autocomplete="username" autocapitalize="none" spellcheck="false"
-                 placeholder="Ingresá tu usuario o correo" maxlength="254"
-                 [attr.aria-invalid]="formulario.controls.identificador.touched && formulario.controls.identificador.invalid"
-                 aria-describedby="identificador-error">
-          <span id="identificador-error" class="field-error">
-            @if (formulario.controls.identificador.touched && formulario.controls.identificador.invalid) {
-              Ingresá tu usuario o correo electrónico.
-            }
-          </span>
-        </div>
-
-        <div class="field">
-          <label for="contrasena">Contraseña</label>
-          <div class="password-field">
-            <input id="contrasena" [type]="mostrarContrasena ? 'text' : 'password'"
-                   formControlName="contrasena" autocomplete="current-password"
-                   placeholder="Ingresá tu contraseña" maxlength="128"
-                   [attr.aria-invalid]="formulario.controls.contrasena.touched && formulario.controls.contrasena.invalid"
-                   aria-describedby="contrasena-error">
-            <button type="button" class="password-toggle" (click)="mostrarContrasena = !mostrarContrasena"
-                    [attr.aria-label]="mostrarContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'"
-                    [attr.aria-pressed]="mostrarContrasena">
-              {{ mostrarContrasena ? 'Ocultar' : 'Mostrar' }}
-            </button>
+        <form [formGroup]="formulario" (ngSubmit)="iniciarSesion()" [attr.aria-busy]="cargando">
+          <div class="field">
+            <label for="identificador">Usuario o correo electrónico</label>
+            <input id="identificador" type="text" formControlName="identificador"
+                   autocomplete="username" autocapitalize="none" spellcheck="false"
+                   placeholder="Ingresá tu usuario o correo" maxlength="254"
+                   [attr.aria-invalid]="formulario.controls.identificador.touched && formulario.controls.identificador.invalid"
+                   aria-describedby="identificador-error">
+            <span id="identificador-error" class="field-error">
+              @if (formulario.controls.identificador.touched && formulario.controls.identificador.invalid) {
+                Ingresá tu usuario o correo electrónico.
+              }
+            </span>
           </div>
-          <span id="contrasena-error" class="field-error">
-            @if (formulario.controls.contrasena.touched && formulario.controls.contrasena.invalid) {
-              Ingresá tu contraseña.
-            }
-          </span>
+
+          <div class="field">
+            <label for="contrasena">Contraseña</label>
+            <div class="password-field">
+              <input id="contrasena" [type]="mostrarContrasena ? 'text' : 'password'"
+                     formControlName="contrasena" autocomplete="current-password"
+                     placeholder="Ingresá tu contraseña" maxlength="128"
+                     [attr.aria-invalid]="formulario.controls.contrasena.touched && formulario.controls.contrasena.invalid"
+                     aria-describedby="contrasena-error">
+              <button type="button" class="password-toggle" (click)="mostrarContrasena = !mostrarContrasena"
+                      [attr.aria-label]="mostrarContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                      [attr.aria-pressed]="mostrarContrasena">
+                {{ mostrarContrasena ? 'Ocultar' : 'Mostrar' }}
+              </button>
+            </div>
+            <span id="contrasena-error" class="field-error">
+              @if (formulario.controls.contrasena.touched && formulario.controls.contrasena.invalid) {
+                Ingresá tu contraseña.
+              }
+            </span>
+          </div>
+
+          @if (error) {
+            <div class="message message-error" role="alert">{{ error }}</div>
+          }
+
+          <button type="submit" class="button button-primary login-submit" [disabled]="cargando">
+            {{ cargando ? 'Iniciando sesión…' : 'Ingresar al portal' }}
+            <lucide-icon [img]="iconoIngresar" [size]="18" aria-hidden="true"></lucide-icon>
+          </button>
+        </form>
+
+        <div class="access-help">
+          <strong>¿Necesitás ayuda para ingresar?</strong>
+          <p>Contactá a la administración del hotel para revisar el acceso a tu cuenta.</p>
         </div>
-
-        @if (error) {
-          <div class="message message-error" role="alert">{{ error }}</div>
-        }
-
-        <button type="submit" class="button button-primary login-submit" [disabled]="cargando">
-          {{ cargando ? 'Iniciando sesión…' : 'Ingresar al portal' }}
-          <span aria-hidden="true">→</span>
-        </button>
-      </form>
-
-      <div class="access-help">
-        <strong>¿Necesitás ayuda para ingresar?</strong>
-        <p>Contactá a la administración del hotel para revisar el acceso a tu cuenta.</p>
-      </div>
+      </section>
     </div>
-
-    <p class="access-footer">Tus opciones se mostrarán según los permisos de tu cuenta.</p>
   </section>
+
+  <p class="access-footer">Tus opciones se mostrarán según los permisos de tu cuenta.</p>
 </main>
