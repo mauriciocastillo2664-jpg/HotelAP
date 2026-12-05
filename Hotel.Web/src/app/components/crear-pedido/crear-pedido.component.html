@@ -1,0 +1,389 @@
+<section aria-labelledby="crear-pedido-titulo">
+  <header class="page-header page-actions">
+    <div>
+      <p class="eyebrow">RESTAURANTE</p>
+      <h1 id="crear-pedido-titulo">Realizar pedido</h1>
+      <p>Tomá el pedido de un cliente, enviálo a la cocina y cobrálo en el momento o cargálo a su habitación.</p>
+    </div>
+    @if (puedeVerCocina) {
+      <a class="button button-secondary" routerLink="/modulos/pedidos">Pedidos de cocina</a>
+    }
+  </header>
+
+  @if (enviado && pedido; as actual) {
+    <!-- Resultado: pedido enviado a la cocina -->
+    <section class="panel exito" aria-labelledby="pedido-resultado-titulo">
+      <div class="section-heading">
+        <div class="detalle-encabezado">
+          <h2 id="pedido-resultado-titulo">Pedido #{{ actual.id }} enviado a la cocina</h2>
+          <span [class]="claseEstado(actual.estadoPedidoId)">{{ nombreEstado(actual.estadoPedidoId) }}</span>
+        </div>
+        <button type="button" class="button button-primary" (click)="nuevoPedido()" [disabled]="ocupado">Nuevo pedido</button>
+      </div>
+
+      <div class="resumen">
+        <dl class="datos">
+          <div><dt>Cliente</dt><dd>{{ nombreCliente(cliente, actual.clienteId) }}</dd></div>
+          <div>
+            <dt>Modalidad</dt>
+            <dd>
+              {{ nombreModalidad(actual.modalidad) }}
+              @if (estadia?.habitacion) { <small>Habitación {{ estadia?.habitacion }}</small> }
+            </dd>
+          </div>
+          <div><dt>Cobro</dt><dd>{{ actual.cargoAhabitacion ? 'Cargado a la habitación' : 'Pago directo' }}</dd></div>
+          @if (actual.instrucciones) {
+            <div><dt>Instrucciones</dt><dd>{{ actual.instrucciones }}</dd></div>
+          }
+        </dl>
+        <dl class="montos" aria-label="Totales del pedido">
+          <div><dt>Subtotal</dt><dd>{{ actual.subtotal | colones }}</dd></div>
+          @if (actual.descuento > 0) {
+            <div><dt>Descuento</dt><dd class="descuento">− {{ actual.descuento | colones }}</dd></div>
+          }
+          @if (actual.recargo > 0) {
+            <div><dt>Recargo room service</dt><dd>{{ actual.recargo | colones }}</dd></div>
+          }
+          <div><dt>IVA</dt><dd>{{ actual.impuestos | colones }}</dd></div>
+          <div class="monto-total"><dt>Total</dt><dd>{{ actual.total | colones }}</dd></div>
+        </dl>
+      </div>
+
+      <div class="table-scroll detail-section">
+        <table>
+          <caption class="sr-only">Platillos del pedido {{ actual.id }}.</caption>
+          <thead>
+            <tr><th scope="col">Platillo</th><th scope="col" class="numero">Cantidad</th><th scope="col" class="numero">Precio</th><th scope="col" class="numero">Subtotal</th></tr>
+          </thead>
+          <tbody>
+            @for (detalle of detalles; track detalle.id) {
+              <tr>
+                <td>{{ nombrePlatillo(detalle.platilloId) }}</td>
+                <td class="numero">{{ detalle.cantidad }}</td>
+                <td class="numero">{{ detalle.precioUnitario | colones }}</td>
+                <td class="numero">{{ (detalle.subtotal ?? detalle.precioUnitario * detalle.cantidad) | colones }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="detail-section">
+        @if (actual.cargoAhabitacion) {
+          <div class="message message-success">Se cargó a la cuenta de la habitación: se paga junto con la estadía en el check-out.</div>
+        } @else if (factura; as comprobante) {
+          <div class="message message-success" role="status">
+            Pedido pagado. Factura <strong>{{ comprobante.numeroFactura }}</strong> por {{ comprobante.total | colones }}.
+            @if (puedeVerFacturas) {
+              <a routerLink="/modulos/facturas">Ver facturas</a>
+            }
+          </div>
+        } @else if (puedeCobrar) {
+          <h3>Cobrar ahora</h3>
+          <p class="help">Opcional: también se puede cobrar después, cuando se entregue.</p>
+          @if (errorPago) {
+            <div class="message message-error" role="alert">{{ errorPago }}</div>
+          }
+          <form [formGroup]="formularioPago" (ngSubmit)="cobrar()">
+            <fieldset [disabled]="cobrando">
+              <legend class="sr-only">Datos del pago del pedido</legend>
+              <div class="field">
+                <span class="etiqueta" id="pedido-metodo-etiqueta">Método de pago *</span>
+                <div class="radios" role="radiogroup" aria-labelledby="pedido-metodo-etiqueta">
+                  @for (metodo of metodos; track metodo.id) {
+                    <label class="radio">
+                      <input type="radio" formControlName="metodoPagoId" [value]="metodo.id">
+                      {{ metodo.nombre }}
+                    </label>
+                  }
+                </div>
+              </div>
+              @if (metodoPago.requiereReferencia) {
+                <div class="form-grid separado">
+                  <div class="field">
+                    <label for="pedido-referencia">{{ metodoPago.pideDigitos ? 'Número de autorización *' : 'Número de comprobante *' }}</label>
+                    <input id="pedido-referencia" formControlName="referencia" maxlength="100" autocomplete="off"
+                           aria-describedby="pedido-referencia-error" [attr.aria-invalid]="referenciaInvalida">
+                    <span id="pedido-referencia-error" class="field-error">
+                      @if (referenciaInvalida) { Ingresá la referencia del pago, hasta 100 caracteres. }
+                    </span>
+                  </div>
+                  @if (metodoPago.pideDigitos) {
+                    <div class="field">
+                      <label for="pedido-digitos">Últimos 4 dígitos de la tarjeta</label>
+                      <input id="pedido-digitos" formControlName="ultimosDigitos" maxlength="4" inputmode="numeric" autocomplete="off"
+                             placeholder="Opcional" aria-describedby="pedido-digitos-error" [attr.aria-invalid]="digitosInvalidos">
+                      <span id="pedido-digitos-error" class="field-error">
+                        @if (digitosInvalidos) { Solo los últimos 4 dígitos, nunca el número completo. }
+                      </span>
+                    </div>
+                  }
+                </div>
+              }
+              <div class="form-footer">
+                <p class="help">Se cobra el total del pedido y se emite la factura.</p>
+                <button type="submit" class="button button-primary">{{ cobrando ? 'Cobrando…' : 'Cobrar ' + (actual.total | colones) }}</button>
+              </div>
+            </fieldset>
+          </form>
+        } @else {
+          <p class="help">El cobro lo registra caja cuando se entregue el pedido.</p>
+        }
+      </div>
+    </section>
+  } @else {
+    <div class="pedido-layout">
+      <div class="pasos">
+        <!-- Paso 1: cliente -->
+        <section class="panel" aria-labelledby="pedido-paso1-titulo">
+          <div class="section-heading">
+            <h2 id="pedido-paso1-titulo"><span class="paso" aria-hidden="true">1</span>Cliente</h2>
+            @if (clienteId && !pedido) {
+              <button type="button" class="text-button" (click)="cambiarCliente()" [disabled]="ocupado">Cambiar</button>
+            }
+          </div>
+
+          @if (clienteId) {
+            <div class="elegido">
+              <strong>{{ nombreCliente(cliente, clienteId) }}</strong>
+              <small>
+                @if (estadia) {
+                  Hospedado · {{ estadia.codigo }}@if (estadia.habitacion) { · Habitación {{ estadia.habitacion }} }
+                } @else if (cliente) {
+                  {{ cliente.numeroIdentificacion }} · {{ cliente.email }}
+                }
+              </small>
+            </div>
+          } @else {
+            @if (puedeVerReservaciones) {
+              <h3 class="subtitulo">Huéspedes en el hotel</h3>
+              @if (cargandoHuespedes) {
+                <p role="status" class="help">Consultando las estadías en curso…</p>
+              } @else if (huespedes.length) {
+                <ul class="huespedes">
+                  @for (huesped of huespedes; track huesped.reservacionId) {
+                    <li>
+                      <button type="button" class="huesped" (click)="elegirHuesped(huesped)"
+                              [attr.aria-label]="'Elegir a ' + nombreCliente(huesped.cliente, huesped.clienteId)">
+                        <span class="habitacion">{{ huesped.habitacion ?? '—' }}</span>
+                        <span>
+                          <strong>{{ nombreCliente(huesped.cliente, huesped.clienteId) }}</strong>
+                          <small>{{ huesped.codigo }}</small>
+                        </span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="help">No hay huéspedes con la estadía en curso.</p>
+              }
+            }
+
+            @if (puedeBuscarClientes) {
+              <h3 class="subtitulo">Buscar cliente</h3>
+              <form class="search" role="search" [formGroup]="formularioBusqueda" (ngSubmit)="buscarClientes()">
+                <div class="field">
+                  <label for="pedido-cliente" class="sr-only">Buscar cliente</label>
+                  <input id="pedido-cliente" type="search" formControlName="texto" maxlength="60" autocomplete="off"
+                         placeholder="Nombre, apellido, identificación o correo">
+                </div>
+                <button type="submit" class="button button-secondary" [disabled]="buscando">{{ buscando ? 'Buscando…' : 'Buscar' }}</button>
+              </form>
+              @if (errorCliente) {
+                <div class="message message-error" role="alert">{{ errorCliente }}</div>
+              }
+              @if (buscado) {
+                <ul class="clientes" aria-live="polite">
+                  @for (opcion of resultados; track opcion.id) {
+                    <li>
+                      <div>
+                        <strong>{{ opcion.nombres }} {{ opcion.apellidos }}</strong>
+                        <small>{{ opcion.numeroIdentificacion }} · {{ opcion.email }}</small>
+                      </div>
+                      <button type="button" class="button button-secondary" (click)="elegirCliente(opcion)"
+                              [attr.aria-label]="'Elegir a ' + opcion.nombres + ' ' + opcion.apellidos">Elegir</button>
+                    </li>
+                  } @empty {
+                    <li class="help">No hay clientes que coincidan. Registralo primero en Clientes.</li>
+                  }
+                </ul>
+              }
+            } @else if (!puedeVerReservaciones) {
+              <div class="message message-warning">Tu cuenta no puede consultar clientes ni reservaciones, así que no puede elegir para quién es el pedido.</div>
+            }
+          }
+        </section>
+
+        <!-- Paso 2: datos del pedido -->
+        <section class="panel" aria-labelledby="pedido-paso2-titulo">
+          <div class="section-heading">
+            <h2 id="pedido-paso2-titulo"><span class="paso" aria-hidden="true">2</span>Entrega y cobro</h2>
+          </div>
+          <form [formGroup]="formulario">
+            <fieldset [disabled]="ocupado || !!pedido">
+              <legend class="sr-only">Modalidad y datos del pedido</legend>
+              <div class="field">
+                <span class="etiqueta" id="pedido-modalidad-etiqueta">¿Dónde se entrega? *</span>
+                <div class="radios" role="radiogroup" aria-labelledby="pedido-modalidad-etiqueta">
+                  @for (opcion of modalidades; track opcion.id) {
+                    <label class="radio" [title]="opcion.descripcion">
+                      <input type="radio" formControlName="modalidad" [value]="opcion.id">
+                      {{ opcion.nombre }}
+                    </label>
+                  }
+                </div>
+                @if (modalidad === 'RoomService') {
+                  <small>Se lleva a la habitación con un recargo del {{ porcentajeRoomService }} %.</small>
+                }
+              </div>
+              <label class="check cargo-habitacion">
+                <input type="checkbox" formControlName="cargarAHabitacion">
+                <span>Cargar a la habitación (se paga en el check-out)</span>
+              </label>
+              @if (requiereEstadia && sinEstadiaConocida) {
+                <div class="message message-warning">
+                  Este cliente no tiene una estadía en curso. Room service y el cargo a la habitación solo son para huéspedes hospedados.
+                </div>
+              }
+              <div class="form-grid separado">
+                <div class="field">
+                  <label for="pedido-hora">Hora deseada</label>
+                  <input id="pedido-hora" type="datetime-local" formControlName="fechaHoraDeseada" [min]="ahoraLocal"
+                         aria-describedby="pedido-hora-ayuda" [attr.aria-invalid]="fechaInvalida">
+                  <small id="pedido-hora-ayuda" [class.field-error]="fechaInvalida">
+                    {{ fechaInvalida ? 'La hora deseada tiene que ser futura.' : 'Opcional. Vacío = lo antes posible.' }}
+                  </small>
+                </div>
+                <div class="field">
+                  <label for="pedido-codigo">Código de descuento</label>
+                  <input id="pedido-codigo" formControlName="codigoDescuento" maxlength="20" autocomplete="off" class="mayusculas"
+                         placeholder="Opcional, por ejemplo: HAPPY20" aria-describedby="pedido-codigo-ayuda" [attr.aria-invalid]="codigoInvalido">
+                  <small id="pedido-codigo-ayuda" [class.field-error]="codigoInvalido">
+                    {{ codigoInvalido ? 'Solo letras, números y guiones; hasta 20 caracteres.' : 'El sistema aplica el descuento al enviar el pedido.' }}
+                  </small>
+                </div>
+                <div class="field field-wide">
+                  <label for="pedido-instrucciones">Instrucciones para la cocina</label>
+                  <textarea id="pedido-instrucciones" formControlName="instrucciones" rows="2" maxlength="300"
+                            placeholder="Por ejemplo: sin cebolla, término medio, alergia al maní"></textarea>
+                  <small>{{ formulario.controls.instrucciones.value.length }}/300 caracteres.</small>
+                </div>
+              </div>
+            </fieldset>
+          </form>
+        </section>
+
+        <!-- Paso 3: platillos -->
+        <section class="panel" aria-labelledby="pedido-paso3-titulo" [attr.aria-busy]="cargandoMenu">
+          <div class="section-heading">
+            <h2 id="pedido-paso3-titulo"><span class="paso" aria-hidden="true">3</span>Platillos</h2>
+          </div>
+
+          @if (errorMenu) {
+            <div class="message message-error" role="alert">
+              {{ errorMenu }}
+              <button type="button" class="text-button" (click)="cargarMenu()" [disabled]="cargandoMenu">Reintentar</button>
+            </div>
+          } @else if (cargandoMenu) {
+            <p role="status">Consultando el menú…</p>
+          } @else {
+            <div class="search" role="search">
+              <div class="field">
+                <label for="pedido-buscar-platillo" class="sr-only">Buscar platillo</label>
+                <input id="pedido-buscar-platillo" type="search" [formControl]="filtroMenu" maxlength="60"
+                       placeholder="Buscar platillo o ingrediente" autocomplete="off">
+              </div>
+            </div>
+            <div class="filtros" role="group" aria-label="Filtrar por categoría">
+              <button type="button" class="filtro" [class.filtro-activo]="categoriaVisible === null"
+                      [attr.aria-pressed]="categoriaVisible === null" (click)="categoriaVisible = null">Todo</button>
+              @for (categoria of categoriasMenu; track categoria.id) {
+                <button type="button" class="filtro" [class.filtro-activo]="categoriaVisible === categoria.id"
+                        [attr.aria-pressed]="categoriaVisible === categoria.id" (click)="categoriaVisible = categoria.id">
+                  {{ categoria.nombre }}
+                </button>
+              }
+            </div>
+
+            <ul class="platillos">
+              @for (platillo of platillosVisibles; track platillo.id) {
+                <li class="platillo" [class.agotado]="!platillo.disponible" [class.en-carrito]="cantidadEnCarrito(platillo.id) > 0">
+                  <div class="platillo-info">
+                    <strong>{{ platillo.nombre }}</strong>
+                    <small>{{ platillo.descripcion || nombreCategoria(platillo.categoriaId) }}</small>
+                    <span class="platillo-meta">{{ platillo.tiempoPreparacion }} min · {{ nombreCategoria(platillo.categoriaId) }}</span>
+                  </div>
+                  <div class="platillo-accion">
+                    <strong class="precio">{{ platillo.precio | colones }}</strong>
+                    @if (platillo.disponible) {
+                      <button type="button" class="button button-secondary" (click)="agregar(platillo)" [disabled]="ocupado"
+                              [attr.aria-label]="'Agregar ' + platillo.nombre">
+                        {{ cantidadEnCarrito(platillo.id) ? 'Agregar otro (' + cantidadEnCarrito(platillo.id) + ')' : 'Agregar' }}
+                      </button>
+                    } @else {
+                      <span class="badge badge-agotado">Agotado</span>
+                    }
+                  </div>
+                </li>
+              } @empty {
+                <li class="help">No hay platillos que coincidan.</li>
+              }
+            </ul>
+          }
+        </section>
+      </div>
+
+      <!-- Resumen del pedido -->
+      <aside class="panel carrito" aria-labelledby="carrito-titulo" [attr.aria-busy]="enviando">
+        <h2 id="carrito-titulo">Pedido</h2>
+        @if (pedido) {
+          <p class="help">Pedido #{{ pedido.id }} creado; faltan platillos por agregar.</p>
+        }
+        @if (carrito.length === 0) {
+          <p class="help vacio">Todavía no agregaste platillos.</p>
+        } @else {
+          <ul class="lineas">
+            @for (linea of carrito; track linea.platillo.id) {
+              <li>
+                <div class="linea-nombre">
+                  <strong>{{ linea.platillo.nombre }}</strong>
+                  <small>{{ linea.platillo.precio | colones }} c/u</small>
+                </div>
+                <div class="cantidad-control" role="group" [attr.aria-label]="'Cantidad de ' + linea.platillo.nombre">
+                  <button type="button" (click)="cambiarCantidad(linea, -1)" [disabled]="ocupado"
+                          [attr.aria-label]="'Quitar uno de ' + linea.platillo.nombre">−</button>
+                  <span aria-live="polite">{{ linea.cantidad }}</span>
+                  <button type="button" (click)="cambiarCantidad(linea, 1)" [disabled]="ocupado || linea.cantidad >= maxCantidad"
+                          [attr.aria-label]="'Agregar uno de ' + linea.platillo.nombre">+</button>
+                </div>
+                <span class="linea-total">{{ linea.platillo.precio * linea.cantidad | colones }}</span>
+              </li>
+            }
+          </ul>
+          <dl class="montos" aria-label="Totales estimados">
+            <div><dt>Subtotal</dt><dd>{{ estimado.subtotal | colones }}</dd></div>
+            @if (estimado.recargo > 0) {
+              <div><dt>Recargo room service</dt><dd>{{ estimado.recargo | colones }}</dd></div>
+            }
+            <div><dt>IVA</dt><dd>{{ estimado.impuestos | colones }}</dd></div>
+            <div class="monto-total"><dt>Total estimado</dt><dd>{{ estimado.total | colones }}</dd></div>
+          </dl>
+          <p class="help">
+            {{ cantidadArticulos }} {{ cantidadArticulos === 1 ? 'artículo' : 'artículos' }} · listo en unos {{ tiempoEstimado }} min.
+            Los descuentos se aplican al enviar.
+          </p>
+        }
+        @if (error) {
+          <div class="message message-error" role="alert">{{ error }}</div>
+        }
+        <button type="button" class="button button-primary enviar" (click)="enviar()"
+                [disabled]="ocupado || !clienteId || carrito.length === 0">
+          {{ enviando ? 'Enviando…' : pedido ? 'Reintentar envío' : 'Enviar a cocina' }}
+        </button>
+        @if (!clienteId) {
+          <p class="help">Elegí primero el cliente.</p>
+        }
+      </aside>
+    </div>
+  }
+</section>

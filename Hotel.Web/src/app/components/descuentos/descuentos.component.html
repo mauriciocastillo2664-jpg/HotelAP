@@ -1,0 +1,216 @@
+<section aria-labelledby="descuentos-titulo">
+  <header class="page-header page-actions">
+    <div>
+      <p class="eyebrow">ADMINISTRACIÓN</p>
+      <h1 id="descuentos-titulo">Descuentos</h1>
+      <p>Códigos promocionales que se digitan al reservar o pedir, y descuentos fijos que se asignan a un cliente.</p>
+    </div>
+    <button type="button" class="button button-primary" (click)="nuevo()" [disabled]="guardando || cargando">Nuevo descuento</button>
+  </header>
+
+  @if (errorLista) {
+    <div class="message message-error" role="alert">
+      {{ errorLista }}
+      <button type="button" class="text-button" (click)="cargar()" [disabled]="cargando">Reintentar</button>
+    </div>
+  }
+
+  <div class="tipos-descuento">
+    <div class="tipo-descuento">
+      <strong>Con código</strong>
+      <p>El cliente o la recepción lo digita al crear la reservación o el pedido. Se valida su vigencia y el área.</p>
+    </div>
+    <div class="tipo-descuento">
+      <strong>Asignado al cliente</strong>
+      <p>Sin código: se aplica solo a los clientes que lo tienen asignado, como un convenio o cliente frecuente.</p>
+    </div>
+  </div>
+
+  @if (cambio) {
+    <div class="confirmation" role="alert" aria-labelledby="descuento-confirmacion-titulo">
+      <h3 id="descuento-confirmacion-titulo">{{ cambio.activar ? 'Reactivar' : 'Desactivar' }} “{{ cambio.descuento.nombre }}”</h3>
+      <p>
+        @if (cambio.activar) {
+          Vuelve a aplicarse dentro de su vigencia{{ cambio.descuento.codigo ? ' con el código ' + cambio.descuento.codigo : ' a los clientes que lo tienen asignado' }}.
+        } @else {
+          No se borra: deja de aplicarse en las reservaciones y pedidos nuevos{{ cambio.descuento.codigo ? '' : ', también para los clientes que lo tienen asignado' }}.
+          Lo ya registrado conserva el descuento.
+        }
+      </p>
+      <div class="option-list">
+        <button type="button" class="button button-primary" (click)="confirmarCambio()" [disabled]="guardando">
+          {{ guardando ? 'Aplicando…' : cambio.activar ? 'Sí, reactivar' : 'Sí, desactivar' }}
+        </button>
+        <button type="button" class="button button-secondary" (click)="cambio = null" [disabled]="guardando">Cancelar</button>
+      </div>
+    </div>
+  }
+  @if (error) {
+    <div class="message message-error" role="alert">{{ error }}</div>
+  }
+  @if (mensaje) {
+    <div class="message message-success" role="status">{{ mensaje }}</div>
+  }
+
+  @if (editorAbierto) {
+    <section class="panel" aria-labelledby="descuento-editor-titulo" [attr.aria-busy]="guardando">
+      <div class="section-heading">
+        <h2 id="descuento-editor-titulo">{{ seleccionado ? 'Editar: ' + seleccionado.nombre : 'Nuevo descuento' }}</h2>
+        <button type="button" class="text-button" (click)="cerrarEditor()" [disabled]="guardando">Cerrar</button>
+      </div>
+      <p class="help">Los campos marcados con * son obligatorios.</p>
+      <form [formGroup]="formulario" (ngSubmit)="guardar()">
+        <fieldset [disabled]="guardando">
+          <legend class="sr-only">Datos del descuento</legend>
+          <div class="form-grid">
+            <div class="field">
+              <label for="descuento-nombre">Nombre *</label>
+              <input id="descuento-nombre" formControlName="nombre" maxlength="60" autocomplete="off"
+                     placeholder="Por ejemplo: Promoción de verano" aria-describedby="descuento-nombre-error"
+                     [attr.aria-invalid]="campoInvalido('nombre')">
+              <span id="descuento-nombre-error" class="field-error">
+                @if (campoInvalido('nombre')) { Escribí un nombre de hasta 60 caracteres. }
+              </span>
+            </div>
+            <div class="field">
+              <label for="descuento-codigo">Código promocional</label>
+              <input id="descuento-codigo" class="codigo" formControlName="codigo" maxlength="20" autocomplete="off"
+                     placeholder="Por ejemplo: VERANO10" (blur)="normalizarCodigo()"
+                     aria-describedby="descuento-codigo-ayuda" [attr.aria-invalid]="campoInvalido('codigo')">
+              <small id="descuento-codigo-ayuda" [class.field-error]="campoInvalido('codigo')">
+                {{ campoInvalido('codigo')
+                  ? 'Usá solo letras, números, guion o guion bajo (hasta 20).'
+                  : 'Dejalo vacío para asignarlo directamente a clientes.' }}
+              </small>
+            </div>
+
+            <div class="field" role="radiogroup" aria-labelledby="descuento-tipo-etiqueta">
+              <span id="descuento-tipo-etiqueta" class="etiqueta">Tipo *</span>
+              <div class="radios">
+                <label class="radio"><input type="radio" formControlName="tipo" value="Porcentaje"> Porcentaje</label>
+                <label class="radio"><input type="radio" formControlName="tipo" value="MontoFijo"> Monto fijo</label>
+              </div>
+            </div>
+            <div class="field">
+              <label for="descuento-valor">{{ esPorcentaje ? 'Porcentaje (%)' : 'Monto (₡)' }} *</label>
+              <input id="descuento-valor" type="number" min="0.01" step="0.01" [max]="esPorcentaje ? 100 : valorMaximo"
+                     formControlName="valor" inputmode="decimal" aria-describedby="descuento-valor-error"
+                     [attr.aria-invalid]="!!errorValor">
+              <span id="descuento-valor-error" class="field-error">{{ errorValor }}</span>
+            </div>
+
+            <div class="field field-wide" role="radiogroup" aria-labelledby="descuento-ambito-etiqueta">
+              <span id="descuento-ambito-etiqueta" class="etiqueta">Se aplica a *</span>
+              <div class="radios">
+                @for (ambito of ambitos; track ambito.id) {
+                  <label class="radio"><input type="radio" formControlName="aplicaA" [value]="ambito.id"> {{ ambito.nombre }}</label>
+                }
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="descuento-inicio">Válido desde</label>
+              <input id="descuento-inicio" type="date" formControlName="fechaInicio" aria-describedby="descuento-inicio-ayuda">
+              <small id="descuento-inicio-ayuda">Vacío: desde ya.</small>
+            </div>
+            <div class="field">
+              <label for="descuento-fin">Válido hasta (incluido)</label>
+              <input id="descuento-fin" type="date" formControlName="fechaFin" [min]="formulario.controls.fechaInicio.value"
+                     aria-describedby="descuento-fin-ayuda" [attr.aria-invalid]="rangoInvalido">
+              <small id="descuento-fin-ayuda" [class.field-error]="rangoInvalido">
+                {{ rangoInvalido ? 'No puede ser anterior a la fecha de inicio.' : 'Vacío: sin fecha límite.' }}
+              </small>
+            </div>
+          </div>
+          <div class="form-footer">
+            <p class="help">
+              {{ esPorcentaje
+                ? 'El porcentaje se calcula sobre el subtotal antes de impuestos.'
+                : 'El monto fijo nunca supera el subtotal: como máximo deja la cuenta en cero.' }}
+            </p>
+            <button type="submit" class="button button-primary">
+              {{ guardando ? 'Guardando…' : seleccionado ? 'Guardar cambios' : 'Crear descuento' }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+  }
+
+  <section class="panel" aria-labelledby="lista-descuentos-titulo" [attr.aria-busy]="cargando">
+    <div class="section-heading">
+      <div>
+        <h2 id="lista-descuentos-titulo">Descuentos registrados</h2>
+        <p class="help">{{ filtrados.length }} {{ filtrados.length === 1 ? 'descuento' : 'descuentos' }}</p>
+      </div>
+      <button type="button" class="button button-secondary" (click)="cargar()" [disabled]="cargando || guardando">Actualizar</button>
+    </div>
+
+    <div class="filtros" role="group" aria-label="Filtrar descuentos">
+      @for (opcion of filtros; track opcion.id) {
+        <button type="button" class="filtro" [class.filtro-activo]="filtro === opcion.id" [attr.aria-pressed]="filtro === opcion.id"
+                (click)="filtro = opcion.id">
+          {{ opcion.nombre }} <span>{{ contar(opcion.id) }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="search" role="search">
+      <div class="field">
+        <label for="descuento-buscar">Buscar descuento</label>
+        <input id="descuento-buscar" type="search" [formControl]="busqueda" maxlength="60" placeholder="Nombre o código" autocomplete="off">
+      </div>
+      @if (busqueda.value) {
+        <button type="button" class="button button-secondary" (click)="busqueda.setValue('')">Limpiar</button>
+      }
+    </div>
+
+    @if (cargando) {
+      <p role="status">Consultando los descuentos…</p>
+    }
+
+    <div class="table-scroll">
+      <table>
+        <caption class="sr-only">Descuentos con su código, valor, área, vigencia y estado.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Descuento</th><th scope="col">Cómo se aplica</th><th scope="col" class="numero">Valor</th>
+            <th scope="col">Área</th><th scope="col">Vigencia</th><th scope="col">Estado</th><th scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (descuento of filtrados; track descuento.id) {
+            <tr [class.selected]="seleccionado?.id === descuento.id" [class.inactive]="!descuento.activo">
+              <td><strong>{{ descuento.nombre }}</strong></td>
+              <td>
+                @if (descuento.codigo) {
+                  <code class="codigo-chip">{{ descuento.codigo }}</code>
+                } @else {
+                  <span class="sin-codigo">Asignado al cliente</span>
+                }
+              </td>
+              <td class="numero">
+                {{ descuento.tipo === 'Porcentaje' ? (descuento.valor | porcentaje) : (descuento.valor | colones) }}
+              </td>
+              <td>{{ nombreAmbito(descuento.aplicaA) }}</td>
+              <td>{{ textoVigencia(descuento) }}</td>
+              <td><span [class]="'estado ' + claseVigencia(vigencia(descuento))">{{ nombresVigencia[vigencia(descuento)] }}</span></td>
+              <td class="actions">
+                <button type="button" class="text-button" (click)="editar(descuento)" [disabled]="guardando"
+                        [attr.aria-label]="'Editar ' + descuento.nombre">Editar</button>
+                <button type="button" class="text-button" (click)="prepararCambio(descuento)" [disabled]="guardando"
+                        [attr.aria-label]="(descuento.activo ? 'Desactivar ' : 'Reactivar ') + descuento.nombre">
+                  {{ descuento.activo ? 'Desactivar' : 'Reactivar' }}
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7">
+              {{ cargando ? 'Cargando…' : busqueda.value.trim() ? 'No hay descuentos que coincidan con la búsqueda.' : 'No hay descuentos en esta vista.' }}
+            </td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>

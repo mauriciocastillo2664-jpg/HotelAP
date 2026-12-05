@@ -1,0 +1,298 @@
+<section aria-labelledby="pedidos-titulo">
+  <header class="page-header page-actions">
+    <div>
+      <p class="eyebrow">RESTAURANTE</p>
+      <h1 id="pedidos-titulo">Pedidos de cocina</h1>
+      <p>Seguí cada pedido desde que llega hasta que se entrega. El tablero se actualiza solo cada minuto.</p>
+    </div>
+    <div class="option-list sin-margen">
+      @if (puedeCrear) {
+        <a class="button button-primary" routerLink="/modulos/crear-pedido">Realizar pedido</a>
+      }
+      <button type="button" class="button button-secondary" (click)="cargar()" [disabled]="cargando">
+        {{ cargando ? 'Actualizando…' : 'Actualizar' }}
+      </button>
+    </div>
+  </header>
+
+  <section class="panel barra" aria-label="Filtros de pedidos">
+    <div class="filtros" role="group" aria-label="Mostrar pedidos">
+      @for (opcion of [['activos', 'En curso'], ['entregados', 'Entregados'], ['cancelados', 'Cancelados'], ['todos', 'Todos']]; track opcion[0]) {
+        <button type="button" class="filtro" [class.filtro-activo]="vista === opcion[0]" [attr.aria-pressed]="vista === opcion[0]"
+                (click)="cambiarVista($any(opcion[0]))">
+          {{ opcion[1] }} <span>{{ contar($any(opcion[0])) }}</span>
+        </button>
+      }
+    </div>
+    <div class="barra-busquedas">
+      <div class="field">
+        <label for="pedidos-filtro" class="sr-only">Filtrar pedidos</label>
+        <input id="pedidos-filtro" type="search" [formControl]="filtro" maxlength="60" autocomplete="off"
+               placeholder="Filtrar por número, cliente o habitación">
+      </div>
+      <form class="buscar-numero" [formGroup]="formularioBusqueda" (ngSubmit)="buscarNumero()">
+        <label for="pedidos-numero" class="sr-only">Abrir pedido por número</label>
+        <input id="pedidos-numero" type="number" min="1" step="1" formControlName="numero" placeholder="N.º de pedido" inputmode="numeric">
+        <button type="submit" class="button button-secondary">Abrir</button>
+      </form>
+    </div>
+    <p class="help actualizado" aria-live="polite">
+      @if (cargando) {
+        Consultando pedidos…
+      } @else if (ultimaActualizacion) {
+        Actualizado a las {{ ultimaActualizacion | date: 'HH:mm' }}.
+      }
+    </p>
+  </section>
+
+  @if (errorLista) {
+    <div class="message message-error" role="alert">
+      {{ errorLista }}
+      <button type="button" class="text-button" (click)="cargar()" [disabled]="cargando">Reintentar</button>
+    </div>
+  }
+  @if (cancelando; as pedido) {
+    <div class="confirmation" role="alert" aria-labelledby="cancelar-pedido-titulo">
+      <h3 id="cancelar-pedido-titulo">Cancelar el pedido #{{ pedido.id }}</h3>
+      <p>El pedido sale de la cocina y ya no se puede cobrar ni cargar a la habitación. No se puede deshacer.</p>
+      <div class="option-list">
+        <button type="button" class="button button-primary" (click)="confirmarCancelacion()" [disabled]="avanzandoId !== null">
+          {{ avanzandoId === pedido.id ? 'Cancelando…' : 'Sí, cancelar' }}
+        </button>
+        <button type="button" class="button button-secondary" (click)="cancelando = null" [disabled]="avanzandoId !== null">Volver</button>
+      </div>
+    </div>
+  }
+  @if (error) {
+    <div class="message message-error" role="alert">{{ error }}</div>
+  }
+  @if (mensaje) {
+    <div class="message message-success" role="status">{{ mensaje }}</div>
+  }
+
+  @if (vista === 'activos') {
+    <div class="tablero" [attr.aria-busy]="cargando">
+      @for (columna of columnas; track columna.titulo) {
+        <section class="columna" [attr.aria-label]="columna.titulo">
+          <header class="columna-encabezado">
+            <h2>{{ columna.titulo }}</h2>
+            <span class="cantidad">{{ pedidosDe(columna).length }}</span>
+          </header>
+          @for (pedido of pedidosDe(columna); track pedido.id) {
+            <article class="tarjeta" [class.demorado]="demorado(pedido)" [class.seleccionada]="seleccionado?.id === pedido.id"
+                     [attr.aria-labelledby]="'pedido-' + pedido.id">
+              <header class="tarjeta-encabezado">
+                <h3 [id]="'pedido-' + pedido.id">#{{ pedido.id }}</h3>
+                <span [class]="claseEstado(pedido.estadoPedidoId)">{{ nombreEstado(pedido.estadoPedidoId) }}</span>
+              </header>
+              <p class="destino">{{ destino(pedido) }}</p>
+              <p class="tiempo">
+                {{ textoEspera(pedido) }}
+                @if (pedido.fechaHoraDeseada) {
+                  · <strong>para las {{ pedido.fechaHoraDeseada | date: 'HH:mm' }}</strong>
+                }
+                @if (demorado(pedido)) {
+                  · <strong class="alerta">demorado</strong>
+                }
+              </p>
+              <ul class="tarjeta-lineas">
+                @for (linea of lineas(pedido); track linea.id) {
+                  <li><span class="veces">{{ linea.cantidad }}×</span> {{ nombrePlatillo(linea.platilloId) }}</li>
+                } @empty {
+                  <li class="help">Sin platillos.</li>
+                }
+              </ul>
+              @if (pedido.instrucciones) {
+                <p class="instrucciones">{{ pedido.instrucciones }}</p>
+              }
+              <p class="cliente">{{ nombreCliente(pedido.clienteId) }}</p>
+              <div class="tarjeta-acciones">
+                @if (siguiente(pedido); as nuevo) {
+                  <button type="button" class="button button-primary" (click)="avanzar(pedido)" [disabled]="avanzandoId !== null"
+                          [attr.aria-label]="textoAccion(pedido) + ' el pedido ' + pedido.id">
+                    {{ avanzandoId === pedido.id ? 'Guardando…' : textoAccion(pedido) }}
+                  </button>
+                }
+                <button type="button" class="text-button" (click)="verDetalle(pedido)"
+                        [attr.aria-label]="'Ver el detalle del pedido ' + pedido.id">Detalle</button>
+                @if (modificable(pedido)) {
+                  <button type="button" class="text-button peligro" (click)="prepararCancelacion(pedido)" [disabled]="avanzandoId !== null"
+                          [attr.aria-label]="'Cancelar el pedido ' + pedido.id">Cancelar</button>
+                }
+              </div>
+            </article>
+          } @empty {
+            <p class="help vacio">{{ cargando && pedidos.length === 0 ? 'Cargando…' : 'Nada por aquí.' }}</p>
+          }
+        </section>
+      }
+    </div>
+  } @else {
+    <section class="panel" aria-labelledby="historial-pedidos-titulo" [attr.aria-busy]="cargando">
+      <h2 id="historial-pedidos-titulo" class="sr-only">Pedidos</h2>
+      <div class="table-scroll">
+        <table>
+          <caption class="sr-only">Pedidos del restaurante.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Pedido</th><th scope="col">Fecha</th><th scope="col">Cliente</th><th scope="col">Entrega</th>
+              <th scope="col">Estado</th><th scope="col" class="numero">Total</th><th scope="col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (pedido of listado; track pedido.id) {
+              <tr [class.selected]="seleccionado?.id === pedido.id" [class.inactive]="pedido.estadoPedidoId === 7">
+                <td><strong>#{{ pedido.id }}</strong></td>
+                <td>{{ pedido.fechaPedido | date: 'dd/MM/yyyy' }}<small>{{ pedido.fechaPedido | date: 'HH:mm' }}</small></td>
+                <td>{{ nombreCliente(pedido.clienteId) }}</td>
+                <td>{{ destino(pedido) }}<small>{{ pedido.cargoAhabitacion ? 'Cargado a la habitación' : 'Pago directo' }}</small></td>
+                <td><span [class]="claseEstado(pedido.estadoPedidoId)">{{ nombreEstado(pedido.estadoPedidoId) }}</span></td>
+                <td class="numero">{{ pedido.total | colones }}</td>
+                <td class="actions">
+                  <button type="button" class="text-button" (click)="verDetalle(pedido)"
+                          [attr.aria-label]="'Ver el detalle del pedido ' + pedido.id">Ver detalle</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7">{{ cargando ? 'Cargando…' : 'No hay pedidos en esta vista.' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  @if (seleccionado; as pedido) {
+    <section class="panel" aria-labelledby="pedido-detalle-titulo" [attr.aria-busy]="cargandoDetalle || cobrando">
+      <div class="section-heading">
+        <div class="detalle-encabezado">
+          <h2 id="pedido-detalle-titulo">Pedido #{{ pedido.id }}</h2>
+          <span [class]="claseEstado(pedido.estadoPedidoId)">{{ nombreEstado(pedido.estadoPedidoId) }}</span>
+        </div>
+        <button type="button" class="text-button" (click)="cerrarDetalle()" [disabled]="cobrando">Cerrar</button>
+      </div>
+
+      @if (errorDetalle) {
+        <div class="message message-error" role="alert">{{ errorDetalle }}</div>
+      }
+
+      <div class="resumen">
+        <dl class="datos">
+          <div><dt>Cliente</dt><dd>{{ nombreCliente(pedido.clienteId) }}</dd></div>
+          <div><dt>Entrega</dt><dd>{{ destino(pedido) }}</dd></div>
+          <div><dt>Pedido</dt><dd>{{ pedido.fechaPedido | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+          <div><dt>Hora deseada</dt><dd>{{ pedido.fechaHoraDeseada ? (pedido.fechaHoraDeseada | date: 'dd/MM/yyyy HH:mm') : 'Lo antes posible' }}</dd></div>
+          <div><dt>Cobro</dt><dd>{{ pedido.cargoAhabitacion ? 'Cargado a la habitación' : 'Pago directo' }}</dd></div>
+          @if (pedido.instrucciones) {
+            <div><dt>Instrucciones</dt><dd>{{ pedido.instrucciones }}</dd></div>
+          }
+        </dl>
+        <dl class="montos" aria-label="Totales del pedido">
+          <div><dt>Subtotal</dt><dd>{{ pedido.subtotal | colones }}</dd></div>
+          @if (pedido.descuento > 0) {
+            <div><dt>Descuento</dt><dd class="descuento">− {{ pedido.descuento | colones }}</dd></div>
+          }
+          @if (pedido.recargo > 0) {
+            <div><dt>Recargo room service</dt><dd>{{ pedido.recargo | colones }}</dd></div>
+          }
+          <div><dt>IVA</dt><dd>{{ pedido.impuestos | colones }}</dd></div>
+          <div class="monto-total"><dt>Total</dt><dd>{{ pedido.total | colones }}</dd></div>
+        </dl>
+      </div>
+
+      @if (cargandoDetalle) {
+        <p role="status">Consultando el detalle…</p>
+      } @else {
+        <div class="detalle-columnas detail-section">
+          <div>
+            <h3>Platillos</h3>
+            <div class="table-scroll">
+              <table>
+                <caption class="sr-only">Platillos del pedido {{ pedido.id }}.</caption>
+                <thead>
+                  <tr><th scope="col">Platillo</th><th scope="col" class="numero">Cant.</th><th scope="col" class="numero">Precio</th><th scope="col" class="numero">Subtotal</th></tr>
+                </thead>
+                <tbody>
+                  @for (linea of lineas(pedido); track linea.id) {
+                    <tr>
+                      <td>{{ nombrePlatillo(linea.platilloId) }}</td>
+                      <td class="numero">{{ linea.cantidad }}</td>
+                      <td class="numero">{{ linea.precioUnitario | colones }}</td>
+                      <td class="numero">{{ (linea.subtotal ?? linea.precioUnitario * linea.cantidad) | colones }}</td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="4">El pedido no tiene platillos.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h3>Seguimiento</h3>
+            <ol class="seguimiento">
+              @for (paso of historial; track paso.id) {
+                <li>
+                  <span [class]="claseEstado(paso.estadoPedidoId)">{{ nombreEstado(paso.estadoPedidoId) }}</span>
+                  <small>{{ paso.fecha | date: 'dd/MM HH:mm' }}</small>
+                </li>
+              } @empty {
+                <li class="help">Sin movimientos registrados.</li>
+              }
+            </ol>
+          </div>
+        </div>
+
+        @if (!pedido.cargoAhabitacion && pedido.estadoPedidoId !== 7) {
+          <div class="detail-section">
+            <h3>Cobro</h3>
+            @if (factura || pago?.facturaId) {
+              <div class="message message-success">
+                Pedido pagado{{ factura ? ': factura ' + factura.numeroFactura : '' }}.
+              </div>
+            } @else if (cobrable) {
+              <form [formGroup]="formularioPago" (ngSubmit)="cobrar()">
+                <fieldset [disabled]="cobrando">
+                  <legend class="sr-only">Datos del pago del pedido</legend>
+                  <div class="field">
+                    <span class="etiqueta" id="cocina-metodo-etiqueta">Método de pago *</span>
+                    <div class="radios" role="radiogroup" aria-labelledby="cocina-metodo-etiqueta">
+                      @for (metodo of metodos; track metodo.id) {
+                        <label class="radio">
+                          <input type="radio" formControlName="metodoPagoId" [value]="metodo.id">
+                          {{ metodo.nombre }}
+                        </label>
+                      }
+                    </div>
+                  </div>
+                  @if (metodoPago.requiereReferencia) {
+                    <div class="form-grid separado">
+                      <div class="field">
+                        <label for="cocina-referencia">{{ metodoPago.pideDigitos ? 'Número de autorización *' : 'Número de comprobante *' }}</label>
+                        <input id="cocina-referencia" formControlName="referencia" maxlength="100" autocomplete="off"
+                               [attr.aria-invalid]="referenciaInvalida">
+                        <span class="field-error">@if (referenciaInvalida) { Ingresá la referencia del pago. }</span>
+                      </div>
+                      @if (metodoPago.pideDigitos) {
+                        <div class="field">
+                          <label for="cocina-digitos">Últimos 4 dígitos de la tarjeta</label>
+                          <input id="cocina-digitos" formControlName="ultimosDigitos" maxlength="4" inputmode="numeric"
+                                 autocomplete="off" placeholder="Opcional">
+                        </div>
+                      }
+                    </div>
+                  }
+                  <div class="form-footer">
+                    <p class="help">Se cobra el total y se emite la factura.</p>
+                    <button type="submit" class="button button-primary">{{ cobrando ? 'Cobrando…' : 'Cobrar ' + (pedido.total | colones) }}</button>
+                  </div>
+                </fieldset>
+              </form>
+            } @else {
+              <p class="help">{{ puedeCobrar ? 'Este pedido no tiene monto por cobrar.' : 'El cobro lo registra caja.' }}</p>
+            }
+          </div>
+        }
+      }
+    </section>
+  }
+</section>

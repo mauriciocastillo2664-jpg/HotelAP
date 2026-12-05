@@ -1,0 +1,131 @@
+.menu-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.contenido {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.contenido > .confirmation,
+.contenido > .message {
+  margin: 0;
+}
+
+.categorias {
+  position: sticky;
+  top: 140px;
+}
+
+.categoria-form {
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.categoria-form .field {
+  margin-bottom: 10px;
+}
+
+.lista-categorias {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-categorias li {
+  display: grid;
+  gap: 2px;
+}
+
+.categoria {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--color-dark);
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.categoria:hover {
+  background: var(--color-primary-soft);
+}
+
+.categoria-activa {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.categoria small {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.cantidad {
+  min-width: 26px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--color-primary-dark);
+  background: var(--color-background);
+  font-size: 12px;
+  text-align: center;
+}
+
+.categoria-acciones {
+  display: flex;
+  gap: 12px;
+  padding: 0 12px 6px;
+  font-size: 12px;
+}
+
+.categoria-acciones .text-button {
+  font-size: 12px;
+}
+
+.inactiva .categoria {
+  opacity: .7;
+}
+
+.mostrar-inactivos {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.opciones-platillo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+}
+
+.badge-agotado {
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
+}
+
+@media (max-width: 960px) {
+  .menu-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .categorias {
+    position: static;
+  }
+}

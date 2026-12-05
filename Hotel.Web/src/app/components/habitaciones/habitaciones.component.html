@@ -1,0 +1,326 @@
+<section aria-labelledby="habitaciones-titulo">
+  <header class="page-header page-actions">
+    <div>
+      <p class="eyebrow">OPERACIÓN</p>
+      <h1 id="habitaciones-titulo">Habitaciones</h1>
+      <p>Consultá la disponibilidad de cada habitación, sus amenidades y el historial de sus estados.</p>
+    </div>
+    @if (puedeEditar) {
+      <button type="button" class="button button-primary" (click)="nuevaHabitacion()"
+              [disabled]="ocupado || !catalogosListos">Nueva habitación</button>
+    }
+  </header>
+
+  @if (errorCatalogos) {
+    <div class="message message-error" role="alert">
+      {{ errorCatalogos }}
+      <button type="button" class="text-button" (click)="cargarCatalogos()" [disabled]="cargandoCatalogos">Reintentar</button>
+    </div>
+  }
+  @if (cargandoCatalogos) {
+    <p role="status">Cargando tipos, estados y amenidades…</p>
+  }
+
+  <section class="panel" aria-labelledby="lista-titulo" [attr.aria-busy]="cargando">
+    <div class="section-heading">
+      <h2 id="lista-titulo">Habitaciones registradas</h2>
+      <button type="button" class="button button-secondary" (click)="cargarHabitaciones()" [disabled]="cargando || ocupado">Actualizar lista</button>
+    </div>
+
+    <form class="search" role="search" [formGroup]="busqueda" (ngSubmit)="buscar()">
+      <div class="field">
+        <label for="habitaciones-buscar">Buscar habitación</label>
+        <input id="habitaciones-buscar" type="search" formControlName="texto" maxlength="10"
+               placeholder="Número de habitación" autocomplete="off">
+      </div>
+      <button type="submit" class="button button-primary" [disabled]="cargando">Buscar</button>
+      @if (textoActual) {
+        <button type="button" class="button button-secondary" (click)="limpiarBusqueda()" [disabled]="cargando">Ver todas</button>
+      }
+    </form>
+
+    @if (estados.length) {
+      <div class="filtros" role="group" aria-label="Filtrar la página por estado">
+        <button type="button" class="filtro" [class.filtro-activo]="filtroEstado === null"
+                [attr.aria-pressed]="filtroEstado === null" (click)="filtroEstado = null">
+          Todas <span>{{ habitaciones.length }}</span>
+        </button>
+        @for (estado of estados; track estado.id) {
+          <button type="button" class="filtro" [class.filtro-activo]="filtroEstado === estado.id"
+                  [attr.aria-pressed]="filtroEstado === estado.id" (click)="filtroEstado = estado.id">
+            {{ nombreEstado(estado.id) }} <span>{{ contarEstado(estado.id) }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    @if (errorLista) {
+      <p class="message message-error" role="alert">{{ errorLista }}</p>
+    }
+    @if (cargando) {
+      <p role="status">Consultando habitaciones…</p>
+    }
+    <div class="table-scroll">
+      <table>
+        <caption class="sr-only">Habitaciones registradas{{ textoActual ? ' que coinciden con “' + textoActual + '”' : '' }}.</caption>
+        <thead>
+          <tr><th scope="col">Habitación</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Registro</th><th scope="col">Acciones</th></tr>
+        </thead>
+        <tbody>
+          @for (habitacion of habitacionesVisibles; track habitacion.id) {
+            <tr [class.selected]="seleccionado?.id === habitacion.id" [class.inactive]="!habitacion.activo">
+              <td><strong>{{ habitacion.numero }}</strong><small>{{ habitacion.piso === 0 ? 'Planta baja' : 'Piso ' + habitacion.piso }}</small></td>
+              <td>{{ nombreTipo(habitacion.tipoHabitacionId) }}</td>
+              <td><span [class]="claseEstado(habitacion.estadoHabitacionId)">{{ nombreEstado(habitacion.estadoHabitacionId) }}</span></td>
+              <td><span class="badge" [class.badge-off]="!habitacion.activo">{{ habitacion.activo ? 'Activa' : 'Inactiva' }}</span></td>
+              <td class="actions">
+                <button type="button" class="text-button" (click)="seleccionar(habitacion)" [disabled]="ocupado"
+                        [attr.aria-label]="(puedeEditar ? 'Editar la habitación ' : 'Ver la habitación ') + habitacion.numero">
+                  {{ puedeEditar ? 'Editar' : 'Ver' }}
+                </button>
+                @if (puedeEditar) {
+                  <button type="button" class="text-button" (click)="prepararActivo(habitacion)" [disabled]="ocupado"
+                          [attr.aria-label]="(habitacion.activo ? 'Desactivar la habitación ' : 'Reactivar la habitación ') + habitacion.numero">
+                    {{ habitacion.activo ? 'Desactivar' : 'Reactivar' }}
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5">
+              {{ cargando ? 'Cargando…' : textoActual ? 'No hay habitaciones que coincidan con la búsqueda.'
+                : filtroEstado !== null ? 'No hay habitaciones con ese estado en esta página.' : 'No hay habitaciones en esta página.' }}
+            </td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination" aria-label="Paginación de habitaciones">
+      <button type="button" class="button button-secondary" (click)="cargarHabitaciones(pagina - 1)"
+              [disabled]="pagina === 1 || cargando">Anterior</button>
+      <span aria-live="polite">Página {{ pagina }} · {{ habitaciones.length }} registros</span>
+      <button type="button" class="button button-secondary" (click)="cargarHabitaciones(pagina + 1)"
+              [disabled]="habitaciones.length < tamanoPagina || cargando">Siguiente</button>
+    </div>
+  </section>
+
+  @if (accion) {
+    <div class="confirmation" role="alert" aria-labelledby="confirmacion-titulo">
+      <h3 id="confirmacion-titulo">{{ accion.activar ? 'Reactivar' : 'Desactivar' }} la habitación {{ accion.habitacion.numero }}</h3>
+      <p>
+        {{ accion.activar
+          ? 'La habitación volverá a estar disponible para reservaciones según su estado.'
+          : 'La habitación no se borra: queda inactiva y no se podrá reservar. No es posible si tiene reservaciones vigentes.' }}
+      </p>
+      <div class="option-list">
+        <button type="button" class="button button-primary" (click)="confirmarActivo()" [disabled]="ocupado">
+          {{ guardando ? 'Aplicando…' : accion.activar ? 'Sí, reactivar' : 'Sí, desactivar' }}
+        </button>
+        <button type="button" class="button button-secondary" (click)="accion = null" [disabled]="ocupado">Cancelar</button>
+      </div>
+    </div>
+  }
+  @if (cargandoDetalle) {
+    <p role="status">Cargando los datos actuales de la habitación…</p>
+  }
+  @if (error) {
+    <div class="message message-error" role="alert">{{ error }}</div>
+  }
+  @if (mensaje) {
+    <div class="message message-success" role="status">{{ mensaje }}</div>
+  }
+
+  @if (editorAbierto) {
+    <section class="panel" aria-labelledby="editor-titulo" [attr.aria-busy]="guardando || cargandoDetalle">
+      <div class="section-heading">
+        <h2 id="editor-titulo">
+          {{ seleccionado ? (puedeEditar ? 'Editar habitación: ' : 'Habitación: ') + seleccionado.numero : 'Registrar una habitación' }}
+        </h2>
+        <button type="button" class="text-button" (click)="cerrarEditor()" [disabled]="ocupado">Cerrar</button>
+      </div>
+      @if (conflicto && seleccionado) {
+        <div class="message message-error" role="alert">
+          <p>Revisá el aviso y consultá la versión actual antes de volver a guardar. Recargar reemplaza los cambios sin guardar.</p>
+          <button type="button" class="button button-secondary" (click)="seleccionar(seleccionado)" [disabled]="ocupado">Recargar datos actuales</button>
+        </div>
+      }
+      @if (puedeEditar) {
+        <p class="help">Los campos marcados con * son obligatorios.</p>
+      }
+      <form [formGroup]="formulario" (ngSubmit)="guardar()">
+        <fieldset [disabled]="ocupado || !catalogosListos || conflicto">
+          <legend class="sr-only">Datos de la habitación</legend>
+          <div class="form-grid">
+            <div class="field">
+              <label for="habitacion-numero">Número *</label>
+              <input id="habitacion-numero" formControlName="numero" maxlength="10" autocomplete="off" placeholder="Por ejemplo: 305"
+                     aria-describedby="habitacion-numero-error" [attr.aria-invalid]="campoInvalido('numero')">
+              <span id="habitacion-numero-error" class="field-error">
+                @if (campoInvalido('numero')) {
+                  Ingresá el número de la habitación, hasta 10 caracteres.
+                }
+              </span>
+            </div>
+            <div class="field">
+              <label for="habitacion-piso">Piso *</label>
+              <input id="habitacion-piso" type="number" min="0" max="200" step="1" formControlName="piso"
+                     aria-describedby="habitacion-piso-error" [attr.aria-invalid]="campoInvalido('piso')">
+              <span id="habitacion-piso-error" class="field-error">
+                @if (campoInvalido('piso')) {
+                  Ingresá un número entero; 0 corresponde a la planta baja.
+                }
+              </span>
+            </div>
+            <div class="field field-wide">
+              <label for="habitacion-tipo">Tipo de habitación *</label>
+              <select id="habitacion-tipo" formControlName="tipoHabitacionId"
+                      aria-describedby="habitacion-tipo-error" [attr.aria-invalid]="campoInvalido('tipoHabitacionId')">
+                <option [ngValue]="0">Seleccioná un tipo</option>
+                @for (tipo of tipos; track tipo.id) {
+                  @if (tipo.activo || tipo.id === seleccionado?.tipoHabitacionId) {
+                    <option [ngValue]="tipo.id" [disabled]="!tipo.activo">{{ tipo.nombre }}{{ tipo.activo ? '' : ' (inactivo)' }}</option>
+                  }
+                }
+              </select>
+              <span id="habitacion-tipo-error" class="field-error">
+                @if (campoInvalido('tipoHabitacionId')) {
+                  Seleccioná un tipo de habitación activo.
+                }
+              </span>
+            </div>
+          </div>
+          @if (puedeEditar) {
+            <div class="form-footer">
+              <p class="help">
+                {{ seleccionado
+                  ? 'El tipo no se puede cambiar si la habitación tiene reservaciones vigentes.'
+                  : 'La habitación queda activa y en estado Disponible.' }}
+              </p>
+              <button type="submit" class="button button-primary">
+                {{ guardando ? 'Guardando…' : seleccionado ? 'Guardar cambios' : 'Registrar habitación' }}
+              </button>
+            </div>
+          }
+        </fieldset>
+      </form>
+
+      @if (seleccionado) {
+        <section class="detail-section" aria-labelledby="amenidades-titulo" [attr.aria-busy]="cargandoAmenidades">
+          <h3 id="amenidades-titulo">Amenidades</h3>
+          @if (cargandoAmenidades) {
+            <p role="status" class="help">Consultando amenidades…</p>
+          } @else if (puedeEditar) {
+            <p class="help">
+              {{ seleccionado.activo
+                ? 'Marcá las amenidades que tiene la habitación. Cada cambio se guarda al instante.'
+                : 'Reactivá la habitación para modificar sus amenidades.' }}
+            </p>
+            <ul class="amenidades">
+              @for (amenidad of catalogoAmenidades; track amenidad.id) {
+                <li>
+                  <label class="check">
+                    <input type="checkbox" [checked]="amenidadesAsignadas.has(amenidad.id)"
+                           [disabled]="amenidadEnCurso !== null || ocupado || !seleccionado.activo"
+                           (change)="alternarAmenidad(amenidad)">
+                    <span>{{ amenidad.nombre }}</span>
+                    @if (amenidadEnCurso === amenidad.id) {
+                      <small>Guardando…</small>
+                    }
+                  </label>
+                </li>
+              } @empty {
+                <li class="help">No hay amenidades registradas en el catálogo.</li>
+              }
+            </ul>
+          } @else {
+            <ul class="amenidades">
+              @for (amenidad of catalogoAmenidades; track amenidad.id) {
+                <li>{{ amenidad.nombre }}</li>
+              } @empty {
+                <li class="help">Esta habitación no tiene amenidades registradas.</li>
+              }
+            </ul>
+          }
+        </section>
+
+        @if (puedeCambiarEstado) {
+          <section class="detail-section" aria-labelledby="estado-titulo">
+            <h3 id="estado-titulo">Estado operativo</h3>
+            <p class="help">
+              Estado actual: <span [class]="claseEstado(seleccionado.estadoHabitacionId)">{{ nombreEstado(seleccionado.estadoHabitacionId) }}</span>
+              · Reservada y Ocupada las asigna el sistema con las reservaciones y el registro de entrada.
+            </p>
+            @if (!seleccionado.activo) {
+              <div class="message message-warning">La habitación está inactiva. Reactivala para cambiar su estado.</div>
+            } @else if (hospedada) {
+              <div class="message message-warning">La habitación tiene un huésped hospedado. Registrá la salida antes de cambiar su estado.</div>
+            } @else {
+              <form [formGroup]="formularioEstado" (ngSubmit)="cambiarEstado()">
+                <fieldset [disabled]="ocupado">
+                  <legend class="sr-only">Cambiar el estado de la habitación</legend>
+                  <div class="form-grid">
+                    <div class="field">
+                      <label for="habitacion-estado">Nuevo estado *</label>
+                      <select id="habitacion-estado" formControlName="estadoId"
+                              aria-describedby="habitacion-estado-error" [attr.aria-invalid]="estadoInvalido">
+                        <option [ngValue]="0">Seleccioná un estado</option>
+                        @for (estado of estadosAsignables; track estado.id) {
+                          <option [ngValue]="estado.id">{{ nombreEstado(estado.id) }}</option>
+                        }
+                      </select>
+                      <span id="habitacion-estado-error" class="field-error">
+                        @if (estadoInvalido) {
+                          Seleccioná el nuevo estado.
+                        }
+                      </span>
+                    </div>
+                    <div class="field">
+                      <label for="habitacion-motivo">Motivo *</label>
+                      <input id="habitacion-motivo" formControlName="motivo" maxlength="200" autocomplete="off"
+                             placeholder="Por ejemplo: fuga en el baño" aria-describedby="habitacion-motivo-error"
+                             [attr.aria-invalid]="motivoInvalido">
+                      <span id="habitacion-motivo-error" class="field-error">
+                        @if (motivoInvalido) {
+                          Indicá el motivo del cambio de estado, hasta 200 caracteres.
+                        }
+                      </span>
+                    </div>
+                  </div>
+                  <div class="form-footer">
+                    <p class="help">
+                      {{ fueraDeServicio
+                        ? 'Mientras esté fuera de servicio no se podrá reservar.'
+                        : 'El motivo queda registrado en el historial de la habitación.' }}
+                    </p>
+                    <button type="submit" class="button button-primary">{{ guardando ? 'Aplicando…' : 'Cambiar estado' }}</button>
+                  </div>
+                </fieldset>
+              </form>
+            }
+          </section>
+        }
+
+        @if (puedeVerHistorial) {
+          <section class="detail-section" aria-labelledby="historial-titulo">
+            <h3 id="historial-titulo">Historial de estados</h3>
+            <ol class="historial">
+              @for (registro of historial; track registro.id) {
+                <li>
+                  <time [attr.datetime]="registro.fecha">{{ registro.fecha | date: 'dd/MM/yyyy HH:mm' }}</time>
+                  <div>
+                    {{ nombreEstado(registro.estadoAnteriorId) }} → <strong>{{ nombreEstado(registro.estadoNuevoId) }}</strong>
+                    @if (registro.motivo) {
+                      <small>{{ registro.motivo }}</small>
+                    }
+                  </div>
+                </li>
+              } @empty {
+                <li class="help">Sin cambios de estado registrados.</li>
+              }
+            </ol>
+          </section>
+        }
+      }
+    </section>
+  }
+</section>

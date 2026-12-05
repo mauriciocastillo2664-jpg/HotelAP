@@ -1,0 +1,130 @@
+<section aria-labelledby="ajustes-titulo">
+  <header class="page-header">
+    <p class="eyebrow">FINANZAS</p>
+    <h1 id="ajustes-titulo">Autorizar ajustes</h1>
+    <p>Corregí la cuenta de una reservación con una rebaja o un cargo extraordinario. Quedás registrado como quien lo autorizó.</p>
+  </header>
+
+  <app-selector-reservacion titulo="Reservaciones activas" accion="Ajustar" [estados]="estadosAjustables"
+                            descripcion="Pendientes de pago, confirmadas o en curso."
+                            [seleccionadaId]="seleccionada?.id ?? null" [inicialId]="inicialId"
+                            [deshabilitado]="ocupado" (seleccion)="seleccionar($event)" />
+
+  @if (seleccionada; as reservacion) {
+    <section class="panel" aria-labelledby="ajustes-cuenta-titulo" [attr.aria-busy]="ocupado">
+      <div class="section-heading">
+        <h2 id="ajustes-cuenta-titulo">Ajustes de {{ reservacion.codigo }}</h2>
+        <button type="button" class="text-button" (click)="cerrar()" [disabled]="ocupado">Cerrar</button>
+      </div>
+
+      @if (mensaje) {
+        <div class="message message-success" role="status">{{ mensaje }}</div>
+      }
+      @if (error) {
+        <div class="message message-error" role="alert">{{ error }}</div>
+      }
+
+      @if (pago) {
+        <dl class="montos cuenta-corta" aria-label="Saldo de la cuenta">
+          <div><dt>Total de la cuenta</dt><dd>{{ pago.montoTotal | colones }}</dd></div>
+          <div><dt>Pagado</dt><dd>{{ pago.totalAbonado | colones }}</dd></div>
+          <div class="saldo" [class.saldo-pendiente]="(saldo ?? 0) > 0"><dt>Saldo</dt><dd>{{ saldo | colones }}</dd></div>
+        </dl>
+      } @else if (!cargando) {
+        <div class="message message-warning">
+          {{ puedeVerPagos ? 'No se pudo consultar el saldo de la cuenta.' : 'Tu cuenta no puede consultar el saldo.' }}
+          El sistema rechaza una rebaja mayor que el saldo pendiente.
+        </div>
+      }
+
+      <form [formGroup]="formulario" (ngSubmit)="registrar()" class="detail-section">
+        <h3>Nuevo ajuste</h3>
+        <fieldset [disabled]="guardando">
+          <legend class="sr-only">Datos del ajuste</legend>
+          <div class="field">
+            <span class="etiqueta" id="ajuste-tipo-etiqueta">Tipo de ajuste *</span>
+            <div class="radios" role="radiogroup" aria-labelledby="ajuste-tipo-etiqueta">
+              <label class="radio">
+                <input type="radio" formControlName="tipo" value="rebaja">
+                Rebaja (resta a la cuenta)
+              </label>
+              <label class="radio">
+                <input type="radio" formControlName="tipo" value="cargo">
+                Cargo (suma a la cuenta)
+              </label>
+            </div>
+          </div>
+          <div class="form-grid separado">
+            <div class="field">
+              <label for="ajuste-monto">Monto (₡) *</label>
+              <input id="ajuste-monto" type="number" min="0.01" step="0.01" formControlName="monto" inputmode="decimal"
+                     aria-describedby="ajuste-monto-error" [attr.aria-invalid]="montoInvalido">
+              <span id="ajuste-monto-error" class="field-error">
+                @if (montoInvalido) {
+                  {{ superaSaldo ? 'La rebaja no puede superar el saldo pendiente.' : 'Ingresá un monto mayor que cero, con hasta dos decimales.' }}
+                }
+              </span>
+            </div>
+            <div class="field">
+              <label for="ajuste-motivo">Motivo *</label>
+              <textarea id="ajuste-motivo" formControlName="motivo" rows="3" maxlength="300"
+                        placeholder="Ej.: Compensación por falla del aire acondicionado"
+                        aria-describedby="ajuste-motivo-error ajuste-motivo-contador" [attr.aria-invalid]="motivoInvalido"></textarea>
+              <small id="ajuste-motivo-contador">{{ formulario.controls.motivo.value.length }}/300 caracteres.</small>
+              <span id="ajuste-motivo-error" class="field-error">
+                @if (motivoInvalido) {
+                  Explicá por qué se autoriza el ajuste, hasta 300 caracteres.
+                }
+              </span>
+            </div>
+          </div>
+          <div class="form-footer">
+            <p class="help" aria-live="polite">
+              @if (saldoResultante !== null) {
+                El saldo quedará en <strong>{{ saldoResultante | colones }}</strong>.
+              } @else {
+                El ajuste se suma o se resta al total de la cuenta.
+              }
+            </p>
+            <button type="submit" class="button button-primary">
+              {{ guardando ? 'Autorizando…' : esRebaja ? 'Autorizar rebaja' : 'Autorizar cargo' }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+
+      <div class="detail-section">
+        <div class="section-heading">
+          <h3>Ajustes autorizados</h3>
+          @if (ajustes.length) {
+            <span class="help">Efecto neto: <strong [class.monto-negativo]="totalAjustes < 0" [class.monto-positivo]="totalAjustes > 0">{{ totalAjustes | colones }}</strong></span>
+          }
+        </div>
+        @if (cargando) {
+          <p role="status">Consultando los ajustes…</p>
+        } @else {
+          <div class="table-scroll">
+            <table>
+              <caption class="sr-only">Ajustes de cuenta de {{ reservacion.codigo }}.</caption>
+              <thead>
+                <tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Motivo</th><th scope="col" class="numero">Monto</th></tr>
+              </thead>
+              <tbody>
+                @for (ajuste of ajustes; track ajuste.id) {
+                  <tr>
+                    <td>{{ ajuste.fecha | date: 'dd/MM/yyyy' }}<small>{{ ajuste.fecha | date: 'HH:mm' }}</small></td>
+                    <td>{{ ajuste.monto < 0 ? 'Rebaja' : 'Cargo' }}</td>
+                    <td>{{ ajuste.motivo }}</td>
+                    <td class="numero" [class.monto-negativo]="ajuste.monto < 0" [class.monto-positivo]="ajuste.monto > 0">{{ ajuste.monto | colones }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="4">Esta reservación no tiene ajustes autorizados.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </section>
+  }
+</section>

@@ -1,0 +1,89 @@
+<section class="panel" aria-labelledby="selector-titulo" [attr.aria-busy]="cargando">
+  <div class="section-heading">
+    <div>
+      <h2 id="selector-titulo">{{ titulo() }}</h2>
+      @if (descripcion()) {
+        <p class="help">{{ descripcion() }}</p>
+      }
+    </div>
+    <button type="button" class="button button-secondary" (click)="recargar()" [disabled]="cargando">Actualizar lista</button>
+  </div>
+
+  <div class="search" role="search">
+    <div class="field">
+      <label for="selector-buscar">Buscar reservación</label>
+      <input id="selector-buscar" type="search" [formControl]="filtro" maxlength="60"
+             placeholder="Código o nombre del cliente" autocomplete="off">
+    </div>
+    @if (filtro.value) {
+      <button type="button" class="button button-secondary" (click)="filtro.setValue('')">Limpiar</button>
+    }
+  </div>
+
+  @if (estados().length > 1) {
+    <div class="filtros" role="group" aria-label="Filtrar por estado">
+      <button type="button" class="filtro" [class.filtro-activo]="filtroEstado === null"
+              [attr.aria-pressed]="filtroEstado === null" (click)="filtrarEstado(null)">
+        Todas <span>{{ disponibles.length }}</span>
+      </button>
+      @for (estado of estados(); track estado) {
+        <button type="button" class="filtro" [class.filtro-activo]="filtroEstado === estado"
+                [attr.aria-pressed]="filtroEstado === estado" (click)="filtrarEstado(estado)">
+          {{ nombreEstado(estado) }} <span>{{ contarEstado(estado) }}</span>
+        </button>
+      }
+    </div>
+  }
+
+  @if (error) {
+    <div class="message message-error" role="alert">
+      {{ error }}
+      <button type="button" class="text-button" (click)="recargar()" [disabled]="cargando">Reintentar</button>
+    </div>
+  }
+  @if (cargando) {
+    <p role="status">Consultando reservaciones…</p>
+  }
+
+  <div class="table-scroll">
+    <table>
+      <caption class="sr-only">{{ titulo() }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Código</th><th scope="col">Cliente</th><th scope="col">Estadía</th>
+          <th scope="col">Estado</th><th scope="col" class="numero">Total</th><th scope="col">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (reservacion of visibles; track reservacion.id) {
+          <tr [class.selected]="seleccionadaId() === reservacion.id">
+            <td><strong>{{ reservacion.codigo }}</strong></td>
+            <td>{{ nombreCliente(reservacion.clienteId) }}</td>
+            <td>
+              {{ fecha(reservacion.fechaInicio) | date: 'dd/MM/yyyy' }} – {{ fecha(reservacion.fechaFin) | date: 'dd/MM/yyyy' }}
+              <small>{{ noches(reservacion) }} {{ noches(reservacion) === 1 ? 'noche' : 'noches' }}</small>
+            </td>
+            <td><span [class]="claseEstado(reservacion.estadoReservacionId)">{{ nombreEstado(reservacion.estadoReservacionId) }}</span></td>
+            <td class="numero">{{ reservacion.total | colones }}</td>
+            <td class="actions">
+              <button type="button" class="text-button" (click)="elegir(reservacion)" [disabled]="deshabilitado()"
+                      [attr.aria-label]="accion() + ': ' + reservacion.codigo">{{ accion() }}</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6">
+            {{ cargando ? 'Cargando…' : filtro.value.trim() ? 'No hay reservaciones que coincidan con la búsqueda.' : 'No hay reservaciones en este estado.' }}
+          </td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (filtradas.length > tamanoPagina) {
+    <div class="pagination" aria-label="Paginación de reservaciones">
+      <button type="button" class="button button-secondary" (click)="pagina = pagina - 1" [disabled]="pagina <= 1">Anterior</button>
+      <span aria-live="polite">Página {{ pagina }} de {{ totalPaginas }} · {{ filtradas.length }} reservaciones</span>
+      <button type="button" class="button button-secondary" (click)="pagina = pagina + 1" [disabled]="pagina >= totalPaginas">Siguiente</button>
+    </div>
+  }
+</section>

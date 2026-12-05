@@ -1,0 +1,131 @@
+<section aria-labelledby="pagos-titulo">
+  <header class="page-header page-actions">
+    <div>
+      <p class="eyebrow">FINANZAS</p>
+      <h1 id="pagos-titulo">Pagos</h1>
+      <p>Consultá la cuenta de cada reservación: lo cobrado, el saldo y los abonos registrados.</p>
+    </div>
+    @if (puedeRegistrar) {
+      <a class="button button-primary" routerLink="/modulos/registrar-pago">Registrar pago</a>
+    }
+  </header>
+
+  <app-selector-reservacion titulo="Reservaciones" accion="Ver pagos"
+                            descripcion="Elegí una reservación para ver su cuenta."
+                            [seleccionadaId]="seleccionada?.id ?? null" [inicialId]="inicialId"
+                            [deshabilitado]="ocupado" (seleccion)="seleccionar($event)" />
+
+  @if (seleccionada; as reservacion) {
+    <section class="panel" aria-labelledby="cuenta-titulo" [attr.aria-busy]="ocupado">
+      <div class="section-heading">
+        <div class="detalle-encabezado">
+          <h2 id="cuenta-titulo">Cuenta de {{ reservacion.codigo }}</h2>
+          @if (pago) {
+            <span [class]="claseEstadoPago(pago.estadoPagoId)">{{ nombreEstadoPago(pago.estadoPagoId) }}</span>
+          }
+        </div>
+        <button type="button" class="text-button" (click)="cerrar()" [disabled]="ocupado">Cerrar</button>
+      </div>
+
+      @if (mensaje) {
+        <div class="message message-success" role="status">{{ mensaje }}</div>
+      }
+      @if (error) {
+        <div class="message message-error" role="alert">{{ error }}</div>
+      }
+
+      @if (cargando && !pago) {
+        <p role="status">Consultando la cuenta…</p>
+      } @else if (!pago) {
+        <div class="message message-warning">Esta reservación no tiene una cuenta de pago registrada.</div>
+      } @else {
+        <div class="resumen">
+          <dl class="datos">
+            <div><dt>Reservación</dt><dd>{{ reservacion.codigo }}<small>Total de la reservación {{ reservacion.total | colones }}</small></dd></div>
+            <div>
+              <dt>Anticipo requerido</dt>
+              <dd>
+                {{ reservacion.anticipoRequerido | colones }}
+                <small>{{ anticipoPendiente > 0 ? 'Faltan ' + (anticipoPendiente | colones) : 'Cubierto' }}</small>
+              </dd>
+            </div>
+            <div><dt>Última actualización</dt><dd>{{ (pago.fechaActualizacion ?? pago.fechaCreacion) | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+            <div><dt>Factura</dt><dd>{{ pago.facturaId ? 'Emitida' : 'Sin emitir' }}<small>{{ pago.facturaId ? 'Los abonos ya no se pueden reversar.' : 'Se emite al registrar la salida.' }}</small></dd></div>
+          </dl>
+          <dl class="montos" aria-label="Montos de la cuenta">
+            <div class="monto-total"><dt>Total de la cuenta</dt><dd>{{ pago.montoTotal | colones }}</dd></div>
+            <div><dt>Pagado</dt><dd>{{ pago.totalAbonado | colones }}</dd></div>
+            <div class="saldo" [class.saldo-pendiente]="(saldo ?? 0) !== 0"><dt>Saldo</dt><dd>{{ saldo | colones }}</dd></div>
+          </dl>
+        </div>
+
+        @if (puedeCobrar) {
+          <div class="option-list">
+            <a class="button button-primary" routerLink="/modulos/registrar-pago" [queryParams]="{ reservacion: reservacion.id }">Cobrar saldo</a>
+          </div>
+        }
+
+        @if (abonoAReversar; as abono) {
+          <div class="confirmation" role="alert" aria-labelledby="reverso-titulo">
+            <h3 id="reverso-titulo">Reversar el abono de {{ abono.monto | colones }}</h3>
+            <p>
+              El abono queda anulado y el saldo aumenta. Si la reservación estaba confirmada y deja de cubrir el anticipo,
+              vuelve a Pendiente de pago.
+            </p>
+            <form [formGroup]="formularioReverso" (ngSubmit)="confirmarReverso()">
+              <fieldset [disabled]="guardando">
+                <div class="field motivo">
+                  <label for="reverso-motivo">Motivo *</label>
+                  <textarea id="reverso-motivo" rows="2" formControlName="motivo" maxlength="300"
+                            placeholder="Por ejemplo: cobro duplicado" aria-describedby="reverso-motivo-error"
+                            [attr.aria-invalid]="motivoInvalido"></textarea>
+                  <span id="reverso-motivo-error" class="field-error">
+                    @if (motivoInvalido) {
+                      Indicá el motivo del reverso, hasta 300 caracteres.
+                    }
+                  </span>
+                </div>
+                <div class="option-list">
+                  <button type="submit" class="button button-primary">{{ guardando ? 'Reversando…' : 'Sí, reversar' }}</button>
+                  <button type="button" class="button button-secondary" (click)="abonoAReversar = null">Volver</button>
+                </div>
+              </fieldset>
+            </form>
+          </div>
+        }
+
+        <section class="detail-section" aria-labelledby="abonos-titulo">
+          <h3 id="abonos-titulo">Abonos</h3>
+          <ul class="movimientos">
+            @for (abono of abonos; track abono.id) {
+              <li [class.anulado]="abono.estado !== 'Confirmado'">
+                <time [attr.datetime]="abono.fechaAbono">{{ abono.fechaAbono | date: 'dd/MM/yyyy HH:mm' }}</time>
+                <div>
+                  <strong>{{ nombreMetodo(abono.metodoPagoId) }}</strong>
+                  @if (abono.referencia || abono.ultimosDigitosTarjeta) {
+                    <small>
+                      {{ abono.referencia ? 'Ref. ' + abono.referencia : '' }}
+                      {{ abono.ultimosDigitosTarjeta ? '· Tarjeta •••• ' + abono.ultimosDigitosTarjeta : '' }}
+                    </small>
+                  }
+                  @if (abono.estado !== 'Confirmado') {
+                    <small>Reversado{{ abono.motivoReverso ? ': ' + abono.motivoReverso : '' }}</small>
+                  }
+                </div>
+                <span class="monto">{{ abono.monto | colones }}</span>
+                @if (reversable(abono)) {
+                  <button type="button" class="text-button" (click)="prepararReverso(abono)" [disabled]="ocupado"
+                          [attr.aria-label]="'Reversar el abono del ' + (abono.fechaAbono | date: 'dd/MM/yyyy')">Reversar</button>
+                } @else {
+                  <span class="badge" [class.badge-off]="abono.estado !== 'Confirmado'">{{ abono.estado }}</span>
+                }
+              </li>
+            } @empty {
+              <li class="help">Todavía no hay abonos registrados.</li>
+            }
+          </ul>
+        </section>
+      }
+    </section>
+  }
+</section>

@@ -1,0 +1,118 @@
+<section aria-labelledby="cargos-titulo">
+  <header class="page-header">
+    <p class="eyebrow">FINANZAS</p>
+    <h1 id="cargos-titulo">Cargos adicionales</h1>
+    <p>Cargá a la cuenta de un huésped los servicios que consumió durante la estadía. El IVA del {{ porcentajeIva }} % se suma solo.</p>
+  </header>
+
+  <app-selector-reservacion titulo="Estadías en curso" accion="Cargar" [estados]="estadosConCargos"
+                            descripcion="Solo las reservaciones con check-in registrado reciben cargos."
+                            [seleccionadaId]="seleccionada?.id ?? null" [inicialId]="inicialId"
+                            [deshabilitado]="ocupado" (seleccion)="seleccionar($event)" />
+
+  @if (seleccionada; as reservacion) {
+    <section class="panel" aria-labelledby="cargos-cuenta-titulo" [attr.aria-busy]="ocupado">
+      <div class="section-heading">
+        <h2 id="cargos-cuenta-titulo">Cargos de {{ reservacion.codigo }}</h2>
+        <button type="button" class="text-button" (click)="cerrar()" [disabled]="ocupado">Cerrar</button>
+      </div>
+
+      @if (mensaje) {
+        <div class="message message-success" role="status">{{ mensaje }}</div>
+      }
+      @if (error) {
+        <div class="message message-error" role="alert">{{ error }}</div>
+      }
+
+      @if (pago) {
+        <dl class="montos cuenta-corta" aria-label="Saldo de la cuenta">
+          <div><dt>Total de la cuenta</dt><dd>{{ pago.montoTotal | colones }}</dd></div>
+          <div><dt>Pagado</dt><dd>{{ pago.totalAbonado | colones }}</dd></div>
+          <div class="saldo" [class.saldo-pendiente]="(saldo ?? 0) > 0"><dt>Saldo</dt><dd>{{ saldo | colones }}</dd></div>
+        </dl>
+      }
+
+      <form [formGroup]="formulario" (ngSubmit)="registrar()" class="detail-section">
+        <h3>Nuevo cargo</h3>
+        <fieldset [disabled]="guardando">
+          <legend class="sr-only">Datos del cargo</legend>
+          <div class="form-grid">
+            <div class="field">
+              <label for="cargo-concepto">Concepto *</label>
+              <input id="cargo-concepto" formControlName="concepto" maxlength="150" autocomplete="off"
+                     placeholder="Ej.: Lavandería, minibar, traslado al aeropuerto"
+                     aria-describedby="cargo-concepto-error" [attr.aria-invalid]="conceptoInvalido">
+              <span id="cargo-concepto-error" class="field-error">
+                @if (conceptoInvalido) {
+                  Describí el servicio, hasta 150 caracteres.
+                }
+              </span>
+            </div>
+            <div class="field">
+              <label for="cargo-monto">Monto sin IVA (₡) *</label>
+              <input id="cargo-monto" type="number" min="0.01" step="0.01" formControlName="monto" inputmode="decimal"
+                     aria-describedby="cargo-monto-error cargo-estimado" [attr.aria-invalid]="montoInvalido">
+              <span id="cargo-monto-error" class="field-error">
+                @if (montoInvalido) {
+                  Ingresá un monto mayor que cero, con hasta dos decimales.
+                }
+              </span>
+            </div>
+          </div>
+          <div class="form-footer">
+            <p class="help" id="cargo-estimado" aria-live="polite">
+              @if (estimado; as calculo) {
+                IVA {{ calculo.impuesto | colones }} · Se cargará <strong>{{ calculo.total | colones }}</strong> a la cuenta.
+              } @else {
+                El sistema suma el IVA del {{ porcentajeIva }} % al monto.
+              }
+            </p>
+            <button type="submit" class="button button-primary">{{ guardando ? 'Registrando…' : 'Registrar cargo' }}</button>
+          </div>
+        </fieldset>
+      </form>
+
+      <div class="detail-section">
+        <div class="section-heading">
+          <h3>Cargos registrados</h3>
+          @if (cargos.length) {
+            <span class="help">Total con IVA: <strong>{{ totalCargos | colones }}</strong></span>
+          }
+        </div>
+        @if (cargando) {
+          <p role="status">Consultando los cargos…</p>
+        } @else {
+          <div class="table-scroll">
+            <table>
+              <caption class="sr-only">Cargos adicionales de {{ reservacion.codigo }}.</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Fecha</th><th scope="col">Concepto</th><th scope="col" class="numero">Monto</th>
+                  <th scope="col" class="numero">IVA</th><th scope="col" class="numero">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (cargo of cargos; track cargo.id) {
+                  <tr>
+                    <td>{{ cargo.fecha | date: 'dd/MM/yyyy' }}<small>{{ cargo.fecha | date: 'HH:mm' }}</small></td>
+                    <td>
+                      {{ cargo.concepto }}
+                      @if (cargo.esLateCheckout) {
+                        <small>Salida tardía</small>
+                      }
+                    </td>
+                    <td class="numero">{{ cargo.monto | colones }}</td>
+                    <td class="numero">{{ cargo.impuesto | colones }}</td>
+                    <td class="numero">{{ cargo.monto + cargo.impuesto | colones }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="5">Esta estadía todavía no tiene cargos adicionales.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </section>
+  }
+</section>

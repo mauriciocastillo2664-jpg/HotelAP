@@ -230,3 +230,27 @@ button:disabled {
     transition: none !important;
   }
 }
+
+/* Impresión: solo se imprime el bloque marcado como .imprimible (por ejemplo, una factura). */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .imprimible,
+  .imprimible * {
+    visibility: visible;
+  }
+
+  .imprimible {
+    position: absolute;
+    inset: 0 0 auto 0;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .no-imprimir {
+    display: none !important;
+  }
+}

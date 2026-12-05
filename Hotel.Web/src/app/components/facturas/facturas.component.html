@@ -1,0 +1,164 @@
+<section aria-labelledby="facturas-titulo">
+  <header class="page-header page-actions no-imprimir">
+    <div>
+      <p class="eyebrow">FINANZAS</p>
+      <h1 id="facturas-titulo">Facturas</h1>
+      <p>Comprobantes emitidos al cerrar las estadías y los pedidos del restaurante.</p>
+    </div>
+    <button type="button" class="button button-secondary" (click)="cargar()" [disabled]="cargando">Actualizar</button>
+  </header>
+
+  <section class="panel no-imprimir" aria-labelledby="lista-facturas-titulo" [attr.aria-busy]="cargando">
+    <div class="section-heading">
+      <div>
+        <h2 id="lista-facturas-titulo">Facturas emitidas</h2>
+        <p class="help">De la más reciente a la más antigua.</p>
+      </div>
+      <div class="total-facturado">
+        <span>Total {{ filtro.value.trim() ? 'filtrado' : 'facturado' }}</span>
+        <strong>{{ totalFacturado | colones }}</strong>
+      </div>
+    </div>
+
+    <div class="search" role="search">
+      <div class="field">
+        <label for="facturas-buscar">Buscar factura</label>
+        <input id="facturas-buscar" type="search" [formControl]="filtro" maxlength="60"
+               placeholder="Número, cliente o código de reservación" autocomplete="off">
+      </div>
+      @if (filtro.value) {
+        <button type="button" class="button button-secondary" (click)="filtro.setValue('')">Limpiar</button>
+      }
+    </div>
+
+    @if (errorLista) {
+      <div class="message message-error" role="alert">
+        {{ errorLista }}
+        <button type="button" class="text-button" (click)="cargar()" [disabled]="cargando">Reintentar</button>
+      </div>
+    }
+    @if (cargando) {
+      <p role="status">Consultando facturas…</p>
+    }
+
+    <div class="table-scroll">
+      <table>
+        <caption class="sr-only">Facturas emitidas.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Número</th><th scope="col">Emitida</th><th scope="col">Cliente</th>
+            <th scope="col">Origen</th><th scope="col" class="numero">Total</th><th scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (factura of visibles; track factura.id) {
+            <tr [class.selected]="seleccionada?.id === factura.id">
+              <td><strong>{{ factura.numeroFactura }}</strong></td>
+              <td>{{ factura.fechaEmision | date: 'dd/MM/yyyy' }}<small>{{ factura.fechaEmision | date: 'HH:mm' }}</small></td>
+              <td>{{ nombreCliente(factura.clienteId) }}</td>
+              <td>{{ origen(factura) }}</td>
+              <td class="numero">{{ factura.total | colones }}</td>
+              <td class="actions">
+                <button type="button" class="text-button" (click)="seleccionar(factura)" [disabled]="cargandoDetalle"
+                        [attr.aria-label]="'Ver la factura ' + factura.numeroFactura">Ver factura</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6">
+              {{ cargando ? 'Cargando…' : filtro.value.trim() ? 'No hay facturas que coincidan con la búsqueda.' : 'Todavía no hay facturas emitidas.' }}
+            </td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (filtradas.length > tamanoPagina) {
+      <div class="pagination" aria-label="Paginación de facturas">
+        <button type="button" class="button button-secondary" (click)="pagina = pagina - 1" [disabled]="pagina <= 1">Anterior</button>
+        <span aria-live="polite">Página {{ pagina }} de {{ totalPaginas }} · {{ filtradas.length }} facturas</span>
+        <button type="button" class="button button-secondary" (click)="pagina = pagina + 1" [disabled]="pagina >= totalPaginas">Siguiente</button>
+      </div>
+    }
+  </section>
+
+  @if (seleccionada; as factura) {
+    <section class="panel imprimible" aria-labelledby="factura-titulo" [attr.aria-busy]="cargandoDetalle">
+      <div class="section-heading no-imprimir">
+        <h2>Detalle de la factura</h2>
+        <div class="option-list sin-margen">
+          <button type="button" class="button button-secondary" (click)="imprimir()" [disabled]="cargandoDetalle">Imprimir</button>
+          <button type="button" class="text-button" (click)="cerrar()">Cerrar</button>
+        </div>
+      </div>
+
+      <div class="comprobante">
+        <header class="comprobante-encabezado">
+          <div>
+            <strong class="hotel">Hotel Palmera Dorada</strong>
+            <span>Resort &amp; Spa</span>
+          </div>
+          <div class="comprobante-numero">
+            <span>Factura</span>
+            <strong id="factura-titulo">{{ factura.numeroFactura }}</strong>
+            <span>{{ factura.fechaEmision | date: 'dd/MM/yyyy HH:mm' }}</span>
+          </div>
+        </header>
+
+        <dl class="datos">
+          <div>
+            <dt>Cliente</dt>
+            <dd>
+              {{ nombreCliente(factura.clienteId) }}
+              @if (identificacionCliente(factura.clienteId)) {
+                <small>Identificación {{ identificacionCliente(factura.clienteId) }}</small>
+              }
+            </dd>
+          </div>
+          <div><dt>Origen</dt><dd>{{ origen(factura) }}</dd></div>
+        </dl>
+
+        @if (error) {
+          <div class="message message-error" role="alert">{{ error }}</div>
+        }
+        @if (cargandoDetalle) {
+          <p role="status">Consultando el detalle…</p>
+        } @else {
+          <div class="table-scroll">
+            <table class="lineas">
+              <caption class="sr-only">Conceptos de la factura {{ factura.numeroFactura }}.</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Concepto</th><th scope="col">Descripción</th><th scope="col" class="numero">Cantidad</th>
+                  <th scope="col" class="numero">Precio unitario</th><th scope="col" class="numero">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (detalle of detalles; track detalle.id) {
+                  <tr>
+                    <td>{{ nombreConcepto(detalle.tipoConcepto) }}</td>
+                    <td>{{ detalle.descripcion }}</td>
+                    <td class="numero">{{ detalle.cantidad }}</td>
+                    <td class="numero">{{ detalle.precioUnitario | colones }}</td>
+                    <td class="numero">{{ detalle.subtotal | colones }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="5">La factura no tiene conceptos registrados.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        <dl class="montos totales-factura" aria-label="Totales de la factura">
+          <div><dt>Subtotal</dt><dd>{{ factura.subtotal | colones }}</dd></div>
+          @if (factura.descuento > 0) {
+            <div><dt>Descuento</dt><dd class="descuento">− {{ factura.descuento | colones }}</dd></div>
+          }
+          <div><dt>Impuestos (IVA)</dt><dd>{{ factura.impuestos | colones }}</dd></div>
+          <div class="monto-total"><dt>Total</dt><dd>{{ factura.total | colones }}</dd></div>
+          <div><dt>Pagado</dt><dd>{{ factura.totalPagado | colones }}</dd></div>
+        </dl>
+      </div>
+    </section>
+  }
+</section>

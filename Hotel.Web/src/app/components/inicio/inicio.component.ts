@@ -26,6 +26,6 @@ export class InicioComponent {
   });
 
   moduloDisponible(ruta: string): boolean {
-    return ['perfil', 'clientes', 'tipos-habitacion', 'usuarios', 'roles'].includes(ruta);
+    return ['perfil', 'mis-reservaciones', 'mis-pedidos', 'clientes', 'reservaciones', 'crear-reservacion', 'entradas', 'salidas', 'pagos', 'registrar-pago', 'facturas', 'cargos', 'ajustes', 'crear-pedido', 'pedidos', 'menu', 'habitaciones', 'tipos-habitacion', 'usuarios', 'roles', 'configuracion', 'descuentos', 'reportes', 'auditoria'].includes(ruta);
   }
 }

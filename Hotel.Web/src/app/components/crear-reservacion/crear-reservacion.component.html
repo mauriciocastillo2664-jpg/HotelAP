@@ -1,0 +1,281 @@
+<section aria-labelledby="crear-titulo">
+  <header class="page-header page-actions">
+    <div>
+      <p class="eyebrow">OPERACIÓN</p>
+      <h1 id="crear-titulo">Nueva reservación</h1>
+      <p>Buscá una habitación libre para las fechas del cliente, elegí al titular y confirmá la reservación.</p>
+    </div>
+    @if (puedeVerReservaciones) {
+      <a class="button button-secondary" routerLink="/modulos/reservaciones">Ver reservaciones</a>
+    }
+  </header>
+
+  @if (creada; as reservacion) {
+    <section class="panel exito" aria-labelledby="exito-titulo">
+      <p class="eyebrow">RESERVACIÓN CREADA</p>
+      <h2 id="exito-titulo">{{ reservacion.codigo }}</h2>
+      <p class="help">
+        La reservación quedó pendiente de pago. Se confirma cuando el cliente abone el anticipo.
+      </p>
+      <dl class="montos">
+        <div><dt>Estadía</dt><dd>{{ fecha(reservacion.fechaInicio) | date: 'dd/MM/yyyy' }} → {{ fecha(reservacion.fechaFin) | date: 'dd/MM/yyyy' }}</dd></div>
+        <div><dt>Subtotal</dt><dd>{{ reservacion.subtotal | colones }}</dd></div>
+        @if (reservacion.descuento > 0) {
+          <div><dt>Descuento</dt><dd class="descuento">− {{ reservacion.descuento | colones }}</dd></div>
+        }
+        <div><dt>Impuestos (IVA)</dt><dd>{{ reservacion.impuestos | colones }}</dd></div>
+        <div class="monto-total"><dt>Total</dt><dd>{{ reservacion.total | colones }}</dd></div>
+        <div><dt>Anticipo requerido</dt><dd>{{ reservacion.anticipoRequerido | colones }}</dd></div>
+      </dl>
+      <div class="option-list">
+        @if (puedeVerReservaciones) {
+          <a class="button button-primary" routerLink="/modulos/reservaciones" [queryParams]="{ reservacion: reservacion.id }">Ver la reservación</a>
+        }
+        <button type="button" class="button button-secondary" (click)="nuevaReservacion()">Crear otra reservación</button>
+      </div>
+    </section>
+  } @else {
+    @if (errorCatalogos) {
+      <div class="message message-error" role="alert">
+        {{ errorCatalogos }}
+        <button type="button" class="text-button" (click)="cargarCatalogos()" [disabled]="cargandoCatalogos">Reintentar</button>
+      </div>
+    }
+
+    <!-- Paso 1: fechas, huéspedes y habitación -->
+    <section class="panel" aria-labelledby="paso1-titulo" [attr.aria-busy]="buscandoDisponibilidad">
+      <div class="section-heading">
+        <h2 id="paso1-titulo"><span class="paso" aria-hidden="true">1</span>Fechas y habitación</h2>
+      </div>
+      <form [formGroup]="formularioBusqueda" (ngSubmit)="buscarDisponibilidad()">
+        <fieldset [disabled]="ocupado">
+          <legend class="sr-only">Criterios de búsqueda</legend>
+          <div class="form-grid busqueda">
+            <div class="field">
+              <label for="crear-inicio">Entrada *</label>
+              <input id="crear-inicio" type="date" formControlName="fechaInicio" [min]="hoy" (change)="ajustarSalida()"
+                     aria-describedby="crear-inicio-error" [attr.aria-invalid]="fechaInicioInvalida">
+              <span id="crear-inicio-error" class="field-error">
+                @if (fechaInicioInvalida) {
+                  Elegí hoy o una fecha posterior.
+                }
+              </span>
+            </div>
+            <div class="field">
+              <label for="crear-fin">Salida *</label>
+              <input id="crear-fin" type="date" formControlName="fechaFin" [min]="formularioBusqueda.controls.fechaInicio.value || hoy"
+                     aria-describedby="crear-fin-error" [attr.aria-invalid]="fechaFinInvalida">
+              <span id="crear-fin-error" class="field-error">
+                @if (fechaFinInvalida) {
+                  {{ formularioBusqueda.hasError('demasiadasNoches') ? 'Máximo ' + maxNoches + ' noches por reservación.' : 'Debe ser posterior a la entrada.' }}
+                }
+              </span>
+            </div>
+            <div class="field">
+              <label for="crear-adultos">Adultos *</label>
+              <input id="crear-adultos" type="number" min="1" max="20" step="1" formControlName="cantidadAdultos"
+                     aria-describedby="crear-adultos-error" [attr.aria-invalid]="campoInvalido('cantidadAdultos')">
+              <span id="crear-adultos-error" class="field-error">
+                @if (campoInvalido('cantidadAdultos')) {
+                  Al menos un adulto.
+                }
+              </span>
+            </div>
+            <div class="field">
+              <label for="crear-ninos">Niños *</label>
+              <input id="crear-ninos" type="number" min="0" max="20" step="1" formControlName="cantidadNinos"
+                     aria-describedby="crear-ninos-error" [attr.aria-invalid]="campoInvalido('cantidadNinos')">
+              <span id="crear-ninos-error" class="field-error">
+                @if (campoInvalido('cantidadNinos')) {
+                  Número entero, 0 si no hay.
+                }
+              </span>
+            </div>
+            <div class="field">
+              <label for="crear-tipo">Tipo de habitación</label>
+              <select id="crear-tipo" formControlName="tipoHabitacionId" [attr.aria-busy]="cargandoCatalogos">
+                <option [ngValue]="0">Cualquier tipo</option>
+                @for (tipo of tipos; track tipo.id) {
+                  <option [ngValue]="tipo.id">{{ tipo.nombre }}</option>
+                }
+              </select>
+              <span class="field-error"></span>
+            </div>
+          </div>
+          <div class="form-footer">
+            <p class="help">
+              @if (noches > 0) {
+                {{ noches }} {{ noches === 1 ? 'noche' : 'noches' }}.
+              }
+              Solo se muestran habitaciones activas con capacidad para los huéspedes indicados.
+            </p>
+            <button type="submit" class="button button-primary">{{ buscandoDisponibilidad ? 'Buscando…' : 'Buscar disponibilidad' }}</button>
+          </div>
+        </fieldset>
+      </form>
+
+      @if (errorDisponibilidad) {
+        <div class="message message-error" role="alert">{{ errorDisponibilidad }}</div>
+      }
+
+      @if (criterios) {
+        <div class="detail-section" aria-live="polite">
+          <h3>
+            {{ disponibles.length }} {{ disponibles.length === 1 ? 'habitación disponible' : 'habitaciones disponibles' }}
+          </h3>
+          <p class="help">
+            Del {{ fecha(criterios.fechaInicio) | date: 'dd/MM/yyyy' }} al {{ fecha(criterios.fechaFin) | date: 'dd/MM/yyyy' }}
+            · {{ textoHuespedes(criterios.cantidadAdultos, criterios.cantidadNinos) }}.
+            Los costos incluyen los recargos de temporada y fin de semana, sin descuentos ni impuestos.
+          </p>
+          @if (disponibles.length) {
+            <ul class="habitaciones" role="list">
+              @for (disponible of disponibles; track disponible.id) {
+                <li>
+                  <button type="button" class="habitacion" [class.habitacion-elegida]="habitacion?.id === disponible.id"
+                          [attr.aria-pressed]="habitacion?.id === disponible.id" (click)="elegirHabitacion(disponible)" [disabled]="ocupado">
+                    <span class="habitacion-encabezado">
+                      <strong>Habitación {{ disponible.numero }}</strong>
+                      <small>{{ disponible.piso === 0 ? 'Planta baja' : 'Piso ' + disponible.piso }}</small>
+                    </span>
+                    <span class="habitacion-tipo">{{ disponible.tipo }}</span>
+                    @if (amenidades(disponible).length) {
+                      <span class="etiquetas">
+                        @for (amenidad of amenidades(disponible); track amenidad) {
+                          <span>{{ amenidad }}</span>
+                        }
+                      </span>
+                    }
+                    <span class="habitacion-precio">
+                      <span>{{ disponible.precioBasePorNoche | colones }} / noche</span>
+                      <strong>{{ disponible.costoSinImpuestos | colones }}</strong>
+                    </span>
+                    <span class="habitacion-accion">{{ habitacion?.id === disponible.id ? 'Seleccionada' : 'Elegir' }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <div class="message message-warning">
+              No hay habitaciones libres con esos criterios. Probá con otras fechas, otro tipo o menos huéspedes.
+            </div>
+          }
+        </div>
+      }
+    </section>
+
+    <!-- Paso 2: cliente titular -->
+    <section class="panel" aria-labelledby="paso2-titulo" [attr.aria-busy]="buscandoClientes">
+      <div class="section-heading">
+        <h2 id="paso2-titulo"><span class="paso" aria-hidden="true">2</span>Cliente titular</h2>
+        @if (cliente) {
+          <button type="button" class="text-button" (click)="cambiarCliente()" [disabled]="guardando">Cambiar cliente</button>
+        }
+      </div>
+
+      @if (cliente) {
+        <div class="elegido">
+          <strong>{{ cliente.nombres }} {{ cliente.apellidos }}</strong>
+          <small>{{ cliente.numeroIdentificacion }} · {{ cliente.email }}</small>
+        </div>
+      } @else if (!puedeBuscarClientes) {
+        <div class="message message-warning">Tu cuenta no tiene permiso para consultar clientes. Pedí a un administrador el permiso Clientes.Leer.</div>
+      } @else {
+        <form class="search" role="search" [formGroup]="formularioCliente" (ngSubmit)="buscarClientes()">
+          <div class="field">
+            <label for="crear-cliente">Buscar cliente</label>
+            <input id="crear-cliente" type="search" formControlName="texto" maxlength="100" autocomplete="off"
+                   placeholder="Nombre, apellido, identificación o correo">
+          </div>
+          <button type="submit" class="button button-primary" [disabled]="buscandoClientes">
+            {{ buscandoClientes ? 'Buscando…' : 'Buscar' }}
+          </button>
+        </form>
+        @if (errorClientes) {
+          <div class="message message-error" role="alert">{{ errorClientes }}</div>
+        }
+        @if (textoClienteActual) {
+          <ul class="clientes" aria-live="polite">
+            @for (opcion of clientes; track opcion.id) {
+              <li [class.inactive]="!clienteActivo(opcion)">
+                <div>
+                  <strong>{{ opcion.nombres }} {{ opcion.apellidos }}</strong>
+                  <small>{{ opcion.numeroIdentificacion }} · {{ opcion.email }}</small>
+                </div>
+                @if (clienteActivo(opcion)) {
+                  <button type="button" class="button button-secondary" (click)="elegirCliente(opcion)"
+                          [attr.aria-label]="'Elegir a ' + opcion.nombres + ' ' + opcion.apellidos">Elegir</button>
+                } @else {
+                  <span class="badge badge-off">{{ nombreEstadoCliente(opcion) || 'Inactivo' }}</span>
+                }
+              </li>
+            } @empty {
+              <li class="help">No hay clientes que coincidan con “{{ textoClienteActual }}”. Registralo primero en Clientes.</li>
+            }
+          </ul>
+        }
+      }
+    </section>
+
+    <!-- Paso 3: confirmación -->
+    <section class="panel" aria-labelledby="paso3-titulo" [attr.aria-busy]="guardando">
+      <div class="section-heading">
+        <h2 id="paso3-titulo"><span class="paso" aria-hidden="true">3</span>Confirmar</h2>
+      </div>
+      <div class="confirmar">
+        <form [formGroup]="formularioDatos" (ngSubmit)="confirmar()">
+          <fieldset [disabled]="guardando">
+            <legend class="sr-only">Datos adicionales</legend>
+            <div class="field">
+              <label for="crear-codigo">Código de descuento</label>
+              <input id="crear-codigo" formControlName="codigoDescuento" maxlength="20" autocomplete="off"
+                     placeholder="Opcional, por ejemplo: BIENVENIDA" class="mayusculas"
+                     aria-describedby="crear-codigo-error" [attr.aria-invalid]="codigoInvalido">
+              <span id="crear-codigo-error" class="field-error">
+                @if (codigoInvalido) {
+                  Solo letras, números, guiones; hasta 20 caracteres.
+                }
+              </span>
+            </div>
+            <div class="field">
+              <label for="crear-observaciones">Observaciones</label>
+              <textarea id="crear-observaciones" rows="3" formControlName="observaciones" maxlength="300"
+                        placeholder="Opcional: hora estimada de llegada, solicitudes especiales…"></textarea>
+              <small>{{ formularioDatos.controls.observaciones.value.length }}/300</small>
+            </div>
+            @if (error) {
+              <div class="message message-error" role="alert">{{ error }}</div>
+            }
+            <div class="form-footer">
+              <p class="help">
+                {{ listaParaConfirmar
+                  ? 'Sin código se aplica el descuento fijo del cliente, si tiene uno.'
+                  : 'Elegí una habitación y un cliente para confirmar.' }}
+              </p>
+              <button type="submit" class="button button-primary" [disabled]="!listaParaConfirmar || ocupado">
+                {{ guardando ? 'Creando…' : 'Confirmar reservación' }}
+              </button>
+            </div>
+          </fieldset>
+        </form>
+
+        <aside class="resumen" aria-label="Resumen de la reservación">
+          <h3>Resumen</h3>
+          <dl class="montos">
+            <div><dt>Habitación</dt><dd>{{ habitacion ? habitacion.numero + ' · ' + habitacion.tipo : '—' }}</dd></div>
+            <div><dt>Cliente</dt><dd>{{ cliente ? cliente.nombres + ' ' + cliente.apellidos : '—' }}</dd></div>
+            @if (criterios) {
+              <div><dt>Estadía</dt><dd>{{ nochesCriterios }} {{ nochesCriterios === 1 ? 'noche' : 'noches' }}</dd></div>
+              <div><dt>Huéspedes</dt><dd>{{ textoHuespedes(criterios.cantidadAdultos, criterios.cantidadNinos) }}</dd></div>
+            }
+            @if (habitacion) {
+              <div class="monto-total"><dt>Hospedaje</dt><dd>{{ habitacion.costoSinImpuestos | colones }}</dd></div>
+              <div><dt>IVA estimado (16 %)</dt><dd>{{ impuestoEstimado | colones }}</dd></div>
+            }
+          </dl>
+          <p class="help">El descuento, el total y el anticipo (30 %) se calculan al confirmar.</p>
+        </aside>
+      </div>
+    </section>
+  }
+</section>
