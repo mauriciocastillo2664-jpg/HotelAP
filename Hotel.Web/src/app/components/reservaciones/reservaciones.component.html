@@ -1,0 +1,349 @@
+<section aria-labelledby="reservaciones-titulo">
+  <header class="page-header page-actions">
+    <div>
+      <p class="eyebrow">OPERACIÓN</p>
+      <h1 id="reservaciones-titulo">Reservaciones</h1>
+      <p>Consultá las reservaciones del hotel, sus montos y su historial; modificá fechas o cancelá cuando corresponda.</p>
+    </div>
+    @if (puedeCrear) {
+      <a class="button button-primary" routerLink="/modulos/crear-reservacion">Nueva reservación</a>
+    }
+  </header>
+
+  @if (errorEstados) {
+    <div class="message message-error" role="alert">
+      {{ errorEstados }}
+      <button type="button" class="text-button" (click)="cargarEstados()" [disabled]="cargandoEstados">Reintentar</button>
+    </div>
+  }
+
+  <section class="panel" aria-labelledby="lista-titulo" [attr.aria-busy]="cargando">
+    <div class="section-heading">
+      <h2 id="lista-titulo">Reservaciones registradas</h2>
+      <button type="button" class="button button-secondary" (click)="cargarReservaciones()" [disabled]="cargando || ocupado">Actualizar lista</button>
+    </div>
+
+    <div class="search" role="search">
+      <div class="field">
+        <label for="reservaciones-buscar">Buscar en esta página</label>
+        <input id="reservaciones-buscar" type="search" [formControl]="filtro" maxlength="60"
+               placeholder="Código o nombre del cliente" autocomplete="off">
+      </div>
+      @if (filtro.value) {
+        <button type="button" class="button button-secondary" (click)="filtro.setValue('')">Limpiar</button>
+      }
+    </div>
+
+    @if (estadosListos) {
+      <div class="filtros" role="group" aria-label="Filtrar la página por estado">
+        <button type="button" class="filtro" [class.filtro-activo]="filtroEstado === null"
+                [attr.aria-pressed]="filtroEstado === null" (click)="filtroEstado = null">
+          Todas <span>{{ reservaciones.length }}</span>
+        </button>
+        @for (estado of estados; track estado.id) {
+          <button type="button" class="filtro" [class.filtro-activo]="filtroEstado === estado.id"
+                  [attr.aria-pressed]="filtroEstado === estado.id" (click)="filtroEstado = estado.id">
+            {{ nombreEstado(estado.id) }} <span>{{ contarEstado(estado.id) }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    @if (errorLista) {
+      <div class="message message-error" role="alert">
+        {{ errorLista }}
+        <button type="button" class="text-button" (click)="cargarReservaciones()" [disabled]="cargando">Reintentar</button>
+      </div>
+    }
+    @if (cargando) {
+      <p role="status">Consultando reservaciones…</p>
+    }
+    <div class="table-scroll">
+      <table>
+        <caption class="sr-only">Reservaciones registradas en la página {{ pagina }}.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Código</th><th scope="col">Cliente</th><th scope="col">Estadía</th>
+            <th scope="col">Huéspedes</th><th scope="col">Estado</th><th scope="col" class="numero">Total</th><th scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (reservacion of reservacionesVisibles; track reservacion.id) {
+            <tr [class.selected]="seleccionada?.id === reservacion.id"
+                [class.inactive]="reservacion.estadoReservacionId === 5">
+              <td><strong>{{ reservacion.codigo }}</strong><small>Creada el {{ reservacion.fechaCreacion | date: 'dd/MM/yyyy' }}</small></td>
+              <td>{{ nombreCliente(reservacion.clienteId) }}</td>
+              <td>
+                {{ fecha(reservacion.fechaInicio) | date: 'dd/MM/yyyy' }} – {{ fecha(reservacion.fechaFin) | date: 'dd/MM/yyyy' }}
+                <small>{{ noches(reservacion) }} {{ noches(reservacion) === 1 ? 'noche' : 'noches' }}</small>
+              </td>
+              <td>{{ textoHuespedes(reservacion.cantidadAdultos, reservacion.cantidadNinos) }}</td>
+              <td><span [class]="claseEstado(reservacion.estadoReservacionId)">{{ nombreEstado(reservacion.estadoReservacionId) }}</span></td>
+              <td class="numero">{{ reservacion.total | colones }}</td>
+              <td class="actions">
+                <button type="button" class="text-button" (click)="seleccionar(reservacion.id)" [disabled]="ocupado"
+                        [attr.aria-label]="'Ver la reservación ' + reservacion.codigo">Ver detalle</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7">
+              {{ cargando ? 'Cargando…' : filtro.value.trim() ? 'No hay reservaciones que coincidan con la búsqueda en esta página.'
+                : filtroEstado !== null ? 'No hay reservaciones con ese estado en esta página.' : 'Todavía no hay reservaciones registradas en esta página.' }}
+            </td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination" aria-label="Paginación de reservaciones">
+      <button type="button" class="button button-secondary" (click)="cargarReservaciones(pagina - 1)"
+              [disabled]="pagina === 1 || cargando">Anterior</button>
+      <span aria-live="polite">Página {{ pagina }} · {{ reservaciones.length }} registros</span>
+      <button type="button" class="button button-secondary" (click)="cargarReservaciones(pagina + 1)"
+              [disabled]="reservaciones.length < tamanoPagina || cargando">Siguiente</button>
+    </div>
+  </section>
+
+  @if (cargandoDetalle) {
+    <p role="status">Cargando los datos actuales de la reservación…</p>
+  }
+  @if (error && !seleccionada) {
+    <div class="message message-error" role="alert">{{ error }}</div>
+  }
+
+  @if (seleccionada; as reservacion) {
+    <section class="panel" aria-labelledby="detalle-titulo" [attr.aria-busy]="ocupado">
+      <div class="section-heading">
+        <div class="detalle-encabezado">
+          <h2 id="detalle-titulo">Reservación {{ reservacion.codigo }}</h2>
+          <span [class]="claseEstado(reservacion.estadoReservacionId)">{{ nombreEstado(reservacion.estadoReservacionId) }}</span>
+        </div>
+        <button type="button" class="text-button" (click)="cerrarDetalle()" [disabled]="ocupado">Cerrar</button>
+      </div>
+
+      @if (error) {
+        <div class="message message-error" role="alert">{{ error }}</div>
+      }
+      @if (mensaje) {
+        <div class="message message-success" role="status">{{ mensaje }}</div>
+      }
+
+      <div class="resumen">
+        <dl>
+          <div>
+            <dt>Cliente</dt>
+            <dd>
+              {{ nombreCliente(reservacion.clienteId) }}
+              @if (correoCliente(reservacion.clienteId)) {
+                <small>{{ correoCliente(reservacion.clienteId) }}</small>
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Habitación</dt>
+            <dd>
+              @if (habitacionReservada; as reservada) {
+                {{ reservada.habitacion.numero }}
+                <small>{{ reservada.tipo?.nombre ?? 'Tipo no disponible' }} · {{ reservada.habitacion.piso === 0 ? 'Planta baja' : 'Piso ' + reservada.habitacion.piso }}</small>
+              } @else {
+                No disponible
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Estadía</dt>
+            <dd>
+              {{ diaSemana(reservacion.fechaInicio) }} {{ fecha(reservacion.fechaInicio) | date: 'dd/MM/yyyy' }} → {{ diaSemana(reservacion.fechaFin) }} {{ fecha(reservacion.fechaFin) | date: 'dd/MM/yyyy' }}
+              <small>{{ noches(reservacion) }} {{ noches(reservacion) === 1 ? 'noche' : 'noches' }}</small>
+            </dd>
+          </div>
+          <div>
+            <dt>Huéspedes</dt>
+            <dd>{{ textoHuespedes(reservacion.cantidadAdultos, reservacion.cantidadNinos) }}</dd>
+          </div>
+        </dl>
+
+        <dl class="montos" aria-label="Montos de la reservación">
+          <div><dt>Subtotal</dt><dd>{{ reservacion.subtotal | colones }}</dd></div>
+          @if (reservacion.descuento > 0) {
+            <div><dt>Descuento</dt><dd class="descuento">− {{ reservacion.descuento | colones }}</dd></div>
+          }
+          <div><dt>Impuestos (IVA)</dt><dd>{{ reservacion.impuestos | colones }}</dd></div>
+          <div class="monto-total"><dt>Total</dt><dd>{{ reservacion.total | colones }}</dd></div>
+          <div><dt>Anticipo requerido</dt><dd>{{ reservacion.anticipoRequerido | colones }}</dd></div>
+        </dl>
+      </div>
+
+      @if (reservacion.observaciones) {
+        <p class="nota"><strong>Observaciones:</strong> {{ reservacion.observaciones }}</p>
+      }
+      @if (reservacion.motivoCancelacion) {
+        <div class="message message-warning"><strong>Motivo de cancelación:</strong> {{ reservacion.motivoCancelacion }}</div>
+      }
+
+      @if (editable && (puedeModificar || puedeCancelar) && !accion) {
+        <div class="option-list">
+          @if (puedeModificar) {
+            <button type="button" class="button button-primary" (click)="abrirModificar()" [disabled]="ocupado">Modificar fechas o huéspedes</button>
+          }
+          @if (puedeCancelar) {
+            <button type="button" class="button button-secondary" (click)="abrirCancelar()" [disabled]="ocupado">Cancelar reservación</button>
+          }
+        </div>
+      } @else if (!editable) {
+        <p class="help">Solo las reservaciones pendientes de pago o confirmadas se pueden modificar o cancelar.</p>
+      }
+
+      @if (accion === 'modificar') {
+        <section class="detail-section" aria-labelledby="modificar-titulo">
+          <h3 id="modificar-titulo">Modificar la reservación</h3>
+          <p class="help">
+            Se conserva la habitación {{ habitacionReservada?.habitacion?.numero ?? '' }}.
+            @if (habitacionReservada?.tipo; as tipo) {
+              Admite hasta {{ tipo.capacidadAdultos }} {{ tipo.capacidadAdultos === 1 ? 'adulto' : 'adultos' }}
+              y {{ tipo.capacidadAdultos + tipo.capacidadNinos }} personas en total.
+            }
+            El total y el anticipo se recalculan al guardar.
+          </p>
+          <form [formGroup]="formularioModificar" (ngSubmit)="guardarModificacion()">
+            <fieldset [disabled]="ocupado">
+              <legend class="sr-only">Nuevas fechas y huéspedes</legend>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="modificar-inicio">Entrada *</label>
+                  <input id="modificar-inicio" type="date" formControlName="fechaInicio" [min]="hoy"
+                         aria-describedby="modificar-inicio-error" [attr.aria-invalid]="fechaInicioInvalida">
+                  <span id="modificar-inicio-error" class="field-error">
+                    @if (fechaInicioInvalida) {
+                      La entrada debe ser hoy o una fecha posterior.
+                    }
+                  </span>
+                </div>
+                <div class="field">
+                  <label for="modificar-fin">Salida *</label>
+                  <input id="modificar-fin" type="date" formControlName="fechaFin" [min]="formularioModificar.controls.fechaInicio.value || hoy"
+                         aria-describedby="modificar-fin-error" [attr.aria-invalid]="fechaFinInvalida">
+                  <span id="modificar-fin-error" class="field-error">
+                    @if (fechaFinInvalida) {
+                      La salida debe ser posterior a la entrada.
+                    }
+                  </span>
+                </div>
+                <div class="field">
+                  <label for="modificar-adultos">Adultos *</label>
+                  <input id="modificar-adultos" type="number" min="1" max="20" step="1" formControlName="cantidadAdultos"
+                         aria-describedby="modificar-adultos-error" [attr.aria-invalid]="campoInvalido('cantidadAdultos') || !!errorCapacidad">
+                  <span id="modificar-adultos-error" class="field-error">
+                    @if (campoInvalido('cantidadAdultos')) {
+                      Ingresá al menos un adulto.
+                    } @else if (errorCapacidad) {
+                      {{ errorCapacidad }}
+                    }
+                  </span>
+                </div>
+                <div class="field">
+                  <label for="modificar-ninos">Niños *</label>
+                  <input id="modificar-ninos" type="number" min="0" max="20" step="1" formControlName="cantidadNinos"
+                         aria-describedby="modificar-ninos-error" [attr.aria-invalid]="campoInvalido('cantidadNinos')">
+                  <span id="modificar-ninos-error" class="field-error">
+                    @if (campoInvalido('cantidadNinos')) {
+                      Ingresá un número entero; 0 si no viajan niños.
+                    }
+                  </span>
+                </div>
+              </div>
+              <div class="form-footer">
+                <p class="help">
+                  @if (nochesModificar > 0) {
+                    Nueva estadía: {{ nochesModificar }} {{ nochesModificar === 1 ? 'noche' : 'noches' }}.
+                  }
+                  Si la habitación está ocupada en las nuevas fechas, el cambio no se aplica.
+                </p>
+                <div class="option-list sin-margen">
+                  <button type="button" class="button button-secondary" (click)="cerrarAccion()" [disabled]="guardando">Descartar</button>
+                  <button type="submit" class="button button-primary">{{ guardando ? 'Guardando…' : 'Guardar cambios' }}</button>
+                </div>
+              </div>
+            </fieldset>
+          </form>
+        </section>
+      }
+
+      @if (accion === 'cancelar') {
+        <div class="confirmation" role="alert" aria-labelledby="cancelar-titulo">
+          <h3 id="cancelar-titulo">Cancelar la reservación {{ reservacion.codigo }}</h3>
+          <p>
+            La habitación queda libre para otras reservaciones y esta acción no se puede deshacer.
+            Si se cancela con al menos 48 horas de anticipación a la entrada, lo abonado se reembolsa;
+            de lo contrario se aplica la penalidad definida por el hotel.
+          </p>
+          <form [formGroup]="formularioCancelar" (ngSubmit)="confirmarCancelacion()">
+            <fieldset [disabled]="ocupado">
+              <div class="field motivo">
+                <label for="cancelar-motivo">Motivo *</label>
+                <textarea id="cancelar-motivo" rows="2" formControlName="motivo" maxlength="300"
+                          placeholder="Por ejemplo: el cliente cambió sus planes de viaje"
+                          aria-describedby="cancelar-motivo-error" [attr.aria-invalid]="motivoInvalido"></textarea>
+                <span id="cancelar-motivo-error" class="field-error">
+                  @if (motivoInvalido) {
+                    Indicá el motivo de la cancelación, hasta 300 caracteres.
+                  }
+                </span>
+              </div>
+              <div class="option-list">
+                <button type="submit" class="button button-primary">{{ guardando ? 'Cancelando…' : 'Sí, cancelar reservación' }}</button>
+                <button type="button" class="button button-secondary" (click)="cerrarAccion()" [disabled]="guardando">Volver</button>
+              </div>
+            </fieldset>
+          </form>
+        </div>
+      }
+
+      <section class="detail-section" aria-labelledby="huespedes-titulo">
+        <h3 id="huespedes-titulo">Huéspedes registrados</h3>
+        <ul class="huespedes">
+          @for (huesped of huespedes; track huesped.id) {
+            <li>
+              <span>{{ huesped.nombreCompleto }}</span>
+              @if (huesped.esTitular) {
+                <span class="badge">Titular</span>
+              }
+              @if (huesped.esMenor) {
+                <span class="badge badge-off">Menor</span>
+              }
+              @if (huesped.numeroIdentificacion) {
+                <small>{{ huesped.numeroIdentificacion }}</small>
+              }
+            </li>
+          } @empty {
+            <li class="help">Sin huéspedes registrados todavía. Se completan en el registro de entrada.</li>
+          }
+        </ul>
+      </section>
+
+      <section class="detail-section" aria-labelledby="historial-titulo">
+        <h3 id="historial-titulo">Historial de la reservación</h3>
+        <ol class="historial">
+          @for (registro of historial; track registro.id) {
+            <li>
+              <time [attr.datetime]="registro.fecha">{{ registro.fecha | date: 'dd/MM/yyyy HH:mm' }}</time>
+              <div>
+                @if (registro.estadoAnteriorId === null) {
+                  Creada como <strong>{{ nombreEstado(registro.estadoNuevoId) }}</strong>
+                } @else if (registro.estadoAnteriorId === registro.estadoNuevoId) {
+                  Modificada · <strong>{{ nombreEstado(registro.estadoNuevoId) }}</strong>
+                } @else {
+                  {{ nombreEstado(registro.estadoAnteriorId) }} → <strong>{{ nombreEstado(registro.estadoNuevoId) }}</strong>
+                }
+                @if (registro.motivo) {
+                  <small>{{ registro.motivo }}</small>
+                }
+              </div>
+            </li>
+          } @empty {
+            <li class="help">Sin cambios registrados.</li>
+          }
+        </ol>
+      </section>
+    </section>
+  }
+</section>

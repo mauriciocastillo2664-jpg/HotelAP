@@ -1,0 +1,62 @@
+<main class="activation-page">
+  <section class="activation-card" aria-labelledby="restablecer-titulo">
+    <a class="brand" routerLink="/login" aria-label="Hotel Palmera Dorada, ir al inicio de sesión">
+      <img class="brand-logo" src="logo-palmera.png" alt="" width="34" height="48">
+      <span class="brand-text">
+        <span class="brand-name">Hotel Palmera Dorada</span>
+        <span class="brand-tagline">Resort &amp; Spa</span>
+      </span>
+    </a>
+    @if (completado) {
+      <p class="eyebrow">CONTRASEÑA ACTUALIZADA</p>
+      <h1 id="restablecer-titulo">Tu contraseña está lista</h1>
+      <p>Ya podés ingresar con tu usuario o correo y la contraseña que acabás de crear.</p>
+      <a class="button button-primary" routerLink="/login">Ir a iniciar sesión</a>
+    } @else {
+      <p class="eyebrow">RECUPERAR ACCESO</p>
+      <h1 id="restablecer-titulo">Creá una nueva contraseña</h1>
+      <p>Elegí una contraseña de entre 12 y 128 caracteres que no utilices en otros servicios.</p>
+      @if (error) {
+        <div class="message message-error" role="alert">{{ error }}</div>
+      }
+      @if (enlaceValido) {
+        <form [formGroup]="formulario" (ngSubmit)="restablecer()" [attr.aria-busy]="guardando">
+          <fieldset [disabled]="guardando">
+            <legend class="sr-only">Establecer una nueva contraseña</legend>
+            <div class="field">
+              <label for="restablecer-clave">Nueva contraseña</label>
+              <input id="restablecer-clave" [type]="mostrarContrasena ? 'text' : 'password'"
+                     formControlName="nuevaContrasena" autocomplete="new-password" minlength="12" maxlength="128"
+                     aria-describedby="restablecer-clave-ayuda"
+                     [attr.aria-invalid]="formulario.controls.nuevaContrasena.touched && formulario.controls.nuevaContrasena.invalid">
+              <small id="restablecer-clave-ayuda">Usá entre 12 y 128 caracteres. Los espacios forman parte de tu contraseña.</small>
+            </div>
+            <div class="field">
+              <label for="restablecer-confirmacion">Repetir contraseña</label>
+              <input id="restablecer-confirmacion" [type]="mostrarContrasena ? 'text' : 'password'"
+                     formControlName="confirmacion" autocomplete="new-password" maxlength="128"
+                     aria-describedby="restablecer-confirmacion-error"
+                     [attr.aria-invalid]="formulario.controls.confirmacion.touched && (formulario.controls.confirmacion.invalid || formulario.hasError('contrasenasDistintas'))">
+              <span id="restablecer-confirmacion-error" class="field-error">
+                @if (formulario.controls.confirmacion.touched && formulario.hasError('contrasenasDistintas')) {
+                  Las contraseñas deben coincidir.
+                }
+              </span>
+            </div>
+            <button type="button" class="text-button" (click)="mostrarContrasena = !mostrarContrasena"
+                    [attr.aria-pressed]="mostrarContrasena">
+              {{ mostrarContrasena ? 'Ocultar contraseñas' : 'Mostrar contraseñas' }}
+            </button>
+            <button type="submit" class="button button-primary">
+              {{ guardando ? 'Guardando…' : 'Guardar nueva contraseña' }}
+            </button>
+          </fieldset>
+        </form>
+        <p class="help">Al guardarla se cerrarán las sesiones abiertas de tu cuenta.</p>
+      } @else {
+        <a class="button button-secondary" routerLink="/recuperar-contrasena">Solicitar un nuevo enlace</a>
+      }
+      <a class="login-link" routerLink="/login">Volver al inicio de sesión</a>
+    }
+  </section>
+</main>

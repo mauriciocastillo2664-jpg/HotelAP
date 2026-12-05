@@ -6,8 +6,8 @@
   margin-bottom: 24px;
   padding: 24px;
   border: 1px solid var(--color-border);
-  border-radius: 20px;
-  background: #fff;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
   box-shadow: var(--shadow-panel);
 }
 
@@ -55,7 +55,7 @@ td {
 
 th {
   color: var(--color-muted);
-  background: #f6f2fa;
+  background: var(--color-background);
   font-size: 12px;
   font-weight: 600;
 }
@@ -68,15 +68,15 @@ td small,
 }
 
 tr.selected {
-  background: #f0e9f8;
+  background: var(--color-primary-soft);
 }
 
 .badge {
   display: inline-block;
   padding: 6px 10px;
-  border-radius: 20px;
+  border-radius: 999px;
   color: var(--color-primary);
-  background: #f0e9f8;
+  background: var(--color-primary-soft);
   white-space: nowrap;
 }
 
@@ -132,8 +132,8 @@ fieldset {
 }
 
 .message-success {
-  color: #195f42;
-  background: #edf8ef;
+  color: var(--color-success);
+  background: var(--color-success-soft);
 }
 
 .access-section {
@@ -179,9 +179,9 @@ dd {
 
 .confirmation {
   padding: 20px;
-  border: 1px solid #edc7b6;
-  border-radius: 10px;
-  background: #fff4ed;
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius);
+  background: var(--color-warning-soft);
   font-size: 14px;
   line-height: 1.6;
 }

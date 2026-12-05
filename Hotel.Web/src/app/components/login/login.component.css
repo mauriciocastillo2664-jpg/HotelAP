@@ -3,145 +3,163 @@
 }
 
 .login-page {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  min-height: 100vh;
-  padding: 38px;
-  background: #f1edf7;
-}
-
-.presentation {
-  position: relative;
   display: flex;
-  overflow: hidden;
+  min-height: 100vh;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 40px 54px;
-  border-radius: 28px 0 0 28px;
-  color: #3f2859;
-  background: linear-gradient(140deg, #f9ded3, #eadff4 65%);
+  background: var(--color-background);
 }
 
-.presentation::after {
-  position: absolute;
-  right: -90px;
-  bottom: -80px;
-  width: 360px;
-  height: 360px;
-  transform: rotate(-18deg);
-  border: 1px solid #583b7824;
-  border-radius: 72px;
-  box-shadow: 0 0 0 36px #583b7806, 0 0 0 72px #583b7804;
-  content: '';
-  pointer-events: none;
+.inner {
+  width: min(100%, 1180px);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Franja superior oscura con la marca. */
+.login-header {
+  color: #ffffff;
+  background: var(--color-dark);
+}
+
+.login-header .inner {
+  display: flex;
+  min-height: 68px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 
 .brand {
-  display: flex;
-  width: fit-content;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  color: #3f2859;
-  font-size: 25px;
-  font-weight: 750;
+  gap: 10px;
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 700;
   text-decoration: none;
 }
 
-.brand-symbol {
+.brand-logo {
+  display: block;
+  width: auto;
+  height: 40px;
+}
+
+.brand-text {
   display: grid;
-  width: 45px;
-  height: 45px;
-  place-items: center;
-  border-radius: 15px 4px 15px 4px;
+  gap: 2px;
+  line-height: 1.1;
+}
+
+.brand-name {
   color: #ffffff;
-  background: #583b78;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: .2px;
 }
 
-.brand-accent {
-  color: #b94e3d;
+.brand-tagline {
+  color: var(--color-accent);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
 }
 
-.presentation-content {
-  position: relative;
-  z-index: 1;
-  padding: 64px 0;
-}
-
-.presentation .eyebrow {
-  color: #874637;
-}
-
-h1 {
-  margin: 24px 0;
-  font-size: clamp(34px, 3.6vw, 54px);
-  font-weight: 750;
-  line-height: 1.12;
-  letter-spacing: -2px;
-}
-
-.presentation-description {
-  max-width: 380px;
-  color: #6b567b;
-  line-height: 1.8;
-}
-
-.presentation-detail {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 32px;
-  color: #874637;
+.header-label {
+  color: var(--color-on-dark);
   font-size: 13px;
 }
 
-.detail-line {
-  width: 32px;
-  height: 4px;
-  border-radius: 4px;
-  background: #cc604c;
-}
-
-.presentation-footer {
-  position: relative;
-  z-index: 1;
-  color: #6b567b;
-  font-size: 10px;
-  letter-spacing: 2px;
-}
-
-.access {
+/* Zona oscura con la presentación y la tarjeta de acceso: ocupa el resto de la pantalla
+   y centra el contenido en vertical. */
+.hero {
   display: flex;
-  flex-direction: column;
+  flex: 1;
   align-items: center;
-  justify-content: center;
-  gap: 28px;
-  padding: 56px 40px;
-  border-radius: 0 28px 28px 0;
-  background: #ffffff;
+  padding: 56px 0;
+  background: var(--color-dark);
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  align-items: center;
+  gap: clamp(48px, 6vw, 96px);
+}
+
+.presentation {
+  color: #ffffff;
+}
+
+h1 {
+  max-width: 600px;
+  margin: 0 0 18px;
+  font-size: clamp(32px, 3.4vw, 52px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -1px;
+}
+
+.presentation-description {
+  max-width: 480px;
+  margin: 0;
+  color: var(--color-on-dark);
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.features {
+  display: grid;
+  gap: 14px;
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.features li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+}
+
+.features lucide-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: var(--radius);
+  color: var(--color-accent);
+  background: var(--color-dark-soft);
 }
 
 .access-card {
-  width: 100%;
-  max-width: 390px;
+  padding: 36px;
+  border: 4px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
 }
 
 h2 {
-  margin: 14px 0;
-  font-size: 34px;
-  letter-spacing: -1.2px;
+  margin: 0 0 6px;
+  color: var(--color-dark);
+  font-size: 26px;
+  letter-spacing: -.5px;
 }
 
-.access-description,
-.access-help p {
+.access-description {
+  margin: 0;
   color: var(--color-muted);
   font-size: 14px;
-  line-height: 1.7;
+  line-height: 1.6;
 }
 
 form {
   display: grid;
-  gap: 12px;
-  margin-top: 30px;
+  gap: 10px;
+  margin-top: 24px;
 }
 
 .password-field {
@@ -156,7 +174,7 @@ form {
   position: absolute;
   top: 0;
   right: 4px;
-  height: 46px;
+  height: 44px;
   padding: 0 10px;
   border: 0;
   color: var(--color-primary);
@@ -166,60 +184,91 @@ form {
   cursor: pointer;
 }
 
+.forgot-link {
+  justify-self: end;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .login-submit {
   justify-content: space-between;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
-.access-help {
-  margin-top: 28px;
-  padding: 18px;
-  border-radius: 14px;
-  background: #f7f3fb;
-  font-size: 13px;
-}
-
-.access-help p {
-  margin-bottom: 0;
-  font-size: 12px;
-}
-
-.access-footer {
-  max-width: 390px;
-  color: var(--color-muted);
-  font-size: 11px;
-  text-align: center;
-}
-
-@media (max-width: 1000px) {
-  .login-page {
-    padding: 20px;
+/* Pantallas grandes: más ancho útil y textos algo mayores. */
+@media (min-width: 1600px) {
+  /* Encabezado y contenido comparten el mismo ancho para que la marca quede alineada con el texto. */
+  .inner {
+    width: min(100%, 1320px);
   }
 
-  .presentation {
-    padding: 32px;
+  .hero-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  }
+
+  h1 {
+    max-width: 680px;
+  }
+
+  .presentation-description,
+  .features li {
+    font-size: 18px;
+  }
+
+  .access-card {
+    padding: 44px;
+  }
+
+  h2 {
+    font-size: 30px;
   }
 }
 
-@media (max-width: 680px) {
-  .login-page {
+/* Pantallas bajas (por ejemplo 1366 × 768): menos relleno vertical para que todo quepa. */
+@media (min-width: 901px) and (max-height: 800px) {
+  .hero {
+    padding: 32px 0;
+  }
+
+  .features {
+    margin-top: 28px;
+  }
+}
+
+@media (max-width: 900px) {
+  .hero {
+    display: block;
+    flex: none;
+    padding: 24px 0 40px;
+    /* La franja clara solo cubre la parte baja de la tarjeta, sin importar cuántas líneas ocupe el título. */
+    background: linear-gradient(180deg, var(--color-dark) 0 calc(100% - 220px), var(--color-background) calc(100% - 220px) 100%);
+  }
+
+  .hero-grid {
     grid-template-columns: minmax(0, 1fr);
-    padding: 16px;
+    gap: 28px;
   }
 
-  .presentation {
-    padding: 24px;
-    border-radius: 22px 22px 0 0;
+  .features {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .inner {
+    padding: 0 16px;
   }
 
-  .presentation-content,
-  .presentation-footer,
-  .presentation::after {
+  .header-label {
     display: none;
   }
 
-  .access {
-    padding: 34px 24px;
-    border-radius: 0 0 22px 22px;
+  .access-card {
+    padding: 24px 20px;
+  }
+
+  h1 {
+    font-size: 30px;
   }
 }

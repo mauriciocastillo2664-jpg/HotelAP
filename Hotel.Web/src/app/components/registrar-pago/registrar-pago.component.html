@@ -1,0 +1,134 @@
+<section aria-labelledby="registrar-pago-titulo">
+  <header class="page-header page-actions">
+    <div>
+      <p class="eyebrow">FINANZAS</p>
+      <h1 id="registrar-pago-titulo">Registrar pago</h1>
+      <p>Cobrá el anticipo o el saldo de una reservación activa en efectivo, tarjeta o transferencia.</p>
+    </div>
+    @if (puedeVerPagos) {
+      <a class="button button-secondary" routerLink="/modulos/pagos">Ver pagos</a>
+    }
+  </header>
+
+  <app-selector-reservacion titulo="Reservaciones activas" accion="Cobrar" [estados]="estadosCobrables"
+                            descripcion="Pendientes de pago, confirmadas o en curso."
+                            [seleccionadaId]="seleccionada?.id ?? null" [inicialId]="inicialId"
+                            [deshabilitado]="ocupado" (seleccion)="seleccionar($event)" />
+
+  @if (cobro; as resultado) {
+    <div class="message message-success" role="status">
+      Se registró el pago de <strong>{{ resultado.monto | colones }}</strong> en {{ resultado.codigo }}.
+      @if (resultado.saldo !== null) {
+        Saldo pendiente: <strong>{{ resultado.saldo | colones }}</strong>.
+      }
+      @if (resultado.confirmada) {
+        El anticipo quedó cubierto y la reservación pasó a <strong>Confirmada</strong>.
+      }
+    </div>
+  }
+
+  @if (seleccionada; as reservacion) {
+    <section class="panel" aria-labelledby="cobro-titulo" [attr.aria-busy]="ocupado">
+      <div class="section-heading">
+        <h2 id="cobro-titulo">Cobro de {{ reservacion.codigo }}</h2>
+        <button type="button" class="text-button" (click)="cerrar()" [disabled]="ocupado">Cerrar</button>
+      </div>
+
+      @if (cargando && !pago) {
+        <p role="status">Consultando el saldo…</p>
+      } @else {
+        @if (pago) {
+          <dl class="montos cuenta-corta" aria-label="Saldo de la cuenta">
+            <div><dt>Total de la cuenta</dt><dd>{{ pago.montoTotal | colones }}</dd></div>
+            <div><dt>Pagado</dt><dd>{{ pago.totalAbonado | colones }}</dd></div>
+            <div class="saldo" [class.saldo-pendiente]="(saldo ?? 0) > 0"><dt>Saldo</dt><dd>{{ saldo | colones }}</dd></div>
+            @if (anticipoPendiente > 0) {
+              <div><dt>Falta para el anticipo</dt><dd>{{ anticipoPendiente | colones }}</dd></div>
+            }
+          </dl>
+        } @else {
+          <div class="message message-warning">
+            {{ puedeVerPagos ? 'No se pudo consultar el saldo de la cuenta.' : 'Tu cuenta no puede consultar el saldo.' }}
+            El sistema rechaza un pago mayor que el saldo pendiente.
+          </div>
+        }
+
+        @if (saldo === 0) {
+          <div class="message message-success">La cuenta está al día: no hay saldo pendiente.</div>
+        } @else {
+          @if (error) {
+            <div class="message message-error" role="alert">{{ error }}</div>
+          }
+          <form [formGroup]="formulario" (ngSubmit)="registrar()">
+            <fieldset [disabled]="guardando">
+              <legend class="sr-only">Datos del pago</legend>
+              <div class="field">
+                <span class="etiqueta" id="metodo-etiqueta">Método de pago *</span>
+                <div class="radios" role="radiogroup" aria-labelledby="metodo-etiqueta">
+                  @for (metodo of metodos; track metodo.id) {
+                    <label class="radio">
+                      <input type="radio" formControlName="metodoPagoId" [value]="metodo.id">
+                      {{ metodo.nombre }}
+                    </label>
+                  }
+                </div>
+              </div>
+              <div class="form-grid separado">
+                <div class="field">
+                  <label for="pago-monto">Monto (₡) *</label>
+                  <input id="pago-monto" type="number" min="0.01" step="0.01" formControlName="monto" inputmode="decimal"
+                         aria-describedby="pago-monto-error" [attr.aria-invalid]="montoInvalido">
+                  <span id="pago-monto-error" class="field-error">
+                    @if (montoInvalido) {
+                      {{ superaSaldo ? 'No puede superar el saldo pendiente.' : 'Ingresá un monto mayor que cero, con hasta dos decimales.' }}
+                    }
+                  </span>
+                  @if (saldo !== null && saldo > 0) {
+                    <div class="atajos">
+                      @if (anticipoPendiente > 0 && anticipoPendiente < saldo) {
+                        <button type="button" class="filtro" (click)="usarMonto(anticipoPendiente)">Anticipo {{ anticipoPendiente | colones }}</button>
+                      }
+                      <button type="button" class="filtro" (click)="usarMonto(saldo)">Saldo total {{ saldo | colones }}</button>
+                    </div>
+                  }
+                </div>
+                @if (metodo.requiereReferencia) {
+                  <div class="field">
+                    <label for="pago-referencia">{{ metodo.pideDigitos ? 'Número de autorización *' : 'Número de comprobante *' }}</label>
+                    <input id="pago-referencia" formControlName="referencia" maxlength="100" autocomplete="off"
+                           aria-describedby="pago-referencia-error" [attr.aria-invalid]="referenciaInvalida">
+                    <span id="pago-referencia-error" class="field-error">
+                      @if (referenciaInvalida) {
+                        Ingresá la referencia del pago, hasta 100 caracteres.
+                      }
+                    </span>
+                  </div>
+                }
+                @if (metodo.pideDigitos) {
+                  <div class="field">
+                    <label for="pago-digitos">Últimos 4 dígitos de la tarjeta</label>
+                    <input id="pago-digitos" formControlName="ultimosDigitos" maxlength="4" inputmode="numeric" autocomplete="off"
+                           placeholder="Opcional" aria-describedby="pago-digitos-error" [attr.aria-invalid]="digitosInvalidos">
+                    <span id="pago-digitos-error" class="field-error">
+                      @if (digitosInvalidos) {
+                        Solo los últimos 4 dígitos, nunca el número completo.
+                      }
+                    </span>
+                  </div>
+                }
+              </div>
+              <div class="form-footer">
+                <p class="help">
+                  {{ reservacion.estadoReservacionId === 1
+                    ? 'Al cubrir el anticipo, la reservación pasa a Confirmada.'
+                    : 'El pago se aplica a la cuenta de la reservación.' }}
+                </p>
+                <button type="submit" class="button button-primary">{{ guardando ? 'Registrando…' : 'Registrar pago' }}</button>
+              </div>
+            </fieldset>
+          </form>
+        }
+      }
+    </section>
+  }
+</section>

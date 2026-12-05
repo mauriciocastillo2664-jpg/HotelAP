@@ -1,0 +1,221 @@
+<section aria-labelledby="mis-pedidos-titulo">
+  <header class="page-header page-actions">
+    <div>
+      <p class="eyebrow">MI CUENTA</p>
+      <h1 id="mis-pedidos-titulo">Mis pedidos</h1>
+      <p>Seguí tus pedidos del restaurante, revisá lo que pediste y cancelá los que la cocina todavía no empezó.</p>
+    </div>
+    @if (clienteId !== null) {
+      <button type="button" class="button button-secondary" (click)="cargar()" [disabled]="cargando">
+        {{ cargando ? 'Actualizando…' : 'Actualizar' }}
+      </button>
+    }
+  </header>
+
+  @if (clienteId === null) {
+    <div class="message message-warning" role="alert">
+      Tu cuenta no está vinculada a un cliente del hotel, así que no tiene pedidos. Si sos huésped, pedí en la recepción que la vinculen.
+    </div>
+  } @else {
+    @if (mensaje) {
+      <div class="message message-success" role="status">{{ mensaje }}</div>
+    }
+
+    <section class="panel" aria-labelledby="pedidos-lista-titulo" [attr.aria-busy]="cargando">
+      <div class="section-heading">
+        <h2 id="pedidos-lista-titulo">Tus pedidos</h2>
+        @if (actualizado) {
+          <p class="help" role="status">Actualizado a las {{ actualizado | date: 'HH:mm' }}</p>
+        }
+      </div>
+
+      @if (errorLista) {
+        <div class="message message-error" role="alert">
+          {{ errorLista }}
+          <button type="button" class="text-button" (click)="cargar()" [disabled]="cargando">Reintentar</button>
+        </div>
+      }
+
+      <div class="filtros" role="group" aria-label="Mostrar pedidos">
+        @for (opcion of grupos; track opcion.id) {
+          <button type="button" class="filtro" [class.filtro-activo]="grupo === opcion.id" [attr.aria-pressed]="grupo === opcion.id"
+                  (click)="elegirGrupo(opcion.id)">
+            {{ opcion.nombre }} <span>{{ contarGrupo(opcion.id) }}</span>
+          </button>
+        }
+      </div>
+
+      @if (cargando && pedidos.length === 0) {
+        <p class="help">Cargando tus pedidos…</p>
+      } @else {
+        <div class="table-scroll">
+          <table>
+            <caption class="sr-only">Pedidos {{ grupo === 'activos' ? 'en proceso' : grupo }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Pedido</th>
+                <th scope="col">Fecha</th>
+                <th scope="col">Dónde</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Pago</th>
+                <th scope="col" class="numero">Total</th>
+                <th scope="col"><span class="sr-only">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (pedido of visibles; track pedido.id) {
+                <tr [class.selected]="seleccionado?.id === pedido.id">
+                  <td>
+                    <strong>#{{ pedido.id }}</strong>
+                    @if (codigoReservacion(pedido); as codigo) { <small>Reservación {{ codigo }}</small> }
+                  </td>
+                  <td>{{ pedido.fechaPedido | date: 'dd/MM/yyyy' }}<small>{{ pedido.fechaPedido | date: 'HH:mm' }}</small></td>
+                  <td>
+                    {{ nombreModalidad(pedido.modalidad) }}
+                    @if (pedido.fechaHoraDeseada) { <small>Para las {{ pedido.fechaHoraDeseada | date: 'HH:mm' }}</small> }
+                  </td>
+                  <td><span [class]="claseEstado(pedido.estadoPedidoId)">{{ nombreEstado(pedido.estadoPedidoId) }}</span></td>
+                  <td>{{ textoPago(pedido) }}</td>
+                  <td class="numero">{{ pedido.total | colones }}</td>
+                  <td class="actions">
+                    <button type="button" class="button button-secondary" (click)="seleccionar(pedido.id)" [disabled]="ocupado"
+                            [attr.aria-label]="'Ver el pedido ' + pedido.id">
+                      {{ seleccionado?.id === pedido.id ? 'Abierto' : 'Ver' }}
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="vacio">{{ mensajeVacio }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    @if (error && !seleccionado) {
+      <div class="message message-error" role="alert">{{ error }}</div>
+    }
+
+    @if (seleccionado; as pedido) {
+      <section class="panel" aria-labelledby="pedido-titulo" [attr.aria-busy]="cargandoDetalle || guardando">
+        <div class="section-heading">
+          <div class="detalle-encabezado">
+            <h2 id="pedido-titulo">Pedido #{{ pedido.id }}</h2>
+            <span [class]="claseEstado(pedido.estadoPedidoId)">{{ nombreEstado(pedido.estadoPedidoId) }}</span>
+          </div>
+          <button type="button" class="text-button" (click)="cerrarDetalle()" [disabled]="guardando">Cerrar</button>
+        </div>
+
+        <ol class="seguimiento" [class.seguimiento-cancelado]="pedido.estadoPedidoId === ESTADO_PEDIDO.cancelado"
+            aria-label="Seguimiento del pedido">
+          @for (paso of pasos; track paso.estadoId) {
+            <li [class]="'paso-' + paso.estado" [attr.aria-current]="paso.estado === 'actual' ? 'step' : null">
+              <span class="punto" aria-hidden="true">{{ paso.estado === 'hecho' ? '✓' : '' }}</span>
+              <strong>{{ paso.nombre }}</strong>
+              <small>{{ paso.fecha ? (paso.fecha | date: 'HH:mm') : '' }}</small>
+            </li>
+          }
+        </ol>
+        @if (pedido.estadoPedidoId === ESTADO_PEDIDO.cancelado) {
+          <div class="message message-error">
+            Este pedido se canceló{{ fechaCancelacion ? ' el ' + (fechaCancelacion | date: 'dd/MM/yyyy') + ' a las ' + (fechaCancelacion | date: 'HH:mm') : '' }}.
+          </div>
+        }
+
+        <div class="resumen">
+          <dl class="datos">
+            <div><dt>Pedido el</dt><dd>{{ pedido.fechaPedido | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+            <div>
+              <dt>Dónde</dt>
+              <dd>{{ nombreModalidad(pedido.modalidad) }}</dd>
+            </div>
+            <div>
+              <dt>Para</dt>
+              <dd>{{ pedido.fechaHoraDeseada ? (pedido.fechaHoraDeseada | date: 'dd/MM/yyyy HH:mm') : 'Lo antes posible' }}</dd>
+            </div>
+            <div><dt>Pago</dt><dd>{{ textoPago(pedido) }}</dd></div>
+            @if (codigoReservacion(pedido); as codigo) {
+              <div>
+                <dt>Reservación</dt>
+                <dd><a routerLink="/modulos/mis-reservaciones" [queryParams]="{ reservacion: pedido.reservacionId }">{{ codigo }}</a></dd>
+              </div>
+            }
+            @if (pedido.instrucciones) {
+              <div class="dato-ancho"><dt>Instrucciones</dt><dd>{{ pedido.instrucciones }}</dd></div>
+            }
+          </dl>
+
+          <dl class="montos caja-montos">
+            <div><dt>Subtotal</dt><dd>{{ pedido.subtotal | colones }}</dd></div>
+            @if (pedido.descuento > 0) {
+              <div><dt>Descuento</dt><dd class="descuento">− {{ pedido.descuento | colones }}</dd></div>
+            }
+            @if (pedido.recargo > 0) {
+              <div><dt>Recargo room service</dt><dd>{{ pedido.recargo | colones }}</dd></div>
+            }
+            <div><dt>Impuestos</dt><dd>{{ pedido.impuestos | colones }}</dd></div>
+            <div class="monto-total"><dt>Total</dt><dd>{{ pedido.total | colones }}</dd></div>
+          </dl>
+        </div>
+
+        <div class="detail-section">
+          <h3>Lo que pediste</h3>
+          <div class="table-scroll">
+            <table>
+              <caption class="sr-only">Platillos del pedido {{ pedido.id }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Platillo</th>
+                  <th scope="col" class="numero">Cantidad</th>
+                  <th scope="col" class="numero">Precio</th>
+                  <th scope="col" class="numero">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (linea of lineas; track linea.detalle.id) {
+                  <tr>
+                    <td>{{ linea.nombre ?? 'Platillo #' + linea.detalle.platilloId }}</td>
+                    <td class="numero">{{ linea.detalle.cantidad }}</td>
+                    <td class="numero">{{ linea.detalle.precioUnitario | colones }}</td>
+                    <td class="numero">{{ (linea.detalle.subtotal ?? linea.detalle.cantidad * linea.detalle.precioUnitario) | colones }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="4">El pedido no tiene platillos.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (lineasSinNombre) {
+            <p class="help nota-platillos">Los nombres de los platillos aparecen cuando el pedido se factura.</p>
+          }
+        </div>
+
+        @if (error) {
+          <div class="message message-error" role="alert">{{ error }}</div>
+        }
+
+        @if (cancelable) {
+          @if (!confirmandoCancelacion) {
+            <div class="option-list">
+              <button type="button" class="button button-secondary" (click)="pedirCancelacion()" [disabled]="ocupado">Cancelar pedido</button>
+            </div>
+          } @else {
+            <div class="confirmation" role="alertdialog" aria-labelledby="cancelar-pedido-titulo">
+              <h3 id="cancelar-pedido-titulo">¿Cancelar el pedido #{{ pedido.id }}?</h3>
+              <p>La cocina no lo va a preparar y no se cobra. No se puede deshacer.</p>
+              <div class="option-list">
+                <button type="button" class="button button-secondary" (click)="volver()" [disabled]="guardando">No, volver</button>
+                <button type="button" class="button button-primary" (click)="cancelar()" [disabled]="guardando">
+                  {{ guardando ? 'Cancelando…' : 'Sí, cancelar' }}
+                </button>
+              </div>
+            </div>
+          }
+        } @else if (pedido.estadoPedidoId !== ESTADO_PEDIDO.cancelado && pedido.estadoPedidoId !== ESTADO_PEDIDO.entregado) {
+          <p class="help">La cocina ya está trabajando en tu pedido; para cambiarlo comunicate con el restaurante.</p>
+        }
+      </section>
+    }
+  }
+</section>

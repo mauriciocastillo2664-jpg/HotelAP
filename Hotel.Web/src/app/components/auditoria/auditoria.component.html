@@ -1,0 +1,126 @@
+<section aria-labelledby="auditoria-titulo">
+  <header class="page-header page-actions">
+    <div>
+      <p class="eyebrow">ADMINISTRACIÓN</p>
+      <h1 id="auditoria-titulo">Auditoría</h1>
+      <p>Registro de las operaciones sensibles: quién las hizo, cuándo y con qué resultado. No se puede modificar.</p>
+    </div>
+    <button type="button" class="button button-secondary" (click)="cargar()" [disabled]="cargando">Actualizar</button>
+  </header>
+
+  @if (errorLista) {
+    <div class="message message-error" role="alert">
+      {{ errorLista }}
+      <button type="button" class="text-button" (click)="cargar()" [disabled]="cargando">Reintentar</button>
+    </div>
+  }
+
+  <section class="panel" aria-labelledby="registros-titulo" [attr.aria-busy]="cargando">
+    <div class="section-heading">
+      <div>
+        <h2 id="registros-titulo">Registros</h2>
+        <p class="help">
+          @if (cargando) {
+            Consultando los registros…
+          } @else {
+            {{ filtrados.length }} de {{ registros.length }} {{ registros.length === 1 ? 'registro' : 'registros' }}, del más reciente al más antiguo
+            @if (consultadoEn) { · datos al {{ consultadoEn | date: 'dd/MM/yyyy HH:mm' }} }
+          }
+        </p>
+      </div>
+    </div>
+
+    <div class="filtros" role="group" aria-label="Filtrar por resultado">
+      @for (opcion of resultados; track opcion.id) {
+        <button type="button" class="filtro" [class.filtro-activo]="resultado === opcion.id" [attr.aria-pressed]="resultado === opcion.id"
+                (click)="filtrarResultado(opcion.id)">
+          {{ opcion.nombre }} <span>{{ contar(opcion.id) }}</span>
+        </button>
+      }
+    </div>
+
+    <form class="criterios" [formGroup]="filtros" (input)="aplicarFiltros()" (change)="aplicarFiltros()" (ngSubmit)="aplicarFiltros()" role="search">
+      <div class="field buscar">
+        <label for="auditoria-texto">Buscar</label>
+        <input id="auditoria-texto" type="search" formControlName="texto" maxlength="60" autocomplete="off"
+               placeholder="Acción, número de registro o usuario">
+      </div>
+      <div class="field">
+        <label for="auditoria-entidad">Registro afectado</label>
+        <select id="auditoria-entidad" formControlName="entidad">
+          <option value="">Todos</option>
+          @for (entidad of entidades; track entidad.id) {
+            <option [value]="entidad.id">{{ entidad.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="auditoria-usuario">Usuario</label>
+        <select id="auditoria-usuario" formControlName="usuarioId">
+          <option value="">Todos</option>
+          @for (usuario of usuariosConRegistros; track usuario.id) {
+            <option [value]="usuario.id">{{ usuario.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="auditoria-desde">Desde</label>
+        <input id="auditoria-desde" type="date" formControlName="desde" [max]="filtros.controls.hasta.value || null">
+      </div>
+      <div class="field">
+        <label for="auditoria-hasta">Hasta</label>
+        <input id="auditoria-hasta" type="date" formControlName="hasta" [min]="filtros.controls.desde.value || null">
+      </div>
+      @if (hayFiltros) {
+        <button type="button" class="button button-secondary" (click)="limpiarFiltros()">Limpiar filtros</button>
+      }
+    </form>
+
+    <div class="table-scroll">
+      <table>
+        <caption class="sr-only">Registros de auditoría con fecha, usuario, acción, registro afectado y resultado.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Fecha</th><th scope="col">Usuario</th><th scope="col">Acción</th>
+            <th scope="col">Registro afectado</th><th scope="col">Resultado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (registro of registrosPagina; track registro.id) {
+            <tr [class.fila-alerta]="registro.resultado !== 'Exito'">
+              <td class="fecha">
+                {{ registro.fecha | date: 'dd/MM/yyyy' }}<small>{{ registro.fecha | date: 'HH:mm:ss' }}</small>
+              </td>
+              <td>{{ nombreUsuario(registro.usuarioId) }}</td>
+              <td>
+                <strong>{{ registro.accionTexto }}</strong>
+                <small>Registro #{{ registro.id }} · {{ registro.accion }}</small>
+              </td>
+              <td>
+                {{ registro.entidadTexto }}@if (registro.entidadId !== null) { #{{ registro.entidadId }} }
+                @if (enlace(registro); as destino) {
+                  <small><a [routerLink]="destino.ruta">{{ destino.texto }}</a></small>
+                }
+              </td>
+              <td><span [class]="'estado ' + claseResultado(registro.resultado)">{{ nombreResultado(registro.resultado) }}</span></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5">
+              {{ cargando ? 'Cargando…' : hayFiltros ? 'Ningún registro cumple los filtros.' : 'Todavía no hay registros de auditoría.' }}
+            </td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (totalPaginas > 1) {
+      <nav class="pagination" aria-label="Páginas de la auditoría">
+        <span>Página {{ pagina }} de {{ totalPaginas }}</span>
+        <div class="option-list sin-margen">
+          <button type="button" class="button button-secondary" (click)="irAPagina(pagina - 1)" [disabled]="pagina === 1">Más recientes</button>
+          <button type="button" class="button button-secondary" (click)="irAPagina(pagina + 1)" [disabled]="pagina === totalPaginas">Más antiguos</button>
+        </div>
+      </nav>
+    }
+  </section>
+</section>

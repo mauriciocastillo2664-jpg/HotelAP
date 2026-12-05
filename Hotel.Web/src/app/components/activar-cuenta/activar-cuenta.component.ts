@@ -19,7 +19,7 @@ function contrasenasCoinciden(control: AbstractControl): ValidationErrors | null
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './activar-cuenta.component.html',
-  styleUrl: './activar-cuenta.component.css'
+  styleUrl: '../../estilos/pagina-acceso.css'
 })
 export class ActivarCuentaComponent implements OnInit, OnDestroy {
   private readonly ruta = inject(ActivatedRoute);

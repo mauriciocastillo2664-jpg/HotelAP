@@ -1,0 +1,198 @@
+.configuracion-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.configuracion-layout > .panel,
+.contenido > .panel {
+  margin-bottom: 0;
+}
+
+.contenido {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+/* Parámetros agrupados: texto a la izquierda, valor y acción a la derecha. */
+.grupo + .grupo {
+  margin-top: 24px;
+}
+
+.grupo h3 {
+  margin: 0 0 4px;
+  color: var(--color-primary-dark);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.parametros {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parametros li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.parametros li:last-child {
+  border-bottom: 0;
+}
+
+.parametros li.editando {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 6px -12px;
+  padding: 14px 12px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+  background: var(--color-primary-soft);
+}
+
+.parametro-texto strong {
+  display: block;
+  color: var(--color-dark);
+  font-size: 14px;
+}
+
+.parametro-texto small,
+.parametro-valor small {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.parametro-valor {
+  text-align: right;
+}
+
+.valor {
+  color: var(--color-dark);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.parametro-form {
+  display: grid;
+  gap: 8px;
+}
+
+.valor-campo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 320px;
+}
+
+.valor-campo input {
+  flex: 1;
+  background: var(--color-surface);
+}
+
+.unidad {
+  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Temporadas. */
+.temporada-actual {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+  font-size: 14px;
+}
+
+.temporada-actual p {
+  margin: 0;
+}
+
+.contador-vacio {
+  color: var(--color-muted);
+  background: var(--color-surface);
+}
+
+.editor {
+  margin-bottom: 24px;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+}
+
+.editor h3 {
+  margin: 0;
+  color: var(--color-dark);
+  font-size: 16px;
+}
+
+.editor input {
+  background: var(--color-surface);
+}
+
+.duracion p {
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+
+.aviso {
+  margin: 16px 0 0;
+  padding: 12px 16px;
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius);
+  background: var(--color-warning-soft);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.mostrar-todas {
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+@media (max-width: 1100px) {
+  .configuracion-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .parametros li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .parametro-texto {
+    grid-column: 1 / -1;
+  }
+
+  .parametro-valor {
+    text-align: left;
+  }
+}
+
+.section-heading > .button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+td.fechas {
+  white-space: nowrap;
+}

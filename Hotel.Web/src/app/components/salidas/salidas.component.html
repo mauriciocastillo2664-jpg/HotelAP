@@ -1,0 +1,223 @@
+<section aria-labelledby="salidas-titulo">
+  <header class="page-header page-actions">
+    <div>
+      <p class="eyebrow">OPERACIÓN</p>
+      <h1 id="salidas-titulo">Registrar salida</h1>
+      <p>Revisá la cuenta del huésped, cerrá la estadía y emití la factura.</p>
+    </div>
+    <button type="button" class="button button-secondary" (click)="cargar()" [disabled]="cargando || ocupado">Actualizar</button>
+  </header>
+
+  <section class="panel" aria-labelledby="encurso-titulo" [attr.aria-busy]="cargando">
+    <div class="section-heading">
+      <div>
+        <h2 id="encurso-titulo">Huéspedes hospedados</h2>
+        <p class="help">
+          Estadías en curso. La salida es hasta las {{ horaCheckOut }}; después se cobra el {{ porcentajeLate }} % de una noche.
+          @if (salenHoy) {
+            <strong>{{ salenHoy }} {{ salenHoy === 1 ? 'debe salir' : 'deben salir' }} hoy o ya {{ salenHoy === 1 ? 'pasó' : 'pasaron' }} su fecha.</strong>
+          }
+        </p>
+      </div>
+      <span class="contador" aria-label="Cantidad de estadías en curso">{{ enCurso.length }}</span>
+    </div>
+
+    <div class="search" role="search">
+      <div class="field">
+        <label for="salidas-buscar">Buscar</label>
+        <input id="salidas-buscar" type="search" [formControl]="filtro" maxlength="60"
+               placeholder="Código o nombre del cliente" autocomplete="off">
+      </div>
+      @if (filtro.value) {
+        <button type="button" class="button button-secondary" (click)="filtro.setValue('')">Limpiar</button>
+      }
+    </div>
+
+    @if (errorLista) {
+      <div class="message message-error" role="alert">
+        {{ errorLista }}
+        <button type="button" class="text-button" (click)="cargar()" [disabled]="cargando">Reintentar</button>
+      </div>
+    }
+    @if (cargando) {
+      <p role="status">Consultando estadías…</p>
+    }
+
+    <div class="table-scroll">
+      <table>
+        <caption class="sr-only">Estadías en curso.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Código</th><th scope="col">Cliente</th><th scope="col">Estadía</th>
+            <th scope="col">Huéspedes</th><th scope="col">Salida</th><th scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (reservacion of enCurso; track reservacion.id) {
+            <tr [class.selected]="seleccionada?.id === reservacion.id">
+              <td><strong>{{ reservacion.codigo }}</strong></td>
+              <td>{{ nombreCliente(reservacion.clienteId) }}</td>
+              <td>
+                {{ fecha(reservacion.fechaInicio) | date: 'dd/MM/yyyy' }} – {{ fecha(reservacion.fechaFin) | date: 'dd/MM/yyyy' }}
+                <small>{{ noches(reservacion) }} {{ noches(reservacion) === 1 ? 'noche' : 'noches' }}</small>
+              </td>
+              <td>{{ textoHuespedes(reservacion.cantidadAdultos, reservacion.cantidadNinos) }}</td>
+              <td><span [class]="claseSalida(reservacion)">{{ textoSalida(reservacion) }}</span></td>
+              <td class="actions">
+                <button type="button" class="text-button" (click)="seleccionar(reservacion)" [disabled]="ocupado"
+                        [attr.aria-label]="'Revisar la cuenta de ' + reservacion.codigo">Revisar cuenta</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6">
+              {{ cargando ? 'Cargando…' : filtro.value.trim() ? 'No hay estadías que coincidan con la búsqueda.' : 'No hay huéspedes hospedados en este momento.' }}
+            </td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  @if (error && !seleccionada) {
+    <div class="message message-error" role="alert">{{ error }}</div>
+  }
+
+  @if (finalizada; as registro) {
+    <section class="panel exito" aria-labelledby="finalizada-titulo">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">SALIDA REGISTRADA</p>
+          <h2 id="finalizada-titulo">{{ registro.reservacion.codigo }} · {{ nombreCliente(registro.reservacion.clienteId) }}</h2>
+        </div>
+        <button type="button" class="text-button" (click)="finalizada = null">Cerrar</button>
+      </div>
+      <p class="help">La reservación quedó Completada y la habitación pasó a En limpieza.</p>
+      @if (registro.factura; as factura) {
+        <dl class="montos factura">
+          <div><dt>Factura</dt><dd><strong>{{ factura.numeroFactura }}</strong></dd></div>
+          <div><dt>Emitida</dt><dd>{{ factura.fechaEmision | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+          <div><dt>Subtotal</dt><dd>{{ factura.subtotal | colones }}</dd></div>
+          @if (factura.descuento > 0) {
+            <div><dt>Descuento</dt><dd class="descuento">− {{ factura.descuento | colones }}</dd></div>
+          }
+          <div><dt>Impuestos</dt><dd>{{ factura.impuestos | colones }}</dd></div>
+          <div class="monto-total"><dt>Total</dt><dd>{{ factura.total | colones }}</dd></div>
+          <div><dt>Pagado</dt><dd>{{ factura.totalPagado | colones }}</dd></div>
+        </dl>
+      } @else {
+        <div class="message message-success">Se emitió la factura de la estadía. Podés consultarla en Facturas.</div>
+      }
+    </section>
+  }
+
+  @if (seleccionada; as reservacion) {
+    <section class="panel" aria-labelledby="salida-titulo" [attr.aria-busy]="ocupado">
+      <div class="section-heading">
+        <div class="detalle-encabezado">
+          <h2 id="salida-titulo">Salida de {{ reservacion.codigo }}</h2>
+          <span [class]="claseSalida(reservacion)">{{ textoSalida(reservacion) }}</span>
+        </div>
+        <button type="button" class="text-button" (click)="cerrar()" [disabled]="ocupado">Cerrar</button>
+      </div>
+
+      @if (cargandoDetalle) {
+        <p role="status">Consultando la cuenta de la estadía…</p>
+      } @else {
+        <div class="resumen">
+          <dl class="datos">
+            <div>
+              <dt>Cliente</dt>
+              <dd>
+                {{ nombreCliente(reservacion.clienteId) }}
+                @if (correoCliente(reservacion.clienteId)) {
+                  <small>{{ correoCliente(reservacion.clienteId) }}</small>
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>Habitación</dt>
+              <dd>
+                @if (cuenta?.habitacion; as info) {
+                  {{ info.habitacion.numero }}
+                  <small>{{ info.tipo?.nombre ?? 'Tipo no disponible' }}</small>
+                } @else {
+                  No disponible
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>Entrada registrada</dt>
+              <dd>
+                @if (cuenta?.estadia; as estadia) {
+                  {{ estadia.checkInReal | date: 'dd/MM/yyyy HH:mm' }}
+                  @if (estadia.codigoAcceso) {
+                    <small>Código de acceso {{ estadia.codigoAcceso }}</small>
+                  }
+                } @else {
+                  —
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>Salida prevista</dt>
+              <dd>
+                {{ fecha(reservacion.fechaFin) | date: 'dd/MM/yyyy' }} · {{ horaCheckOut }}
+                <small>{{ noches(reservacion) }} {{ noches(reservacion) === 1 ? 'noche' : 'noches' }}</small>
+              </dd>
+            </div>
+          </dl>
+
+          <dl class="montos" aria-label="Cuenta de la estadía">
+            <div><dt>Hospedaje</dt><dd>{{ reservacion.total | colones }}</dd></div>
+            @for (cargo of cuenta?.cargos ?? []; track cargo.id) {
+              <div><dt>{{ cargo.concepto }}</dt><dd>{{ cargo.monto + cargo.impuesto | colones }}</dd></div>
+            }
+            @if (cuenta?.pago; as pago) {
+              <div class="monto-total"><dt>Total de la cuenta</dt><dd>{{ pago.montoTotal | colones }}</dd></div>
+              <div><dt>Pagado</dt><dd>{{ pago.totalAbonado | colones }}</dd></div>
+              <div class="saldo" [class.saldo-pendiente]="(saldo ?? 0) !== 0">
+                <dt>Saldo</dt><dd>{{ saldo | colones }}</dd>
+              </div>
+            } @else {
+              <div class="monto-total"><dt>Cargos adicionales</dt><dd>{{ totalCargos | colones }}</dd></div>
+            }
+          </dl>
+        </div>
+
+        @if (!cuenta?.pago) {
+          <div class="message message-warning">
+            {{ puedeVerPagos ? 'No se pudo consultar el pago de la estadía.' : 'Tu cuenta no puede consultar pagos.' }}
+            El sistema verifica el saldo al registrar la salida.
+          </div>
+        } @else if ((saldo ?? 0) > 0) {
+          <div class="message message-warning">
+            El huésped tiene un saldo pendiente de <strong>{{ saldo | colones }}</strong>. Registrá el pago antes de la salida.
+          </div>
+        } @else if ((saldo ?? 0) < 0) {
+          <div class="message message-warning">
+            El huésped tiene un saldo a favor de <strong>{{ -(saldo ?? 0) | colones }}</strong>. Reversá el abono sobrante antes de la salida.
+          </div>
+        }
+
+        @if (salidaTardia) {
+          <div class="message message-warning">
+            La salida es después de las {{ horaCheckOut }} del {{ fecha(reservacion.fechaFin) | date: 'dd/MM/yyyy' }}.
+            Al registrarla se agrega el cargo por salida tardía (aprox. {{ cargoTardioEstimado | colones }} con IVA);
+            el huésped debe pagarlo y después se vuelve a registrar la salida.
+          </div>
+        }
+
+        @if (error) {
+          <div class="message message-error" role="alert">{{ error }}</div>
+        }
+
+        <div class="form-footer">
+          <p class="help">Al registrar la salida se cierra la estadía, se emite la factura y la habitación pasa a En limpieza.</p>
+          <button type="button" class="button button-primary" (click)="registrarSalida()" [disabled]="!puedeRegistrar || ocupado">
+            {{ guardando ? 'Registrando…' : 'Registrar salida' }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+</section>

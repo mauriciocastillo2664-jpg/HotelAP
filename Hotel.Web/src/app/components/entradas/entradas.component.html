@@ -1,0 +1,256 @@
+<section aria-labelledby="entradas-titulo">
+  <header class="page-header page-actions">
+    <div>
+      <p class="eyebrow">OPERACIÓN</p>
+      <h1 id="entradas-titulo">Registrar entrada</h1>
+      <p>Recibí a los huéspedes con reservación confirmada y entregales su código de acceso.</p>
+    </div>
+    <button type="button" class="button button-secondary" (click)="cargar()" [disabled]="cargando || ocupado">Actualizar</button>
+  </header>
+
+  <section class="panel" aria-labelledby="llegadas-titulo" [attr.aria-busy]="cargando">
+    <div class="section-heading">
+      <div>
+        <h2 id="llegadas-titulo">Llegadas pendientes</h2>
+        <p class="help">Reservaciones confirmadas cuya estadía ya empezó. La entrada se registra a partir de las {{ horaCheckIn }}.</p>
+      </div>
+      <span class="contador" aria-label="Cantidad de llegadas pendientes">{{ llegadas.length }}</span>
+    </div>
+
+    <div class="search" role="search">
+      <div class="field">
+        <label for="entradas-buscar">Buscar</label>
+        <input id="entradas-buscar" type="search" [formControl]="filtro" maxlength="60"
+               placeholder="Código o nombre del cliente" autocomplete="off">
+      </div>
+      @if (filtro.value) {
+        <button type="button" class="button button-secondary" (click)="filtro.setValue('')">Limpiar</button>
+      }
+    </div>
+
+    @if (errorLista) {
+      <div class="message message-error" role="alert">
+        {{ errorLista }}
+        <button type="button" class="text-button" (click)="cargar()" [disabled]="cargando">Reintentar</button>
+      </div>
+    }
+    @if (cargando) {
+      <p role="status">Consultando reservaciones…</p>
+    }
+
+    <div class="table-scroll">
+      <table>
+        <caption class="sr-only">Reservaciones confirmadas listas para registrar la entrada.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Código</th><th scope="col">Cliente</th><th scope="col">Estadía</th>
+            <th scope="col">Huéspedes</th><th scope="col">Llegada</th><th scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (reservacion of llegadas; track reservacion.id) {
+            <tr [class.selected]="seleccionada?.id === reservacion.id">
+              <td><strong>{{ reservacion.codigo }}</strong></td>
+              <td>{{ nombreCliente(reservacion.clienteId) }}</td>
+              <td>
+                {{ fecha(reservacion.fechaInicio) | date: 'dd/MM/yyyy' }} – {{ fecha(reservacion.fechaFin) | date: 'dd/MM/yyyy' }}
+                <small>{{ noches(reservacion) }} {{ noches(reservacion) === 1 ? 'noche' : 'noches' }}</small>
+              </td>
+              <td>{{ textoHuespedes(reservacion.cantidadAdultos, reservacion.cantidadNinos) }}</td>
+              <td>
+                <span class="estado" [class.estado-confirmada]="reservacion.fechaInicio === hoy"
+                      [class.estado-pendiente]="reservacion.fechaInicio !== hoy">{{ textoLlegada(reservacion) }}</span>
+              </td>
+              <td class="actions">
+                <button type="button" class="text-button" (click)="seleccionar(reservacion)" [disabled]="ocupado"
+                        [attr.aria-label]="'Registrar la entrada de ' + reservacion.codigo">Registrar entrada</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6">
+              {{ cargando ? 'Cargando…' : filtro.value.trim() ? 'No hay llegadas que coincidan con la búsqueda.' : 'No hay llegadas pendientes por ahora.' }}
+            </td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (sinAnticipo.length) {
+      <div class="message message-warning aviso-lista" role="note">
+        <strong>Llegan hoy, pero falta el anticipo</strong>
+        <p>Estas reservaciones se confirman cuando el cliente paga el anticipo; después se puede registrar la entrada.</p>
+        <ul>
+          @for (reservacion of sinAnticipo; track reservacion.id) {
+            <li>
+              <span><strong>{{ reservacion.codigo }}</strong> · {{ nombreCliente(reservacion.clienteId) }}</span>
+              <span>Anticipo {{ reservacion.anticipoRequerido | colones }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </section>
+
+  @if (error && !seleccionada) {
+    <div class="message message-error" role="alert">{{ error }}</div>
+  }
+
+  @if (registrada; as registro) {
+    <section class="panel exito" aria-labelledby="registrada-titulo">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">ENTRADA REGISTRADA</p>
+          <h2 id="registrada-titulo">{{ registro.reservacion.codigo }} · {{ nombreCliente(registro.reservacion.clienteId) }}</h2>
+        </div>
+        <button type="button" class="text-button" (click)="registrada = null">Cerrar</button>
+      </div>
+      <div class="codigo-acceso">
+        <span>Código de acceso a la habitación</span>
+        <strong aria-live="polite">{{ registro.estadia?.codigoAcceso ?? '—' }}</strong>
+        @if (registro.estadia) {
+          <small>Entrada registrada el {{ registro.estadia.checkInReal | date: 'dd/MM/yyyy' }} a las {{ registro.estadia.checkInReal | date: 'HH:mm' }}</small>
+        }
+      </div>
+      <p class="help">
+        Entregá el código al huésped. La reservación quedó En curso y la habitación, Ocupada.
+        La salida se registra en «Registrar salida».
+      </p>
+    </section>
+  }
+
+  @if (seleccionada; as reservacion) {
+    <section class="panel" aria-labelledby="entrada-titulo" [attr.aria-busy]="ocupado">
+      <div class="section-heading">
+        <h2 id="entrada-titulo">Entrada de {{ reservacion.codigo }}</h2>
+        <button type="button" class="text-button" (click)="cerrar()" [disabled]="ocupado">Cerrar</button>
+      </div>
+
+      @if (cargandoDetalle) {
+        <p role="status">Consultando la reservación y la habitación…</p>
+      } @else {
+        <dl class="datos">
+          <div>
+            <dt>Cliente</dt>
+            <dd>
+              {{ nombreCliente(reservacion.clienteId) }}
+              @if (correoCliente(reservacion.clienteId)) {
+                <small>{{ correoCliente(reservacion.clienteId) }}</small>
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Habitación</dt>
+            <dd>
+              @if (detalle; as info) {
+                {{ info.habitacion.numero }}
+                <small>{{ info.tipo?.nombre ?? 'Tipo no disponible' }} · {{ info.habitacion.piso === 0 ? 'Planta baja' : 'Piso ' + info.habitacion.piso }}</small>
+              } @else {
+                No disponible
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Estado de la habitación</dt>
+            <dd>
+              @if (detalle; as info) {
+                <span [class]="claseEstadoHabitacion(info.habitacion.estadoHabitacionId)">{{ nombreEstadoHabitacion(info.habitacion.estadoHabitacionId) }}</span>
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Estadía</dt>
+            <dd>
+              {{ fecha(reservacion.fechaInicio) | date: 'dd/MM/yyyy' }} → {{ fecha(reservacion.fechaFin) | date: 'dd/MM/yyyy' }}
+              <small>{{ noches(reservacion) }} {{ noches(reservacion) === 1 ? 'noche' : 'noches' }}</small>
+            </dd>
+          </div>
+          <div>
+            <dt>Huéspedes</dt>
+            <dd>{{ textoHuespedes(reservacion.cantidadAdultos, reservacion.cantidadNinos) }}</dd>
+          </div>
+          <div>
+            <dt>Total de la reservación</dt>
+            <dd>{{ reservacion.total | colones }}</dd>
+          </div>
+        </dl>
+
+        @if (reservacion.observaciones) {
+          <p class="nota"><strong>Observaciones:</strong> {{ reservacion.observaciones }}</p>
+        }
+
+        @if (reservacion.estadoReservacionId !== 2) {
+          <div class="message message-warning">
+            La reservación ya no está confirmada (cambió su estado). Actualizá la lista.
+          </div>
+        } @else if (detalle && !habitacionLista) {
+          <div class="message message-warning">
+            La habitación {{ detalle.habitacion.numero }} está {{ nombreEstadoHabitacion(detalle.habitacion.estadoHabitacionId).toLowerCase() }}.
+            Cuando esté lista (Disponible o Reservada) se puede registrar la entrada.
+          </div>
+        } @else {
+          @if (requiereAutorizacion) {
+            <div class="message message-warning autorizacion">
+              <p>La entrada es a partir de las {{ horaCheckIn }}. Antes de esa hora se necesita la autorización de un supervisor.</p>
+              <label class="check">
+                <input type="checkbox" [formControl]="autorizacion">
+                <span>Un supervisor autorizó la entrada anticipada</span>
+              </label>
+            </div>
+          }
+          @if (error) {
+            <div class="message message-error" role="alert">{{ error }}</div>
+          }
+          <div class="form-footer">
+            <p class="help">Al registrar la entrada se genera el código de acceso y la habitación pasa a Ocupada.</p>
+            <button type="button" class="button button-primary" (click)="registrarEntrada()" [disabled]="!puedeRegistrar || ocupado">
+              {{ guardando ? 'Registrando…' : 'Registrar entrada' }}
+            </button>
+          </div>
+        }
+      }
+    </section>
+  }
+
+  @if (proximas.length) {
+    <section class="panel" aria-labelledby="proximas-titulo">
+      <div class="section-heading">
+        <div>
+          <h2 id="proximas-titulo">Próximas llegadas</h2>
+          <p class="help">Reservaciones de los próximos 7 días, para preparar las habitaciones.</p>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <caption class="sr-only">Próximas llegadas.</caption>
+          <thead>
+            <tr><th scope="col">Llegada</th><th scope="col">Código</th><th scope="col">Cliente</th><th scope="col">Huéspedes</th><th scope="col">Estado</th></tr>
+          </thead>
+          <tbody>
+            @for (reservacion of proximas; track reservacion.id) {
+              <tr>
+                <td>{{ fecha(reservacion.fechaInicio) | date: 'dd/MM/yyyy' }}<small>{{ noches(reservacion) }} {{ noches(reservacion) === 1 ? 'noche' : 'noches' }}</small></td>
+                <td>
+                  @if (puedeVerReservaciones) {
+                    <a routerLink="/modulos/reservaciones" [queryParams]="{ reservacion: reservacion.id }">{{ reservacion.codigo }}</a>
+                  } @else {
+                    {{ reservacion.codigo }}
+                  }
+                </td>
+                <td>{{ nombreCliente(reservacion.clienteId) }}</td>
+                <td>{{ textoHuespedes(reservacion.cantidadAdultos, reservacion.cantidadNinos) }}</td>
+                <td>
+                  <span class="estado" [class.estado-confirmada]="reservacion.estadoReservacionId === 2"
+                        [class.estado-pendiente]="reservacion.estadoReservacionId === 1">
+                    {{ reservacion.estadoReservacionId === 2 ? 'Confirmada' : 'Pendiente de pago' }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</section>

@@ -1,0 +1,32 @@
+.criterios {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) repeat(4, minmax(140px, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+td.fecha {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+tr.fila-alerta td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-danger);
+}
+
+@media (max-width: 1200px) {
+  .criterios {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .criterios .buscar {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 700px) {
+  .criterios {
+    grid-template-columns: 1fr;
+  }
+}

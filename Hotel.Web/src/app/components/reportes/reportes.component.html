@@ -1,0 +1,131 @@
+<section aria-labelledby="reportes-titulo">
+  <header class="page-header">
+    <p class="eyebrow">ADMINISTRACIÓN</p>
+    <h1 id="reportes-titulo">Reportes</h1>
+    <p>Consultá la información del hotel, buscá dentro de cada reporte y descargalo para trabajarlo en una hoja de cálculo.</p>
+  </header>
+
+  @if (disponibles.length === 0) {
+    <div class="message message-error" role="alert">Tu cuenta no tiene permiso para consultar ningún reporte.</div>
+  } @else {
+    <div class="reportes-layout">
+      <nav class="panel lista-reportes" aria-label="Reportes disponibles">
+        @for (grupo of grupos; track grupo.nombre) {
+          <h2 class="grupo-titulo">{{ grupo.nombre }}</h2>
+          <ul>
+            @for (opcion of grupo.reportes; track opcion.id) {
+              <li>
+                <button type="button" class="opcion" [class.opcion-activa]="reporte?.id === opcion.id"
+                        [attr.aria-current]="reporte?.id === opcion.id ? 'page' : null" (click)="abrir(opcion)">
+                  {{ opcion.titulo }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </nav>
+
+      @if (reporte; as actual) {
+        <section class="panel" aria-labelledby="reporte-titulo" [attr.aria-busy]="cargando">
+          <div class="section-heading">
+            <div>
+              <h2 id="reporte-titulo">{{ actual.titulo }}</h2>
+              <p class="help">{{ actual.descripcion }}</p>
+            </div>
+            <div class="option-list sin-margen">
+              <button type="button" class="button button-secondary" (click)="consultar()" [disabled]="cargando">Actualizar</button>
+              <button type="button" class="button button-primary" (click)="descargarCsv()" [disabled]="cargando || filtradas.length === 0">
+                Descargar CSV
+              </button>
+            </div>
+          </div>
+
+          @if (error) {
+            <div class="message message-error" role="alert">
+              {{ error }}
+              <button type="button" class="text-button" (click)="consultar()" [disabled]="cargando">Reintentar</button>
+            </div>
+          }
+
+          @if (indicadores.length > 0 && filas.length > 0) {
+            <dl class="indicadores">
+              @for (indicador of indicadores; track indicador.titulo) {
+                <div class="indicador">
+                  <dt>{{ indicador.titulo }}</dt>
+                  <dd>{{ indicador.valor }}</dd>
+                  @if (indicador.detalle) {
+                    <dd class="detalle">{{ indicador.detalle }}</dd>
+                  }
+                </div>
+              }
+            </dl>
+          }
+
+          <div class="search" role="search">
+            <div class="field">
+              <label for="reporte-buscar">Buscar en el reporte</label>
+              <input id="reporte-buscar" type="search" [formControl]="busqueda" (input)="buscar()" maxlength="80"
+                     placeholder="Cualquier dato de la tabla" autocomplete="off">
+            </div>
+            @if (busqueda.value) {
+              <button type="button" class="button button-secondary" (click)="busqueda.setValue(''); buscar()">Limpiar</button>
+            }
+          </div>
+
+          <p class="help resumen-filas" role="status">
+            @if (cargando) {
+              Consultando el reporte…
+            } @else {
+              {{ filtradas.length }} {{ filtradas.length === 1 ? 'fila' : 'filas' }}
+              @if (busqueda.value.trim()) { de {{ filas.length }} }
+              @if (consultadoEn) { · datos al {{ consultadoEn.toLocaleString('es-CR', { dateStyle: 'short', timeStyle: 'short' }) }} }
+            }
+          </p>
+
+          <div class="table-scroll">
+            <table>
+              <caption class="sr-only">{{ actual.titulo }}. Usá los encabezados para ordenar.</caption>
+              <thead>
+                <tr>
+                  @for (columna of actual.columnas; track columna.campo) {
+                    <th scope="col" [class.numero]="esNumerica(columna)" [attr.aria-sort]="ordenAria(columna)">
+                      <button type="button" class="ordenar" (click)="ordenarPor(columna)">
+                        {{ columna.titulo }}
+                        <span class="flecha" aria-hidden="true">
+                          {{ orden.campo === columna.campo ? (orden.descendente ? '↓' : '↑') : '↕' }}
+                        </span>
+                      </button>
+                    </th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (fila of filasPagina; track $index) {
+                  <tr>
+                    @for (columna of actual.columnas; track columna.campo) {
+                      <td [class.numero]="esNumerica(columna)" [class]="claseValor(columna, fila)">{{ formatear(columna, fila) }}</td>
+                    }
+                  </tr>
+                } @empty {
+                  <tr><td [attr.colspan]="actual.columnas.length">
+                    {{ cargando ? 'Cargando…' : busqueda.value.trim() ? 'Ninguna fila coincide con la búsqueda.' : 'El reporte todavía no tiene datos.' }}
+                  </td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          @if (totalPaginas > 1) {
+            <nav class="pagination" aria-label="Páginas del reporte">
+              <span>Página {{ pagina }} de {{ totalPaginas }}</span>
+              <div class="option-list sin-margen">
+                <button type="button" class="button button-secondary" (click)="irAPagina(pagina - 1)" [disabled]="pagina === 1">Anterior</button>
+                <button type="button" class="button button-secondary" (click)="irAPagina(pagina + 1)" [disabled]="pagina === totalPaginas">Siguiente</button>
+              </div>
+            </nav>
+          }
+        </section>
+      }
+    </div>
+  }
+</section>

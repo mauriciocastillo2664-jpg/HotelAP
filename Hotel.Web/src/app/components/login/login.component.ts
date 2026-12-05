@@ -1,14 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { ArrowRight, CalendarDays, ConciergeBell, LucideAngularModule, UtensilsCrossed } from 'lucide-angular';
 import { finalize } from 'rxjs';
 import { AutenticacionService } from '../../services/autenticacion.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink, LucideAngularModule],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css'
 })
@@ -16,6 +17,11 @@ export class LoginComponent {
   private readonly formularioConstructor = inject(FormBuilder);
   private readonly autenticacion = inject(AutenticacionService);
   private readonly router = inject(Router);
+
+  readonly iconoReservaciones = CalendarDays;
+  readonly iconoRecepcion = ConciergeBell;
+  readonly iconoRestaurante = UtensilsCrossed;
+  readonly iconoIngresar = ArrowRight;
 
   readonly formulario = this.formularioConstructor.nonNullable.group({
     identificador: ['', [Validators.required, Validators.maxLength(254)]],

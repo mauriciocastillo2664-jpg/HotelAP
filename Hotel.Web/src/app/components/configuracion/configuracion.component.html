@@ -1,0 +1,242 @@
+<section aria-labelledby="configuracion-titulo">
+  <header class="page-header page-actions">
+    <div>
+      <p class="eyebrow">ADMINISTRACIÓN</p>
+      <h1 id="configuracion-titulo">Configuración</h1>
+      <p>Valores generales del hotel y temporadas altas. Los cambios se aplican a las operaciones nuevas; lo ya registrado conserva sus montos.</p>
+    </div>
+    <button type="button" class="button button-secondary" (click)="cargar()" [disabled]="cargando">Actualizar</button>
+  </header>
+
+  @if (errorLista) {
+    <div class="message message-error" role="alert">
+      {{ errorLista }}
+      <button type="button" class="text-button" (click)="cargar()" [disabled]="cargando">Reintentar</button>
+    </div>
+  }
+
+  <div class="configuracion-layout">
+    <section class="panel" aria-labelledby="parametros-titulo" [attr.aria-busy]="cargando">
+      <div class="section-heading">
+        <div>
+          <h2 id="parametros-titulo">Parámetros generales</h2>
+          <p class="help">Los montos y porcentajes se usan al calcular reservaciones, pedidos y facturas.</p>
+        </div>
+      </div>
+
+      @if (mensajeParametros) {
+        <div class="message message-success" role="status">{{ mensajeParametros }}</div>
+      }
+      @if (cargando && parametros.length === 0) {
+        <p role="status">Consultando los parámetros…</p>
+      }
+
+      @for (grupo of grupos; track grupo.nombre) {
+        <section class="grupo" [attr.aria-labelledby]="'grupo-' + $index">
+          <h3 [id]="'grupo-' + $index">{{ grupo.nombre }}</h3>
+          <ul class="parametros">
+            @for (parametro of grupo.parametros; track parametro.id) {
+              <li [class.editando]="editandoParametro?.id === parametro.id">
+                <div class="parametro-texto">
+                  <strong>{{ definicion(parametro).etiqueta }}</strong>
+                  <small>{{ definicion(parametro).ayuda }}</small>
+                </div>
+                @if (editandoParametro?.id === parametro.id) {
+                  <form class="parametro-form" [formGroup]="formularioParametro" (ngSubmit)="guardarParametro()">
+                    <label class="sr-only" [for]="'parametro-' + parametro.id">{{ definicion(parametro).etiqueta }}</label>
+                    <div class="valor-campo">
+                      <input [id]="'parametro-' + parametro.id" [type]="tipoCampo(parametro)" formControlName="valor"
+                             maxlength="100" autocomplete="off"
+                             [attr.inputmode]="parametro.tipoDato === 'Decimal' ? 'decimal' : parametro.tipoDato === 'Entero' ? 'numeric' : null"
+                             [attr.aria-invalid]="!!errorParametro" [attr.aria-describedby]="'parametro-error-' + parametro.id">
+                      @if (definicion(parametro).unidad) {
+                        <span class="unidad">{{ definicion(parametro).unidad }}</span>
+                      }
+                    </div>
+                    <span class="field-error" [id]="'parametro-error-' + parametro.id">{{ errorParametro }}</span>
+                    <div class="option-list sin-margen">
+                      <button type="submit" class="button button-primary" [disabled]="guardandoParametro">
+                        {{ guardandoParametro ? 'Guardando…' : 'Guardar' }}
+                      </button>
+                      <button type="button" class="button button-secondary" (click)="cancelarParametro()" [disabled]="guardandoParametro">Cancelar</button>
+                    </div>
+                  </form>
+                } @else {
+                  <div class="parametro-valor">
+                    <span class="valor">{{ valorLegible(parametro) }}</span>
+                    <small>Cambiado el {{ parametro.fechaModificacion | date: 'dd/MM/yyyy' }}</small>
+                  </div>
+                  <button type="button" class="text-button" (click)="editarParametro(parametro)"
+                          [disabled]="guardandoParametro || editandoParametro !== null"
+                          [attr.aria-label]="'Cambiar ' + definicion(parametro).etiqueta">Cambiar</button>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </section>
+
+    <div class="contenido">
+      <section class="panel" aria-labelledby="temporadas-titulo" [attr.aria-busy]="cargando">
+        <div class="section-heading">
+          <div>
+            <h2 id="temporadas-titulo">Temporadas altas</h2>
+            <p class="help">Suben el precio de cada noche dentro de sus fechas. Si dos se cruzan, se cobra el recargo mayor.</p>
+          </div>
+          <button type="button" class="button button-primary" (click)="nuevaTemporada()" [disabled]="guardandoTemporada || cargando">
+            Nueva temporada
+          </button>
+        </div>
+
+        <div class="temporada-actual" role="status">
+          @if (temporadaActual; as actual) {
+            <span class="contador">{{ actual.porcentajeRecargo | porcentaje: true }}</span>
+            <p>Hoy aplica <strong>{{ actual.nombre }}</strong>, hasta el {{ actual.fechaFin | date: 'dd/MM/yyyy' }}.</p>
+          } @else {
+            <span class="contador contador-vacio">0 %</span>
+            <p>Hoy no hay ninguna temporada alta: las noches se cobran a la tarifa base.</p>
+          }
+        </div>
+
+        @if (cambioTemporada) {
+          <div class="confirmation" role="alert" aria-labelledby="temporada-confirmacion-titulo">
+            <h3 id="temporada-confirmacion-titulo">
+              {{ cambioTemporada.activar ? 'Reactivar' : 'Desactivar' }} “{{ cambioTemporada.temporada.nombre }}”
+            </h3>
+            <p>
+              {{ cambioTemporada.activar
+                ? 'El recargo vuelve a sumarse a las reservaciones nuevas dentro de sus fechas.'
+                : 'No se borra: deja de sumar recargo a las reservaciones nuevas. Las ya creadas conservan su precio.' }}
+            </p>
+            <div class="option-list">
+              <button type="button" class="button button-primary" (click)="confirmarCambioTemporada()" [disabled]="guardandoTemporada">
+                {{ guardandoTemporada ? 'Aplicando…' : cambioTemporada.activar ? 'Sí, reactivar' : 'Sí, desactivar' }}
+              </button>
+              <button type="button" class="button button-secondary" (click)="cambioTemporada = null" [disabled]="guardandoTemporada">Cancelar</button>
+            </div>
+          </div>
+        }
+        @if (errorTemporada) {
+          <div class="message message-error" role="alert">{{ errorTemporada }}</div>
+        }
+        @if (mensajeTemporada) {
+          <div class="message message-success" role="status">{{ mensajeTemporada }}</div>
+        }
+
+        @if (editorTemporadaAbierto) {
+          <section class="editor" aria-labelledby="temporada-editor-titulo" [attr.aria-busy]="guardandoTemporada">
+            <div class="section-heading">
+              <h3 id="temporada-editor-titulo">{{ temporadaEditada ? 'Editar: ' + temporadaEditada.nombre : 'Nueva temporada' }}</h3>
+              <button type="button" class="text-button" (click)="cerrarEditorTemporada()" [disabled]="guardandoTemporada">Cerrar</button>
+            </div>
+            <form [formGroup]="formularioTemporada" (ngSubmit)="guardarTemporada()">
+              <fieldset [disabled]="guardandoTemporada">
+                <legend class="sr-only">Datos de la temporada</legend>
+                <div class="form-grid">
+                  <div class="field field-wide">
+                    <label for="temporada-nombre">Nombre *</label>
+                    <input id="temporada-nombre" formControlName="nombre" maxlength="60" autocomplete="off"
+                           placeholder="Por ejemplo: Vacaciones de medio año" aria-describedby="temporada-nombre-error"
+                           [attr.aria-invalid]="campoTemporadaInvalido('nombre')">
+                    <span id="temporada-nombre-error" class="field-error">
+                      @if (campoTemporadaInvalido('nombre')) { Escribí un nombre de hasta 60 caracteres. }
+                    </span>
+                  </div>
+                  <div class="field">
+                    <label for="temporada-inicio">Primer día *</label>
+                    <input id="temporada-inicio" type="date" formControlName="fechaInicio" aria-describedby="temporada-inicio-error"
+                           [attr.aria-invalid]="campoTemporadaInvalido('fechaInicio')">
+                    <span id="temporada-inicio-error" class="field-error">
+                      @if (campoTemporadaInvalido('fechaInicio')) { Elegí la fecha de inicio. }
+                    </span>
+                  </div>
+                  <div class="field">
+                    <label for="temporada-fin">Último día *</label>
+                    <input id="temporada-fin" type="date" formControlName="fechaFin" [min]="formularioTemporada.controls.fechaInicio.value"
+                           aria-describedby="temporada-fin-error" [attr.aria-invalid]="campoTemporadaInvalido('fechaFin') || rangoInvalido">
+                    <span id="temporada-fin-error" class="field-error">
+                      @if (campoTemporadaInvalido('fechaFin')) { Elegí la fecha final. }
+                      @else if (rangoInvalido) { El último día no puede ser anterior al primero. }
+                    </span>
+                  </div>
+                  <div class="field">
+                    <label for="temporada-recargo">Recargo por noche (%) *</label>
+                    <input id="temporada-recargo" type="number" min="0" max="999.99" step="0.01" formControlName="porcentajeRecargo"
+                           inputmode="decimal" aria-describedby="temporada-recargo-error"
+                           [attr.aria-invalid]="campoTemporadaInvalido('porcentajeRecargo')">
+                    <span id="temporada-recargo-error" class="field-error">
+                      @if (campoTemporadaInvalido('porcentajeRecargo')) { Indicá un porcentaje de 0 a 999,99, con hasta dos decimales. }
+                    </span>
+                  </div>
+                  <div class="field duracion">
+                    <span class="etiqueta">Duración</span>
+                    <p>{{ noches > 0 ? noches + (noches === 1 ? ' día' : ' días') + ', incluido el último' : '—' }}</p>
+                  </div>
+                </div>
+                @if (traslapes.length > 0) {
+                  <p class="aviso" role="status">
+                    Se cruza con {{ traslapes.length === 1 ? 'la temporada' : 'las temporadas' }}
+                    @for (otra of traslapes; track otra.id) {<strong>{{ otra.nombre }}</strong> ({{ otra.porcentajeRecargo | porcentaje: true }}){{ $last ? '.' : ', ' }}}
+                    En los días compartidos se cobra el recargo mayor.
+                  </p>
+                }
+                <div class="form-footer">
+                  <p class="help">
+                    {{ temporadaEditada
+                      ? 'Las reservaciones ya creadas conservan el precio que tenían.'
+                      : 'La temporada se crea activa y se aplica a las reservaciones nuevas.' }}
+                  </p>
+                  <button type="submit" class="button button-primary">
+                    {{ guardandoTemporada ? 'Guardando…' : temporadaEditada ? 'Guardar cambios' : 'Crear temporada' }}
+                  </button>
+                </div>
+              </fieldset>
+            </form>
+          </section>
+        }
+
+        <div class="table-scroll">
+          <table>
+            <caption class="sr-only">Temporadas altas con sus fechas, recargo y estado.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Temporada</th><th scope="col">Fechas</th><th scope="col" class="numero">Recargo</th>
+                <th scope="col">Estado</th><th scope="col">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (temporada of temporadasVisibles; track temporada.id) {
+                <tr [class.selected]="temporadaEditada?.id === temporada.id" [class.inactive]="vigencia(temporada) === 'inactivo'">
+                  <td><strong>{{ temporada.nombre }}</strong></td>
+                  <td class="fechas">
+                    {{ temporada.fechaInicio + 'T00:00:00' | date: 'dd/MM/yyyy' }} – {{ temporada.fechaFin + 'T00:00:00' | date: 'dd/MM/yyyy' }}
+                  </td>
+                  <td class="numero">{{ temporada.porcentajeRecargo | porcentaje: true }}</td>
+                  <td><span [class]="'estado ' + claseVigencia(vigencia(temporada))">{{ nombresVigencia[vigencia(temporada)] }}</span></td>
+                  <td class="actions">
+                    <button type="button" class="text-button" (click)="editarTemporada(temporada)" [disabled]="guardandoTemporada"
+                            [attr.aria-label]="'Editar ' + temporada.nombre">Editar</button>
+                    <button type="button" class="text-button" (click)="prepararCambioTemporada(temporada)" [disabled]="guardandoTemporada"
+                            [attr.aria-label]="(temporada.activo ? 'Desactivar ' : 'Reactivar ') + temporada.nombre">
+                      {{ temporada.activo ? 'Desactivar' : 'Reactivar' }}
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5">{{ cargando ? 'Cargando…' : 'No hay temporadas próximas ni vigentes.' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (temporadasOcultas > 0 || mostrarFinalizadas) {
+          <label class="check mostrar-todas">
+            <input type="checkbox" [checked]="mostrarFinalizadas" (change)="mostrarFinalizadas = !mostrarFinalizadas">
+            <span>Mostrar finalizadas e inactivas ({{ temporadasOcultas }})</span>
+          </label>
+        }
+      </section>
+    </div>
+  </div>
+</section>
