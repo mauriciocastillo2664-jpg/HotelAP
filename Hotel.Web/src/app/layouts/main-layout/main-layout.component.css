@@ -21,7 +21,6 @@
   transform: none;
 }
 
-/* Encabezado oscuro con marca, cuenta y menú de grupos. */
 .header {
   position: sticky;
   z-index: 20;
@@ -139,7 +138,6 @@
   background: transparent;
 }
 
-/* Menú principal: grupos con submenú desplegable. */
 .main-nav {
   display: flex;
   flex-wrap: wrap;
@@ -228,7 +226,6 @@
   line-height: 1.5;
 }
 
-/* Contenido de cada pantalla. */
 .content {
   width: min(100%, 1240px);
   flex: 1;

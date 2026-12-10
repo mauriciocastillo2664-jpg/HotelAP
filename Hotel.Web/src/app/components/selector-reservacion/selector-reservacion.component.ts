@@ -15,10 +15,7 @@ const NOMBRES_ESTADO: Record<number, string> = {
   1: 'PendientePago', 2: 'Confirmada', 3: 'EnCurso', 4: 'Completada', 5: 'Cancelada'
 };
 
-/**
- * Lista de reservaciones con búsqueda, filtro por estado y paginación, para elegir sobre cuál trabajar.
- * La API no ofrece pagos ni facturas generales: las pantallas de Finanzas parten de una reservación.
- */
+// la api no tiene pagos ni facturas generales, por eso finanzas parte de una reservación
 @Component({
   selector: 'app-selector-reservacion',
   standalone: true,
@@ -33,13 +30,13 @@ export class SelectorReservacionComponent implements OnInit {
   private readonly constructorFormulario = inject(FormBuilder);
   private readonly destruir = inject(DestroyRef);
 
-  /** Estados que se muestran (por defecto, todos). */
+  // por defecto todos
   readonly estados = input<readonly number[]>([1, 2, 3, 4, 5]);
   readonly titulo = input('Reservaciones');
   readonly descripcion = input('');
   readonly accion = input('Elegir');
   readonly seleccionadaId = input<number | null>(null);
-  /** Reservación que se elige sola al cargar, por ejemplo desde un enlace. */
+  // se elige sola al cargar, por ejemplo desde un enlace
   readonly inicialId = input<number | null>(null);
   readonly deshabilitado = input(false);
   readonly seleccion = output<IReservacion>();
@@ -56,7 +53,6 @@ export class SelectorReservacionComponent implements OnInit {
   error = '';
   private inicialAplicado = false;
 
-  /** Reservaciones de los estados permitidos, de la más reciente a la más antigua. */
   get disponibles(): IReservacion[] {
     const permitidos = this.estados();
     return this.todas.filter(reservacion => permitidos.includes(reservacion.estadoReservacionId));
@@ -106,7 +102,6 @@ export class SelectorReservacionComponent implements OnInit {
     });
   }
 
-  /** Reemplaza una fila después de una operación, sin volver a consultar toda la lista. */
   actualizar(reservacion: IReservacion): void {
     this.todas = this.todas.map(fila => fila.id === reservacion.id ? reservacion : fila);
   }

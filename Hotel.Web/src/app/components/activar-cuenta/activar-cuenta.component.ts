@@ -43,7 +43,7 @@ export class ActivarCuentaComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     const fragmento = this.ruta.snapshot.fragment ?? '';
-    // Retirar el fragmento antes de validar o realizar solicitudes evita conservarlo en el historial.
+    // se quita el token de la url para que no quede en el historial
     const direccionSinFragmento = this.ubicacion.path(false).split('#')[0];
     this.ubicacion.replaceState(direccionSinFragmento);
     const parametros = new URLSearchParams(fragmento);
@@ -83,7 +83,7 @@ export class ActivarCuentaComponent implements OnInit, OnDestroy {
         this.enlaceValido = false;
         this.completada = true;
         this.formulario.reset();
-        // La activación no inicia sesión ni debe reutilizar otra identidad abierta en esta pestaña.
+        // activar no inicia sesión ni usa otra sesión abierta en la pestaña
         this.autenticacion.finalizarSesion(false);
       },
       error: respuesta => {

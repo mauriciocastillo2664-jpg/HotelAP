@@ -60,7 +60,7 @@ export class MainLayoutComponent {
   cerrandoSesion = false;
 
   constructor() {
-    // Al navegar se cierran los menús desplegables.
+    // al navegar se cierran los menús
     this.router.events.pipe(
       filter(evento => evento instanceof NavigationEnd),
       takeUntilDestroyed()

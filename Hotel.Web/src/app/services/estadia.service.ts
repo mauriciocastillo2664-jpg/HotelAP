@@ -6,7 +6,6 @@ import { IRespuesta } from '../modelo/autenticacion';
 import { IEstadia } from '../modelo/estadia';
 import { extraerDatos } from './respuesta-api';
 
-/** Registro de entrada y salida de los huéspedes. */
 @Injectable({ providedIn: 'root' })
 export class EstadiaService {
   private readonly http = inject(HttpClient);

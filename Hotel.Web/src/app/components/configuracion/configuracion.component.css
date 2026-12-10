@@ -16,7 +16,6 @@
   min-width: 0;
 }
 
-/* Parámetros agrupados: texto a la izquierda, valor y acción a la derecha. */
 .grupo + .grupo {
   margin-top: 24px;
 }
@@ -107,7 +106,6 @@
   font-weight: 600;
 }
 
-/* Temporadas. */
 .temporada-actual {
   display: flex;
   align-items: center;

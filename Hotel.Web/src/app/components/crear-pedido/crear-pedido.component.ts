@@ -21,7 +21,6 @@ import { ReservacionService } from '../../services/reservacion.service';
 import { RestauranteService } from '../../services/restaurante.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
 
-/** Huésped con una estadía en curso: puede pedir room service o cargar a la habitación. */
 export interface IHuespedEnCasa {
   cliente: ICliente | null;
   clienteId: number;
@@ -90,22 +89,18 @@ export class CrearPedidoComponent implements OnInit {
     ultimosDigitos: this.constructorFormulario.nonNullable.control('', Validators.pattern(/^(\d{4})?$/))
   });
 
-  // Cliente
   huespedes: IHuespedEnCasa[] = [];
   resultados: ICliente[] = [];
   buscado = false;
   cliente: ICliente | null = null;
   clienteId: number | null = null;
-  /** Estadía en curso del cliente elegido, si se conoce. */
   estadia: IHuespedEnCasa | null = null;
 
-  // Menú y carrito
   categorias: ICategoriaPlatillo[] = [];
   platillos: IPlatillo[] = [];
   categoriaVisible: number | null = null;
   carrito: ILineaCarrito[] = [];
 
-  // Envío y cobro
   pedido: IPedido | null = null;
   detalles: IDetallePedido[] = [];
   enviado = false;
@@ -133,12 +128,12 @@ export class CrearPedidoComponent implements OnInit {
     return this.formulario.controls.cargarAHabitacion.value;
   }
 
-  /** Room service y cargo a la habitación exigen una estadía en curso. */
+  // room service y cargo a la habitación necesitan estadía en curso
   get requiereEstadia(): boolean {
     return this.modalidad === 'RoomService' || this.cargaAHabitacion;
   }
 
-  /** Solo se sabe si no tiene estadía cuando se pudieron consultar las reservaciones. */
+  // solo se sabe si se pudieron consultar las reservaciones
   get sinEstadiaConocida(): boolean {
     return this.puedeVerReservaciones && !this.cargandoHuespedes && !!this.clienteId && !this.estadia;
   }
@@ -194,7 +189,6 @@ export class CrearPedidoComponent implements OnInit {
     return campo.touched && campo.invalid;
   }
 
-  /** Fecha mínima para el selector de hora deseada (ahora, en hora local). */
   get ahoraLocal(): string {
     const ahora = new Date();
     ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset());
@@ -234,7 +228,6 @@ export class CrearPedidoComponent implements OnInit {
     });
   }
 
-  /** Huéspedes con estadía en curso, para elegirlos con un clic. */
   cargarHuespedes(): void {
     if (!this.puedeVerReservaciones) {
       return;
@@ -304,8 +297,6 @@ export class CrearPedidoComponent implements OnInit {
     return cliente ? `${cliente.nombres} ${cliente.apellidos}` : `Cliente #${id}`;
   }
 
-  // ---- Carrito ----
-
   platillosDe(categoriaId: number): IPlatillo[] {
     return this.platillos.filter(platillo => platillo.activo && platillo.categoriaId === categoriaId);
   }
@@ -348,12 +339,8 @@ export class CrearPedidoComponent implements OnInit {
     }
   }
 
-  // ---- Envío ----
-
-  /**
-   * Crea el pedido, agrega los platillos uno por uno y lo confirma para la cocina.
-   * Si algo falla a medio camino, lo que no se agregó queda en el carrito y "Reintentar" continúa sobre el mismo pedido.
-   */
+  // si algo falla a medio camino, lo que falta queda en el carrito
+  // y reintentar sigue sobre el mismo pedido
   enviar(): void {
     const clienteId = this.clienteId;
     if (!clienteId || this.ocupado || this.enviado) {

@@ -42,7 +42,7 @@ export class RecuperarContrasenaComponent {
       takeUntilDestroyed(this.destruir),
       finalize(() => this.enviando = false)
     ).subscribe({
-      // El servidor responde igual exista o no la cuenta, así que el mensaje no confirma nada.
+      // el servidor responde igual exista o no la cuenta
       next: () => {
         this.enviada = true;
         this.formulario.reset();

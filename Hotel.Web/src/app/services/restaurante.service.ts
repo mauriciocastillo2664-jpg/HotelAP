@@ -11,13 +11,10 @@ import { extraerDatos } from './respuesta-api';
 
 const TAMANO_PAGINA = 100;
 
-/** Menú del restaurante (categorías y platillos) y pedidos. */
 @Injectable({ providedIn: 'root' })
 export class RestauranteService {
   private readonly http = inject(HttpClient);
   private readonly api = environment.apiUrl;
-
-  // ---- Menú ----
 
   listarCategorias(): Observable<ICategoriaPlatillo[]> {
     return this.todasLasPaginas(pagina =>
@@ -36,7 +33,7 @@ export class RestauranteService {
       .pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
-  /** El platillo lista solo con el permiso Menu.Editar (así está protegida la API). */
+  // solo con permiso Menu.Editar
   listarPlatillos(): Observable<IPlatillo[]> {
     return this.todasLasPaginas(pagina =>
       this.http.get<IRespuesta<IPlatillo[]>>(`${this.api}/Platillo/Listar`, {
@@ -53,8 +50,6 @@ export class RestauranteService {
     return this.http.put<IRespuesta<IPlatillo>>(`${this.api}/Platillo/Modificar`, platillo)
       .pipe(map(respuesta => extraerDatos(respuesta)));
   }
-
-  // ---- Pedidos ----
 
   listarPedidosCliente(clienteId: number): Observable<IPedido[]> {
     return this.http.get<IRespuesta<IPedido[]>>(`${this.api}/PedidoRestaurante/cliente/${clienteId}`, {
@@ -99,7 +94,6 @@ export class RestauranteService {
       .pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
-  /** Recorre las páginas de un listado hasta recibir una incompleta. */
   private todasLasPaginas<T>(consulta: (pagina: number) => Observable<IRespuesta<T[]>>): Observable<T[]> {
     const pedir = (pagina: number) => consulta(pagina).pipe(map(respuesta => ({ pagina, datos: extraerDatos(respuesta) })));
     return pedir(1).pipe(

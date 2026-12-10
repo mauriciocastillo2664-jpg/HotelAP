@@ -11,7 +11,7 @@
   </header>
 
   @if (enviado && pedido; as actual) {
-    <!-- Resultado: pedido enviado a la cocina -->
+    <!-- pedido enviado -->
     <section class="panel exito" aria-labelledby="pedido-resultado-titulo">
       <div class="section-heading">
         <div class="detalle-encabezado">
@@ -134,7 +134,7 @@
   } @else {
     <div class="pedido-layout">
       <div class="pasos">
-        <!-- Paso 1: cliente -->
+        <!-- paso 1: cliente -->
         <section class="panel" aria-labelledby="pedido-paso1-titulo">
           <div class="section-heading">
             <h2 id="pedido-paso1-titulo"><span class="paso" aria-hidden="true">1</span>Cliente</h2>
@@ -214,7 +214,7 @@
           }
         </section>
 
-        <!-- Paso 2: datos del pedido -->
+        <!-- paso 2: datos del pedido -->
         <section class="panel" aria-labelledby="pedido-paso2-titulo">
           <div class="section-heading">
             <h2 id="pedido-paso2-titulo"><span class="paso" aria-hidden="true">2</span>Entrega y cobro</h2>
@@ -273,7 +273,7 @@
           </form>
         </section>
 
-        <!-- Paso 3: platillos -->
+        <!-- paso 3: platillos -->
         <section class="panel" aria-labelledby="pedido-paso3-titulo" [attr.aria-busy]="cargandoMenu">
           <div class="section-heading">
             <h2 id="pedido-paso3-titulo"><span class="paso" aria-hidden="true">3</span>Platillos</h2>
@@ -333,7 +333,7 @@
         </section>
       </div>
 
-      <!-- Resumen del pedido -->
+      <!-- resumen -->
       <aside class="panel carrito" aria-labelledby="carrito-titulo" [attr.aria-busy]="enviando">
         <h2 id="carrito-titulo">Pedido</h2>
         @if (pedido) {

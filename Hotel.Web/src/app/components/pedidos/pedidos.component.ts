@@ -20,9 +20,8 @@ import { HabitacionService } from '../../services/habitacion.service';
 import { RestauranteService } from '../../services/restaurante.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
 
-/** Pedidos que se consultan a la vez al buscar pedidos nuevos. */
 const LOTE = 10;
-/** Cada cuánto se refresca el tablero, en milisegundos. */
+// en milisegundos
 const REFRESCO = 60_000;
 
 export type VistaPedidos = 'activos' | 'entregados' | 'cancelados' | 'todos';
@@ -57,7 +56,6 @@ export class PedidosComponent implements OnInit {
   private readonly constructorFormulario = inject(FormBuilder);
   private readonly destruir = inject(DestroyRef);
 
-  /** Reloj inyectable para las pruebas. */
   reloj: () => Date = () => new Date();
 
   readonly columnas = COLUMNAS_COCINA;
@@ -92,7 +90,6 @@ export class PedidosComponent implements OnInit {
 
   cargando = false;
   cargandoDetalle = false;
-  /** Pedido que está cambiando de estado. */
   avanzandoId: number | null = null;
   cobrando = false;
   ultimaActualizacion: Date | null = null;
@@ -131,7 +128,7 @@ export class PedidosComponent implements OnInit {
     return campo.touched && (campo.invalid || (this.metodoPago.requiereReferencia && !campo.value.trim()));
   }
 
-  /** El pedido se puede cobrar aquí si no se cargó a la habitación, no está cancelado y no tiene factura. */
+  // se cobra aquí si no se cargó a la habitación, no está cancelado y no tiene factura
   get cobrable(): boolean {
     const pedido = this.seleccionado;
     return !!pedido && this.puedeCobrar && !pedido.cargoAhabitacion && pedido.estadoPedidoId !== ESTADO_PEDIDO.cancelado
@@ -154,11 +151,8 @@ export class PedidosComponent implements OnInit {
     });
   }
 
-  /**
-   * La API no ofrece un listado general de pedidos (solo por cliente), y la cocina no puede consultar clientes.
-   * Como los números de pedido son consecutivos, se vuelven a consultar los pedidos activos que ya se conocen
-   * y se buscan los nuevos desde el último número conocido hasta encontrar un lote vacío.
-   */
+  // la api no tiene listado general de pedidos y cocina no puede ver clientes;
+  // como los números son consecutivos se buscan desde el último conocido hasta un lote vacío
   cargar(silencioso = false): void {
     if (this.cargando) {
       return;
@@ -238,7 +232,7 @@ export class PedidosComponent implements OnInit {
   }
 
   pedidosDe(columna: IColumnaCocina): IPedido[] {
-    // En la cocina se atiende primero lo más antiguo.
+    // lo más viejo primero
     return this.listado.filter(pedido => columna.estados.includes(pedido.estadoPedidoId)).sort((a, b) => a.id - b.id);
   }
 
@@ -346,8 +340,6 @@ export class PedidosComponent implements OnInit {
     });
   }
 
-  // ---- Presentación ----
-
   lineas(pedido: IPedido): IDetallePedido[] {
     return this.detalles.get(pedido.id) ?? [];
   }
@@ -368,7 +360,6 @@ export class PedidosComponent implements OnInit {
     return this.habitaciones.get(pedido.habitacionId) ?? `#${pedido.habitacionId}`;
   }
 
-  /** Dónde se entrega: modalidad y habitación si aplica. */
   destino(pedido: IPedido): string {
     const habitacion = this.habitacion(pedido);
     return pedido.modalidad === 'RoomService' && habitacion
@@ -384,7 +375,6 @@ export class PedidosComponent implements OnInit {
     return claseEstadoPedido(id);
   }
 
-  /** Minutos desde que se hizo el pedido. */
   minutos(pedido: IPedido): number {
     return Math.max(0, Math.floor((this.reloj().getTime() - new Date(pedido.fechaPedido).getTime()) / 60000));
   }
@@ -401,7 +391,7 @@ export class PedidosComponent implements OnInit {
     return `Hace ${horas} h ${minutos % 60} min`;
   }
 
-  /** Un pedido activo se marca como demorado si lleva más del doble del tiempo de su platillo más lento. */
+  // demorado = más del doble del tiempo del platillo más lento
   demorado(pedido: IPedido): boolean {
     if (!ESTADOS_ACTIVOS.includes(pedido.estadoPedidoId) || pedido.fechaHoraDeseada) {
       return false;
@@ -449,7 +439,6 @@ export class PedidosComponent implements OnInit {
     );
   }
 
-  /** Busca pedidos nuevos en lotes desde un número dado, hasta un lote sin ningún pedido. */
   private buscarNuevos(desde: number): Observable<IPedido[]> {
     const lote = (inicio: number) => this.consultarVarios(Array.from({ length: LOTE }, (_, indice) => inicio + indice))
       .pipe(map(pedidos => ({ inicio, pedidos })));
@@ -465,7 +454,6 @@ export class PedidosComponent implements OnInit {
     this.pedidos = [...porId.values()];
   }
 
-  /** Detalles de los pedidos activos, nombres de clientes y números de habitación que faltan. */
   private completarDatos(): Observable<void> {
     const activos = this.activos;
     const clientes = [...new Set(this.pedidos.map(pedido => pedido.clienteId))].filter(id => !this.clientes.has(id));

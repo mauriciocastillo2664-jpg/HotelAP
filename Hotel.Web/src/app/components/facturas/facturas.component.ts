@@ -75,7 +75,7 @@ export class FacturasComponent implements OnInit {
     this.cargar();
   }
 
-  /** Reúne las facturas de los clientes que tienen reservaciones (la API las lista por cliente). */
+  // la api solo lista facturas por cliente
   cargar(): void {
     if (this.cargando) {
       return;
@@ -145,7 +145,6 @@ export class FacturasComponent implements OnInit {
     return this.clientes.get(id)?.numeroIdentificacion ?? '';
   }
 
-  /** Código de la reservación o número de pedido que originó la factura. */
   origen(factura: IFactura): string {
     if (factura.reservacionId) {
       return this.reservaciones.get(factura.reservacionId)?.codigo ?? `Reservación #${factura.reservacionId}`;

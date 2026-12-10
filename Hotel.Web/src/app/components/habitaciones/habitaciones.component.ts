@@ -13,7 +13,7 @@ import { HabitacionService } from '../../services/habitacion.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
 import { TipoHabitacionService } from '../../services/tipo-habitacion.service';
 
-/** Nombres legibles de los estados del catálogo (la base guarda "EnLimpieza", etc.). */
+// la base guarda los nombres pegados, por ejemplo EnLimpieza
 const NOMBRES_ESTADO: Record<string, string> = {
   EnLimpieza: 'En limpieza',
   EnMantenimiento: 'En mantenimiento'
@@ -56,7 +56,7 @@ export class HabitacionesComponent implements OnInit {
 
   readonly formularioEstado = this.constructorFormulario.nonNullable.group({
     estadoId: [0, [Validators.required, Validators.min(1)]],
-    // La API exige siempre el motivo (parámetro obligatorio de CambiarEstado), y queda en el historial.
+    // la api siempre pide motivo y queda en el historial
     motivo: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(200)]]
   });
 
@@ -72,9 +72,9 @@ export class HabitacionesComponent implements OnInit {
   accion: AccionActivo | null = null;
   amenidadEnCurso: number | null = null;
   pagina = 1;
-  /** Texto con el que se consultó la página actual; vacío significa listado completo. */
+  // vacío = listado completo
   textoActual = '';
-  /** Filtro local de la página actual; null muestra todos los estados. */
+  // null muestra todos
   filtroEstado: number | null = null;
 
   cargando = false;
@@ -104,7 +104,6 @@ export class HabitacionesComponent implements OnInit {
       ESTADOS_MANUALES.includes(estado.id) && estado.id !== this.seleccionado?.estadoHabitacionId);
   }
 
-  /** Mantenimiento y bloqueo dejan la habitación fuera de servicio. */
   get fueraDeServicio(): boolean {
     return ESTADOS_CON_MOTIVO.includes(this.formularioEstado.controls.estadoId.value);
   }
@@ -119,7 +118,7 @@ export class HabitacionesComponent implements OnInit {
     return campo.touched && campo.invalid;
   }
 
-  /** Con un huésped hospedado (Ocupada) el backend no permite cambiar el estado hasta el check-out. */
+  // con huésped hospedado no se cambia el estado hasta el check-out
   get hospedada(): boolean {
     return this.seleccionado?.estadoHabitacionId === 3;
   }
@@ -138,7 +137,7 @@ export class HabitacionesComponent implements OnInit {
     forkJoin({
       tipos: this.servicioTipos.listar(),
       estados: this.servicio.listarEstados(),
-      // El catálogo completo de amenidades solo lo puede consultar quien edita habitaciones.
+      // el catálogo de amenidades solo lo ve quien edita habitaciones
       amenidades: this.puedeEditar ? this.servicio.listarCatalogoAmenidades() : of<IAmenidad[]>([])
     }).pipe(
       takeUntilDestroyed(this.destruir),
@@ -146,7 +145,7 @@ export class HabitacionesComponent implements OnInit {
     ).subscribe({
       next: ({ tipos, estados, amenidades }) => {
         this.tipos = tipos;
-        // La API los ordena por nombre; se muestran en el orden del ciclo operativo (por id).
+        // se ordenan por id para seguir el ciclo de la habitación
         this.estados = [...estados].sort((a, b) => a.id - b.id);
         this.catalogoAmenidades = amenidades;
         this.catalogosListos = true;
@@ -206,7 +205,7 @@ export class HabitacionesComponent implements OnInit {
     }
     this.cargandoDetalle = true;
     this.limpiarAvisos();
-    // Se consulta de nuevo para trabajar siempre sobre la versión más reciente del registro.
+    // se vuelve a consultar para tener la rowversion actual
     this.servicio.obtener(habitacion.id).pipe(
       takeUntilDestroyed(this.destruir),
       finalize(() => this.cargandoDetalle = false)
@@ -250,7 +249,7 @@ export class HabitacionesComponent implements OnInit {
       numero: valores.numero.trim(),
       piso: valores.piso ?? 0,
       tipoHabitacionId: valores.tipoHabitacionId,
-      // El estado operativo no se edita aquí: se conserva el que ya tenía la habitación.
+      // el estado no se edita aquí, se conserva
       estadoHabitacionId: anterior?.estadoHabitacionId ?? 1,
       activo: anterior?.activo ?? true,
       rowVersion: anterior?.rowVersion ?? ''
@@ -275,7 +274,7 @@ export class HabitacionesComponent implements OnInit {
       },
       error: error => {
         this.error = mensajeErrorApi(error, 'No se pudo guardar la habitación.');
-        // Un 409 al editar puede ser versión antigua, número repetido o reservas vigentes: se pide recargar.
+        // 409: otro lo modificó, el número ya existe o tiene reservas vigentes
         this.conflicto = error instanceof HttpErrorResponse && error.status === 409 && !!anterior;
       }
     });
@@ -358,7 +357,7 @@ export class HabitacionesComponent implements OnInit {
       return;
     }
     const { habitacion, activar } = this.accion;
-    // Reactivar se hace modificando el registro con su versión actual; desactivar usa la eliminación lógica.
+    // reactivar = modificar con la versión actual, desactivar = borrado lógico
     const solicitud = activar
       ? this.servicio.obtener(habitacion.id).pipe(switchMap(actual => this.servicio.modificar({ ...actual, activo: true })))
       : this.servicio.desactivar(habitacion.id).pipe(switchMap(() => this.servicio.obtener(habitacion.id)));
@@ -426,7 +425,7 @@ export class HabitacionesComponent implements OnInit {
           return;
         }
         this.amenidadesAsignadas = new Set(amenidades.map(amenidad => amenidad.id));
-        // Quien no edita no tiene el catálogo completo: se muestran solo las asignadas.
+        // sin permiso de edición solo se ven las asignadas
         if (!this.puedeEditar) {
           this.catalogoAmenidades = amenidades;
         }
@@ -440,7 +439,7 @@ export class HabitacionesComponent implements OnInit {
       return;
     }
     this.servicio.listarHistorial(id).pipe(takeUntilDestroyed(this.destruir)).subscribe({
-      // El backend ordena del más antiguo al más reciente; se muestra primero lo último.
+      // la api manda lo más viejo primero
       next: historial => {
         if (this.seleccionado?.id === id) {
           this.historial = [...historial].reverse();

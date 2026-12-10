@@ -1,5 +1,5 @@
 :root {
-  /* Paleta de Hotel Palmera Dorada: café oscuro, dorado de la palmera y crema. */
+  /* paleta de la marca: café, dorado y crema */
   --color-dark: #2b2118;
   --color-dark-soft: #43352a;
   --color-primary: #8a6a1f;
@@ -231,7 +231,7 @@ button:disabled {
   }
 }
 
-/* Impresión: solo se imprime el bloque marcado como .imprimible (por ejemplo, una factura). */
+/* al imprimir solo sale lo marcado con .imprimible */
 @media print {
   body * {
     visibility: hidden;

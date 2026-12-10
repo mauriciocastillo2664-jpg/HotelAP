@@ -24,12 +24,11 @@ interface IHabitacionDetalle {
   tipo: ITipoHabitacion | null;
 }
 
-/** Cuenta de la estadía seleccionada. */
 interface ICuenta {
   habitacion: IHabitacionDetalle | null;
   estadia: IEstadia | null;
   cargos: ICargoAdicional[];
-  /** null si no se pudo consultar (por ejemplo, sin el permiso Pagos.Leer). */
+  // null si no se pudo consultar, por ejemplo sin Pagos.Leer
   pago: IPago | null;
 }
 
@@ -51,7 +50,6 @@ export class SalidasComponent implements OnInit {
   private readonly constructorFormulario = inject(FormBuilder);
   private readonly destruir = inject(DestroyRef);
 
-  /** Reloj inyectable para las pruebas. */
   reloj: () => Date = () => new Date();
 
   readonly horaCheckOut = HORA_CHECK_OUT;
@@ -83,7 +81,6 @@ export class SalidasComponent implements OnInit {
     return this.guardando || this.cargandoDetalle;
   }
 
-  /** Huéspedes con estadía en curso, primero los que debían salir antes. */
   get enCurso(): IReservacion[] {
     const texto = this.filtro.value.trim().toLowerCase();
     return this.todas
@@ -106,7 +103,7 @@ export class SalidasComponent implements OnInit {
     return (this.cuenta?.cargos ?? []).reduce((suma, cargo) => suma + cargo.monto + cargo.impuesto, 0);
   }
 
-  /** Salida después de la hora límite del último día (o días después): se cobra salida tardía una sola vez. */
+  // la salida tardía se cobra una sola vez
   get salidaTardia(): boolean {
     const reservacion = this.seleccionada;
     if (!reservacion || this.cuenta?.cargos.some(cargo => cargo.esLateCheckout)) {
@@ -115,7 +112,7 @@ export class SalidasComponent implements OnInit {
     return this.hoy > reservacion.fechaFin || (this.hoy === reservacion.fechaFin && horaActual(this.reloj()) > HORA_CHECK_OUT);
   }
 
-  /** Estimación del cargo por salida tardía (porcentaje de una noche más IVA); el monto final lo calcula el sistema. */
+  // estimado, el monto real lo calcula la base
   get cargoTardioEstimado(): number {
     const reservacion = this.seleccionada;
     if (!reservacion) {
@@ -130,8 +127,8 @@ export class SalidasComponent implements OnInit {
     if (!this.seleccionada || this.seleccionada.estadoReservacionId !== ESTADO_RESERVACION.enCurso) {
       return false;
     }
-    // Si se conoce el saldo, debe estar en cero. El cargo por salida tardía lo agrega el sistema al intentar
-    // registrar la salida; después de cobrarlo se vuelve a registrar.
+    // con saldo conocido debe estar en cero; el cargo por salida tardía
+    // lo agrega la base al registrar la salida y luego se vuelve a intentar
     return this.saldo === null || this.saldo === 0;
   }
 
@@ -316,10 +313,8 @@ export class SalidasComponent implements OnInit {
     this.todas = this.todas.map(fila => fila.id === reservacion.id ? reservacion : fila);
   }
 
-  /**
-   * Si al salir tarde el sistema agrega el cargo por salida tardía, la cuenta queda con saldo y la API responde
-   * con un error del servidor. Se vuelve a consultar la cuenta para mostrar el saldo real.
-   */
+  // si se agrega el cargo por salida tardía la api da error,
+  // se vuelve a consultar la cuenta para mostrar el saldo real
   private manejarErrorSalida(error: unknown, reservacion: IReservacion): void {
     const mensaje = mensajeErrorApi(error, 'No se pudo registrar la salida.');
     if (mensaje.startsWith('La operación no cumple las reglas del hospedaje')) {

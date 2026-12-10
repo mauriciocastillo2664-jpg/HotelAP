@@ -7,7 +7,7 @@ export interface ICliente {
   nacionalidad: string | null;
   email: string;
   telefono: string | null;
-  /** Fecha en formato AAAA-MM-DD. */
+  // AAAA-MM-DD
   fechaNacimiento: string | null;
   preferencias: string | null;
   descuentoId: number | null;
@@ -16,5 +16,4 @@ export interface ICliente {
   rowVersion: string;
 }
 
-/** Datos que el formulario envía al crear o modificar un cliente. */
 export type IDatosCliente = Omit<ICliente, 'estadoUsuarioId' | 'fechaRegistro'>;

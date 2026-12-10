@@ -49,7 +49,7 @@ export class RolService {
   }
 
   private listarCatalogoCompleto<T>(consultar: (pagina: number) => Observable<T[]>): Observable<T[]> {
-    // La API devuelve listas paginadas. Se recorren todas las páginas antes de mostrarlas.
+    // la api pagina, se juntan todas las páginas
     const tamanoPagina = 100;
     return consultar(1).pipe(
       expand((registros, indice) => {

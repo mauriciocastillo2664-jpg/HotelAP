@@ -32,7 +32,7 @@ export class TipoHabitacionService {
       .pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
-  /** El backend no borra el tipo: lo deja inactivo. */
+  // no se borra, queda inactivo
   desactivar(id: number): Observable<boolean> {
     return this.http.delete<IRespuesta<boolean>>(`${this.url}/Eliminar/${id}`)
       .pipe(map(respuesta => extraerDatos(respuesta)));

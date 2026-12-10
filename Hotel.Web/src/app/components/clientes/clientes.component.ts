@@ -10,7 +10,6 @@ import { ClienteService } from '../../services/cliente.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
 import { UsuarioService } from '../../services/usuario.service';
 
-/** Fecha local de hoy en formato AAAA-MM-DD, el mismo que usa el campo de fecha. */
 function hoy(): string {
   const fecha = new Date();
   const mes = String(fecha.getMonth() + 1).padStart(2, '0');
@@ -61,7 +60,7 @@ export class ClientesComponent implements OnInit {
   seleccionado: ICliente | null = null;
   editorAbierto = false;
   pagina = 1;
-  /** Texto con el que se consultó la página actual; vacío significa listado completo. */
+  // vacío = listado completo
   textoActual = '';
   cargando = false;
   cargandoTipos = false;
@@ -153,7 +152,7 @@ export class ClientesComponent implements OnInit {
     }
     this.cargandoDetalle = true;
     this.limpiarAvisos();
-    // Se consulta de nuevo para trabajar siempre sobre la versión más reciente del registro.
+    // se vuelve a consultar para tener la rowversion actual
     this.clientesServicio.obtener(cliente.id).pipe(
       takeUntilDestroyed(this.destruir),
       finalize(() => this.cargandoDetalle = false)
@@ -197,7 +196,7 @@ export class ClientesComponent implements OnInit {
       nacionalidad: valores.nacionalidad.trim() || null,
       fechaNacimiento: valores.fechaNacimiento || null,
       preferencias: valores.preferencias.trim() || null,
-      // El descuento todavía no se edita aquí: se conserva el que ya tenía el cliente.
+      // el descuento no se edita aquí, se conserva el que tenía
       descuentoId: anterior?.descuentoId ?? null,
       rowVersion: anterior?.rowVersion ?? ''
     };
@@ -215,7 +214,7 @@ export class ClientesComponent implements OnInit {
       },
       error: error => {
         this.error = mensajeErrorApi(error, 'No se pudo guardar el cliente.');
-        // Un 409 al editar puede ser versión antigua o datos repetidos: se pide recargar antes de reintentar.
+        // 409: otro lo modificó o el dato ya existe, hay que recargar
         this.conflicto = error instanceof HttpErrorResponse && error.status === 409 && !!anterior;
       }
     });

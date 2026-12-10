@@ -43,7 +43,7 @@ export class RestablecerContrasenaComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     const fragmento = this.ruta.snapshot.fragment ?? '';
-    // Retirar el fragmento antes de validar o enviar evita conservar el código en el historial.
+    // se quita el código de la url para que no quede en el historial
     const direccionSinFragmento = this.ubicacion.path(false).split('#')[0];
     this.ubicacion.replaceState(direccionSinFragmento);
     const tokens = new URLSearchParams(fragmento).getAll('token');
@@ -82,7 +82,7 @@ export class RestablecerContrasenaComponent implements OnInit, OnDestroy {
         this.enlaceValido = false;
         this.completado = true;
         this.formulario.reset();
-        // El cambio revoca las sesiones anteriores; no se reutiliza otra identidad abierta en esta pestaña.
+        // el cambio revoca las sesiones anteriores
         this.autenticacion.finalizarSesion(false);
       },
       error: respuesta => {

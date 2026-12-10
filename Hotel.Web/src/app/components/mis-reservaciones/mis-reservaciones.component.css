@@ -24,7 +24,6 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-/* Habitaciones disponibles como tarjetas seleccionables. */
 .habitaciones {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
@@ -116,7 +115,6 @@
   font-weight: 600;
 }
 
-/* Confirmación: datos a la izquierda y resumen a la derecha. */
 .confirmar {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr);
@@ -156,7 +154,6 @@
   margin-top: 10px;
 }
 
-/* Tarjetas de reservaciones. */
 .tarjetas {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
@@ -279,7 +276,6 @@
   grid-column: 1 / -1;
 }
 
-/* Factura. */
 .factura-huesped {
   margin-top: 16px;
   padding: 20px;

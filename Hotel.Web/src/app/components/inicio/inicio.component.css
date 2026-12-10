@@ -2,7 +2,6 @@
   display: block;
 }
 
-/* Banner oscuro de bienvenida con borde dorado. */
 .welcome-panel {
   display: flex;
   align-items: center;
@@ -61,7 +60,6 @@
   font-size: 20px;
 }
 
-/* Tarjetas blancas de cada sección. */
 .module-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));

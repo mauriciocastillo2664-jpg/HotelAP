@@ -8,7 +8,6 @@ import {
 } from '../modelo/finanzas';
 import { extraerDatos } from './respuesta-api';
 
-/** Pagos, abonos, facturas, cargos adicionales y ajustes de cuenta. */
 @Injectable({ providedIn: 'root' })
 export class FinanzasService {
   private readonly http = inject(HttpClient);
@@ -20,7 +19,7 @@ export class FinanzasService {
       .pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
-  /** La API lista los pagos por cliente (del más reciente al más antiguo); se busca el de la reservación. */
+  // la api lista pagos por cliente, se busca el de la reservación
   obtenerPagoReservacion(clienteId: number, reservacionId: number): Observable<IPago | null> {
     return this.listarPagosCliente(clienteId)
       .pipe(map(pagos => pagos.find(pago => pago.reservacionId === reservacionId) ?? null));
@@ -72,7 +71,6 @@ export class FinanzasService {
       .pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
-  /** Monto positivo = cargo; negativo = rebaja. */
   registrarAjuste(reservacionId: number, monto: number, motivo: string): Observable<boolean> {
     return this.http.post<IRespuesta<boolean>>(`${this.api}/AjusteCuenta/${reservacionId}`, null, {
       params: { monto, motivo }

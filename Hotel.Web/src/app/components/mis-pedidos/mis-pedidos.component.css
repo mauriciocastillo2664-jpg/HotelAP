@@ -24,7 +24,6 @@ td.vacio {
   margin-top: 10px;
 }
 
-/* Seguimiento del pedido: un paso por estado, unidos por una línea. */
 .seguimiento {
   display: flex;
   margin: 0 0 24px;
@@ -45,7 +44,6 @@ td.vacio {
   text-align: center;
 }
 
-/* Línea hacia el paso anterior. */
 .seguimiento li + li::before {
   position: absolute;
   top: 14px;
@@ -111,7 +109,6 @@ td.vacio {
   font-variant-numeric: tabular-nums;
 }
 
-/* Un pedido cancelado muestra su avance en gris. */
 .seguimiento-cancelado .paso-hecho .punto {
   border-color: var(--color-muted);
   background: var(--color-muted);

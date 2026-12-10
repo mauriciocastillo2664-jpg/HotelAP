@@ -61,7 +61,6 @@
   font-weight: 600;
 }
 
-/* Resumen del reporte. */
 .indicadores {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -94,7 +93,6 @@
   margin-bottom: 12px;
 }
 
-/* Encabezados que ordenan la tabla. */
 th {
   padding: 0;
 }

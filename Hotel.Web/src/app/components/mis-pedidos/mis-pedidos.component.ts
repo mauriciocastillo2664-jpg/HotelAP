@@ -17,7 +17,6 @@ import { ReservacionService } from '../../services/reservacion.service';
 import { RestauranteService } from '../../services/restaurante.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
 
-/** Paso del seguimiento del pedido, con la hora en que se alcanzó. */
 interface IPasoPedido {
   estadoId: number;
   nombre: string;
@@ -149,7 +148,6 @@ export class MisPedidosComponent implements OnInit {
     return this.facturas.find(factura => factura.pedidoId === pedido.id) ?? null;
   }
 
-  /** Cómo queda pagado el pedido. */
   textoPago(pedido: IPedido): string {
     if (pedido.estadoPedidoId === ESTADO_PEDIDO.cancelado) {
       return 'Sin cobro';
@@ -247,7 +245,7 @@ export class MisPedidosComponent implements OnInit {
     this.lineas = detalles.map(detalle => ({ detalle, nombre: nombres.get(detalle.id) ?? null }));
     const fechas = new Map<number, string>();
     for (const registro of historial) {
-      // Se guarda la primera vez que el pedido llegó a cada estado.
+      // se guarda la primera vez que llegó a cada estado
       if (!fechas.has(registro.estadoPedidoId)) {
         fechas.set(registro.estadoPedidoId, registro.fecha);
       }
@@ -258,7 +256,7 @@ export class MisPedidosComponent implements OnInit {
     this.fechaCancelacion = fechas.get(ESTADO_PEDIDO.cancelado) ?? null;
     const pasos = pasosPedido(pedido);
     const actual = pasos.indexOf(pedido.estadoPedidoId);
-    // En un pedido cancelado se marcan como hechos los pasos que alcanzó antes de cancelarse.
+    // si se canceló, se marcan los pasos que alcanzó antes
     const alcanzado = actual >= 0 ? actual : Math.max(...pasos.map((paso, indice) => fechas.has(paso) ? indice : 0));
     const cancelado = actual < 0;
     this.pasos = pasos.map((estadoId, indice) => ({
@@ -271,7 +269,7 @@ export class MisPedidosComponent implements OnInit {
     this.pedidos = this.pedidos.map(fila => fila.id === pedido.id ? pedido : fila);
   }
 
-  /** Busca los nombres de los platillos en la factura del pedido o en la de la estadía. */
+  // el huésped no ve el menú, los nombres salen de la factura
   private cargarNombres(pedido: IPedido, detalles: IDetallePedido[]): Observable<Map<number, string>> {
     const propia = this.facturaPedido(pedido);
     const estadia = pedido.reservacionId === null ? null

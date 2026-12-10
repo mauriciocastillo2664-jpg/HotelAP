@@ -16,7 +16,6 @@ function montoConDecimales(control: AbstractControl<number | null>): ValidationE
   return control.value === null || montoValido(control.value) ? null : { decimales: true };
 }
 
-/** Resultado del último cobro, para mostrarlo después de registrarlo. */
 interface ICobro {
   codigo: string;
   monto: number;
@@ -98,7 +97,7 @@ export class RegistrarPagoComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    // Al cambiar de método se limpian los datos que el nuevo método no usa.
+    // se limpian los datos que el nuevo método no usa
     this.formulario.controls.metodoPagoId.valueChanges.pipe(takeUntilDestroyed(this.destruir)).subscribe(() => {
       if (!this.metodo.requiereReferencia) {
         this.formulario.controls.referencia.setValue('');
@@ -183,7 +182,7 @@ export class RegistrarPagoComponent implements OnInit {
           : mensaje.startsWith('La operación no cumple')
             ? 'No se pudo registrar el pago. Revisá que el monto no supere el saldo y que la reservación siga activa.'
             : mensaje;
-        // El saldo pudo cambiar (otro cobro en paralelo): se vuelve a consultar.
+        // otro cobro pudo cambiar el saldo, se vuelve a consultar
         this.cargarCuenta(reservacion, false);
       }
     });

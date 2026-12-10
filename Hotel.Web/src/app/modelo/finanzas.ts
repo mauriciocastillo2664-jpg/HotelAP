@@ -14,7 +14,7 @@ export interface IPago {
   clienteId: number;
   reservacionId: number | null;
   pedidoId: number | null;
-  /** Total de la cuenta: hospedaje, cargos, consumos cargados a la habitación y ajustes. */
+  // hospedaje, cargos, consumos a la habitación y ajustes
   montoTotal: number;
   totalAbonado: number;
   saldo: number | null;
@@ -47,7 +47,7 @@ export interface IAbono {
   monto: number;
   referencia: string | null;
   ultimosDigitosTarjeta: string | null;
-  /** 'Confirmado' o 'Reversado'. */
+  // Confirmado o Reversado
   estado: string;
   motivoReverso: string | null;
   fechaAbono: string;
@@ -65,7 +65,7 @@ export interface IRegistrarAbono {
 export interface IFacturaDetalle {
   id: number;
   facturaId: number;
-  /** Hospedaje, CargoAdicional, Restaurante, Recargo o Ajuste. */
+  // Hospedaje, CargoAdicional, Restaurante, Recargo o Ajuste
   tipoConcepto: string;
   descripcion: string;
   cantidad: number;
@@ -76,7 +76,7 @@ export interface IFacturaDetalle {
 export interface IAjusteCuenta {
   id: number;
   reservacionId: number;
-  /** Positivo = cargo; negativo = rebaja. */
+  // positivo = cargo, negativo = rebaja
   monto: number;
   motivo: string;
   usuarioId: number;
@@ -88,26 +88,22 @@ export interface IMetodoPago {
   id: number;
   nombre: string;
   requiereReferencia: boolean;
-  /** Solo la tarjeta registra los últimos cuatro dígitos. */
+  // solo tarjeta guarda los últimos 4 dígitos
   pideDigitos: boolean;
 }
 
-/**
- * Catálogo MetodosPago de la base de datos. La API solo lo expone con el permiso Usuarios.Gestionar,
- * así que se replica aquí; el sistema rechaza un método inactivo o una referencia faltante.
- */
+// copia del catálogo MetodosPago, la api solo lo da con Usuarios.Gestionar
 export const METODOS_PAGO: readonly IMetodoPago[] = [
   { id: 1, nombre: 'Efectivo', requiereReferencia: false, pideDigitos: false },
   { id: 2, nombre: 'Tarjeta', requiereReferencia: true, pideDigitos: true },
   { id: 3, nombre: 'Transferencia', requiereReferencia: true, pideDigitos: false }
 ];
 
-/** Catálogo EstadosPago. */
 export const ESTADO_PAGO: Record<number, string> = { 1: 'Pendiente', 2: 'Parcial', 3: 'Pagado', 4: 'Anulado' };
 
 export const ABONO_CONFIRMADO = 'Confirmado';
 
-/** Saldo de un pago: la columna calculada o, si no viene, total menos abonado. */
+// si no viene la columna calculada, total menos abonado
 export function saldoPago(pago: IPago): number {
   return pago.saldo ?? Math.round((pago.montoTotal - pago.totalAbonado) * 100) / 100;
 }
@@ -116,7 +112,7 @@ export function nombreMetodoPago(id: number): string {
   return METODOS_PAGO.find(metodo => metodo.id === id)?.nombre ?? `Método #${id}`;
 }
 
-/** Montos con hasta dos decimales, como los valida la API. */
+// hasta dos decimales, como valida la api
 export function montoValido(monto: number | null): boolean {
   return monto !== null && Number.isFinite(monto) && Math.round(monto * 100) / 100 === monto;
 }

@@ -19,7 +19,7 @@
       <div class="message message-success" role="status">{{ mensaje }}</div>
     }
 
-    <!-- Reservar -->
+    <!-- reservar -->
     @if (reservando) {
       <section class="panel" aria-labelledby="reservar-titulo" [attr.aria-busy]="buscando || guardando">
         <div class="section-heading">
@@ -179,7 +179,7 @@
       </section>
     }
 
-    <!-- Lista -->
+    <!-- lista -->
     <section class="panel" aria-labelledby="lista-titulo" [attr.aria-busy]="cargando">
       <div class="section-heading">
         <h2 id="lista-titulo">Tus reservaciones</h2>
@@ -260,7 +260,7 @@
       <div class="message message-error" role="alert">{{ error }}</div>
     }
 
-    <!-- Detalle -->
+    <!-- detalle -->
     @if (seleccionada; as reservacion) {
       <section class="panel" aria-labelledby="detalle-titulo" [attr.aria-busy]="cargandoDetalle || guardando">
         <div class="section-heading">
@@ -440,7 +440,7 @@
           </div>
         }
 
-        <!-- Abonos -->
+        <!-- abonos -->
         @if (detalle?.pago; as pago) {
           <div class="detail-section">
             <h3>Abonos</h3>
@@ -519,7 +519,7 @@
           </div>
         }
 
-        <!-- Historial -->
+        <!-- historial -->
         @if (detalle?.historial?.length) {
           <div class="detail-section">
             <h3>Historial</h3>

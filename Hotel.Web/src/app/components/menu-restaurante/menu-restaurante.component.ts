@@ -18,7 +18,6 @@ function entero(control: AbstractControl<number | null>): ValidationErrors | nul
   return control.value === null || Number.isInteger(control.value) ? null : { entero: true };
 }
 
-/** Acción que se confirma antes de aplicarla: desactivar o reactivar un platillo o una categoría. */
 type AccionEstado =
   | { tipo: 'platillo'; platillo: IPlatillo; activar: boolean }
   | { tipo: 'categoria'; categoria: ICategoriaPlatillo; activar: boolean };
@@ -68,7 +67,6 @@ export class MenuRestauranteComponent implements OnInit {
 
   cargando = false;
   guardando = false;
-  /** Platillo cuya disponibilidad se está cambiando. */
   cambiandoId: number | null = null;
   errorLista = '';
   error = '';
@@ -134,8 +132,6 @@ export class MenuRestauranteComponent implements OnInit {
   filtrarCategoria(id: number | null): void {
     this.filtroCategoria = id;
   }
-
-  // ---- Platillos ----
 
   nuevoPlatillo(): void {
     this.limpiarMensajes();
@@ -212,7 +208,6 @@ export class MenuRestauranteComponent implements OnInit {
     });
   }
 
-  /** Marca un platillo como agotado o disponible sin abrir el editor. */
   cambiarDisponible(platillo: IPlatillo): void {
     if (this.cambiandoId !== null || this.guardando) {
       return;
@@ -232,8 +227,6 @@ export class MenuRestauranteComponent implements OnInit {
       error: error => this.error = mensajeErrorApi(error, 'No se pudo cambiar la disponibilidad.')
     });
   }
-
-  // ---- Categorías ----
 
   nuevaCategoria(): void {
     this.limpiarMensajes();
@@ -289,8 +282,6 @@ export class MenuRestauranteComponent implements OnInit {
         'Ya existe una categoría con ese nombre.')
     });
   }
-
-  // ---- Activar y desactivar ----
 
   prepararPlatillo(platillo: IPlatillo): void {
     this.limpiarMensajes();

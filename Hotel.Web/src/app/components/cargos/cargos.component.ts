@@ -60,7 +60,7 @@ export class CargosComponent {
     return this.pago ? saldoPago(this.pago) : null;
   }
 
-  /** Lo que el sistema cargará a la cuenta: el monto más el IVA. */
+  // incluye el iva
   get estimado(): { impuesto: number; total: number } | null {
     const monto = this.formulario.controls.monto.value;
     if (monto === null || monto <= 0 || !montoValido(monto)) {

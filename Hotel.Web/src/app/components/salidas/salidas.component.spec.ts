@@ -109,7 +109,7 @@ describe('SalidasComponent', () => {
     crear('13:30');
     componente.seleccionar(saleHoy);
     expect(componente.salidaTardia).toBeTrue();
-    // 100 000 / 2 noches × 50 % = 25 000, más 16 % de IVA.
+    // 100 000 / 2 noches × 50 % = 25 000, más 16 % de iva
     expect(componente.cargoTardioEstimado).toBe(29000);
     expect(componente.puedeRegistrar).toBeTrue();
   });

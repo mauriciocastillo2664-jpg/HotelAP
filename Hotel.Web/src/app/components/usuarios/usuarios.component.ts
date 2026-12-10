@@ -284,7 +284,7 @@ export class UsuariosComponent implements OnInit {
     solicitud.pipe(
       switchMap(() => {
         cambioAplicado = true;
-        // Volver a consultar recupera la nueva RowVersion y los roles realmente persistidos.
+        // se vuelve a consultar para tener la nueva rowversion y los roles guardados
         return cuentaPropia ? of(null) : this.usuariosServicio.obtener(usuario.id);
       }),
       takeUntilDestroyed(this.destruir),
@@ -354,7 +354,7 @@ export class UsuariosComponent implements OnInit {
       telefono: usuario.telefono ?? '',
       clienteId: usuario.clienteId
     });
-    // El vínculo se establece al crear la cuenta; aquí se conserva su versión original.
+    // el vínculo se define al crear la cuenta
     this.formulario.controls.clienteId.disable();
   }
 
@@ -368,7 +368,7 @@ export class UsuariosComponent implements OnInit {
 
   private mostrarError(error: unknown, alternativa: string): void {
     this.error = mensajeErrorApi(error, alternativa);
-    // Un 409 puede indicar unicidad o versión antigua: nunca reenviar sin revisión.
+    // 409: dato repetido o versión vieja, no reenviar sin revisar
     this.conflicto = error instanceof HttpErrorResponse && error.status === 409 && !!this.seleccionado;
   }
 }

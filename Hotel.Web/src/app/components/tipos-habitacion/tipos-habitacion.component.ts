@@ -7,7 +7,7 @@ import { ColonesPipe } from '../../pipes/colones.pipe';
 import { mensajeErrorApi } from '../../services/respuesta-api';
 import { TipoHabitacionService } from '../../services/tipo-habitacion.service';
 
-/** Monto máximo que admite la columna DECIMAL(10,2) de la base de datos. */
+// máximo de DECIMAL(10,2)
 const MONTO_MAXIMO = 99999999.99;
 
 function enteroValido(control: AbstractControl<number | null>): ValidationErrors | null {
@@ -162,7 +162,7 @@ export class TiposHabitacionComponent implements OnInit {
       return;
     }
     const { tipo, activar } = this.accion;
-    // Reactivar se hace modificando el registro; desactivar usa el endpoint de eliminación lógica.
+    // reactivar = modificar, desactivar = borrado lógico
     const solicitud = activar
       ? this.servicio.obtener(tipo.id).pipe(switchMap(actual => this.servicio.modificar({ ...actual, activo: true })))
       : this.servicio.desactivar(tipo.id).pipe(switchMap(() => this.servicio.obtener(tipo.id)));

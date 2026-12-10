@@ -20,10 +20,7 @@ export class ReservacionService {
     }).pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
-  /**
-   * Todas las reservaciones, recorriendo las páginas de 100 en 100. La API no filtra por fecha ni por
-   * estado, así que las pantallas de entrada y salida filtran en el navegador.
-   */
+  // la api no filtra por fecha ni estado, así que entradas y salidas filtran en el navegador
   listarTodas(): Observable<IReservacion[]> {
     const tamano = 100;
     return this.listar(1, tamano).pipe(
@@ -53,7 +50,7 @@ export class ReservacionService {
     }).pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
-  /** Habitaciones libres para las fechas y la cantidad de huéspedes, de la más económica a la más cara. */
+  // de la más barata a la más cara
   buscarDisponibilidad(consulta: IConsultaDisponibilidad, pagina = 1, tamanoPagina = 100): Observable<IHabitacionDisponible[]> {
     let params = new HttpParams()
       .set('fechaInicio', consulta.fechaInicio)

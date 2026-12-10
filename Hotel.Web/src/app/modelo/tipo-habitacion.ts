@@ -4,10 +4,10 @@ export interface ITipoHabitacion {
   descripcion: string | null;
   capacidadAdultos: number;
   capacidadNinos: number;
-  /** Precio en colones costarricenses (CRC). */
+  // en colones
   precioBasePorNoche: number;
   personasIncluidas: number;
-  /** Cargo en colones por cada persona que supere las incluidas. */
+  // por persona extra, en colones
   cargoPersonaAdicional: number;
   activo: boolean;
 }

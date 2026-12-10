@@ -16,7 +16,7 @@ import { mensajeErrorApi } from '../../services/respuesta-api';
 import { TipoHabitacionService } from '../../services/tipo-habitacion.service';
 import { UsuarioService } from '../../services/usuario.service';
 
-/** Máximo de noches por reservación que valida la base de datos (parámetro MaxNochesPorReserva). */
+// igual al parámetro MaxNochesPorReserva de la base
 export const MAX_NOCHES = 30;
 
 function enteroValido(control: AbstractControl<number | null>): ValidationErrors | null {
@@ -35,7 +35,6 @@ function fechasValidas(grupo: AbstractControl): ValidationErrors | null {
   return contarNoches(inicio, fin) > MAX_NOCHES ? { demasiadasNoches: true } : null;
 }
 
-/** Criterios con los que se obtuvo la lista de habitaciones disponibles. */
 interface ICriterios {
   fechaInicio: string;
   fechaFin: string;
@@ -137,14 +136,14 @@ export class CrearReservacionComponent implements OnInit {
     return !!this.criterios && !!this.habitacion && !!this.cliente && this.clienteActivo(this.cliente);
   }
 
-  /** Estimación del IVA (16 %) sobre el costo sin descuentos; el monto final lo calcula el sistema. */
+  // estimado, el monto real lo calcula la base
   get impuestoEstimado(): number {
     return this.habitacion ? Math.round(this.habitacion.costoSinImpuestos * 0.16 * 100) / 100 : 0;
   }
 
   ngOnInit(): void {
     this.cargarCatalogos();
-    // Si cambian los criterios, la lista anterior deja de ser válida y se debe buscar de nuevo.
+    // si cambian los criterios hay que volver a buscar
     this.formularioBusqueda.valueChanges.pipe(takeUntilDestroyed(this.destruir)).subscribe(() => {
       if (this.criterios) {
         this.criterios = null;
@@ -257,7 +256,7 @@ export class CrearReservacionComponent implements OnInit {
 
   clienteActivo(cliente: ICliente): boolean {
     const estado = this.estadosCliente.find(registro => registro.id === cliente.estadoUsuarioId);
-    // Si el catálogo no se conoce, el sistema valida el estado al confirmar.
+    // sin catálogo, la base valida el estado al confirmar
     return estado ? estado.permiteAcceso : true;
   }
 
@@ -322,7 +321,7 @@ export class CrearReservacionComponent implements OnInit {
     });
   }
 
-  /** Al cambiar la entrada, la salida se mueve para conservar al menos una noche. */
+  // la salida se corre para dejar al menos una noche
   ajustarSalida(): void {
     const { fechaInicio, fechaFin } = this.formularioBusqueda.getRawValue();
     if (fechaInicio && (!fechaFin || fechaFin <= fechaInicio)) {
@@ -349,7 +348,7 @@ export class CrearReservacionComponent implements OnInit {
     return campo.touched && campo.invalid;
   }
 
-  /** La API responde con un mensaje genérico ante reglas de hospedaje; se explican las causas posibles. */
+  // la api da un mensaje genérico, aquí se explican las causas posibles
   private mensajeCreacion(error: unknown): string {
     const estado = (error as { status?: number } | null)?.status;
     const mensaje = mensajeErrorApi(error, 'No se pudo crear la reservación.');

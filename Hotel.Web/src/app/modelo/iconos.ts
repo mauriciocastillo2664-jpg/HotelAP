@@ -1,6 +1,6 @@
 import { BedDouble, CircleUserRound, LucideIconData, Settings, UtensilsCrossed, Wallet } from 'lucide-angular';
 
-// Icono que acompaña a cada grupo del menú principal y de las tarjetas del inicio.
+// icono de cada grupo del menú y del inicio
 const ICONOS_GRUPO: Record<string, LucideIconData> = {
   'Mi cuenta': CircleUserRound,
   'Operación': BedDouble,

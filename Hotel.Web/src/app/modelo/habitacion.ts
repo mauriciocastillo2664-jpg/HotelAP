@@ -5,7 +5,7 @@ export interface IHabitacion {
   tipoHabitacionId: number;
   estadoHabitacionId: number;
   activo: boolean;
-  /** Versión de concurrencia en base64; el backend la exige al modificar. */
+  // rowversion en base64, se exige al modificar
   rowVersion: string;
 }
 
@@ -30,8 +30,7 @@ export interface IHistorialEstadoHabitacion {
   fecha: string;
 }
 
-/** Estados que el personal puede asignar a mano (Reservada y Ocupada los asigna el sistema). */
+// Reservada y Ocupada las pone el sistema
 export const ESTADOS_MANUALES: readonly number[] = [1, 4, 5, 6];
 
-/** Estados que exigen un motivo: En mantenimiento y Bloqueada. */
 export const ESTADOS_CON_MOTIVO: readonly number[] = [5, 6];

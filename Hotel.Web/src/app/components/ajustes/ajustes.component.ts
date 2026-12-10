@@ -63,7 +63,7 @@ export class AjustesComponent {
     return this.formulario.controls.tipo.value === 'rebaja';
   }
 
-  /** Una rebaja no puede dejar la cuenta con saldo negativo. */
+  // una rebaja no puede dejar saldo negativo
   get superaSaldo(): boolean {
     const monto = this.formulario.controls.monto.value;
     return this.esRebaja && monto !== null && this.saldo !== null && monto > this.saldo;

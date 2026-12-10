@@ -10,7 +10,7 @@ import { AutenticacionService } from '../../services/autenticacion.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
 
 const FILAS_POR_PAGINA = 25;
-/** Columnas que traen nombres internos escritos todo junto, como EnLimpieza o PendientePago. */
+// estas columnas traen nombres pegados como EnLimpieza
 const CAMPOS_ESTADO = ['estado', 'estadoPago', 'tipoRegistro', 'tipoConcepto', 'direccion', 'tipo'];
 const FORMATO_MONEDA = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC' });
 const FORMATO_NUMERO = new Intl.NumberFormat('es-CR', { maximumFractionDigits: 2 });
@@ -19,7 +19,6 @@ const FORMATO_FECHA_HORA = new Intl.DateTimeFormat('es-CR', {
   day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false
 });
 
-/** Indicador que se muestra sobre la tabla del reporte. */
 export interface IIndicador {
   titulo: string;
   valor: string;
@@ -56,7 +55,6 @@ export class ReportesComponent implements OnInit {
 
   cargando = false;
   error = '';
-  /** Momento de la última consulta, para que se sepa qué tan actuales son los datos. */
   consultadoEn: Date | null = null;
 
   get grupos(): IGrupoReportes[] {
@@ -86,7 +84,6 @@ export class ReportesComponent implements OnInit {
     return this.filtradas.slice(inicio, inicio + FILAS_POR_PAGINA);
   }
 
-  /** Resumen del reporte abierto, calculado sobre las filas que cumplen la búsqueda. */
   get indicadores(): IIndicador[] {
     const filas = this.filtradas;
     const suma = (campo: string) => filas.reduce((total, fila) => total + (typeof fila[campo] === 'number' ? fila[campo] as number : 0), 0);
@@ -205,7 +202,6 @@ export class ReportesComponent implements OnInit {
     return ['numero', 'moneda', 'minutos'].includes(columna.tipo);
   }
 
-  /** Clase de color para la diferencia de minutos y los saldos. */
   claseValor(columna: IColumnaReporte, fila: FilaReporte): string {
     const valor = fila[columna.campo];
     if (columna.campo === 'diferencia' && typeof valor === 'number') {
@@ -243,7 +239,7 @@ export class ReportesComponent implements OnInit {
     }
   }
 
-  /** Descarga en CSV todo lo que cumple la búsqueda (no solo la página visible). */
+  // descarga todo lo filtrado, no solo la página
   descargarCsv(): void {
     const reporte = this.reporte;
     if (!reporte || this.filtradas.length === 0) {
@@ -266,7 +262,7 @@ export class ReportesComponent implements OnInit {
   }
 
   private formatearFecha(texto: string, conHora: boolean): string {
-    // Las fechas sin hora (AAAA-MM-DD) se leen como fecha local para no correrse un día.
+    // las fechas sin hora se leen como locales para que no se corran un día
     const fecha = /^\d{4}-\d{2}-\d{2}$/.test(texto) ? new Date(`${texto}T00:00:00`) : new Date(texto);
     if (Number.isNaN(fecha.getTime())) {
       return texto;

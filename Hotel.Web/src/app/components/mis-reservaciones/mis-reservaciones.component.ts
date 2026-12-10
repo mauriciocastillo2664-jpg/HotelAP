@@ -22,7 +22,7 @@ import { HabitacionService } from '../../services/habitacion.service';
 import { ReservacionService } from '../../services/reservacion.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
 
-/** Parámetro MaxNochesPorReserva de la base de datos (el huésped no puede consultar los parámetros). */
+// el huésped no puede leer los parámetros, se copia MaxNochesPorReserva
 export const MAX_NOCHES_HUESPED = 30;
 
 function enteroValido(control: AbstractControl<number | null>): ValidationErrors | null {
@@ -41,7 +41,6 @@ function fechasValidas(grupo: AbstractControl): ValidationErrors | null {
   return contarNoches(inicio, fin) > MAX_NOCHES_HUESPED ? { demasiadasNoches: true } : null;
 }
 
-/** Datos de la reservación abierta: habitación, cuenta, abonos, factura e historial. */
 interface IDetalleReservacion {
   habitacion: IHabitacion | null;
   pago: IPago | null;
@@ -148,7 +147,6 @@ export class MisReservacionesComponent implements OnInit {
     return (this.detalle?.abonos ?? []).filter(abono => abono.estado === ABONO_CONFIRMADO);
   }
 
-  /** Lo que falta para cubrir el anticipo; 0 si ya se cubrió. */
   get anticipoPendiente(): number {
     const reservacion = this.seleccionada;
     if (!reservacion) {
@@ -172,7 +170,7 @@ export class MisReservacionesComponent implements OnInit {
     return this.criterios ? contarNoches(this.criterios.fechaInicio, this.criterios.fechaFin) : 0;
   }
 
-  /** Estimación del IVA (16 %) sobre el hospedaje; el monto final lo calcula el sistema. */
+  // estimado, el monto real lo calcula la base
   get impuestoEstimado(): number {
     return this.habitacion ? Math.round(this.habitacion.costoSinImpuestos * 0.16 * 100) / 100 : 0;
   }
@@ -200,7 +198,7 @@ export class MisReservacionesComponent implements OnInit {
       finalize(() => this.cargando = false)
     ).subscribe({
       next: ({ reservaciones, pagos }) => {
-        // La API devuelve solo las reservaciones del huésped; se filtra igual por seguridad.
+        // la api ya filtra por huésped, se filtra igual por seguridad
         this.reservaciones = reservaciones.filter(reservacion => reservacion.clienteId === clienteId);
         this.pagos = new Map(pagos.filter(pago => pago.reservacionId !== null).map(pago => [pago.reservacionId!, pago]));
         if (abrir !== null) {
@@ -237,8 +235,6 @@ export class MisReservacionesComponent implements OnInit {
   nombreEstadoPago(pago: IPago): string {
     return ESTADO_PAGO[pago.estadoPagoId] ?? `Estado #${pago.estadoPagoId}`;
   }
-
-  // ---- Detalle ----
 
   seleccionar(id: number): void {
     if (this.ocupado) {
@@ -307,8 +303,6 @@ export class MisReservacionesComponent implements OnInit {
   nombreHistorial(registro: IHistorialReservacion): string {
     return registro.estadoAnteriorId === null ? 'Reservación creada' : this.nombreEstado(registro.estadoNuevoId);
   }
-
-  // ---- Modificar y cancelar ----
 
   abrirModificar(): void {
     const reservacion = this.seleccionada;
@@ -406,8 +400,6 @@ export class MisReservacionesComponent implements OnInit {
     });
   }
 
-  // ---- Reservar ----
-
   abrirReserva(): void {
     if (this.ocupado) {
       return;
@@ -430,7 +422,7 @@ export class MisReservacionesComponent implements OnInit {
     this.formularioDatos.reset();
   }
 
-  /** Si la salida queda antes de la entrada, se corre un día después de la entrada. */
+  // la salida se corre para dejar al menos una noche
   ajustarSalida(): void {
     const { fechaInicio, fechaFin } = this.formularioBusqueda.getRawValue();
     if (fechaInicio && (!fechaFin || fechaFin <= fechaInicio)) {
@@ -532,8 +524,6 @@ export class MisReservacionesComponent implements OnInit {
     });
   }
 
-  // ---- Validaciones de la plantilla ----
-
   campoBusquedaInvalido(nombre: 'cantidadAdultos' | 'cantidadNinos'): boolean {
     const campo = this.formularioBusqueda.controls[nombre];
     return campo.touched && campo.invalid;
@@ -577,8 +567,6 @@ export class MisReservacionesComponent implements OnInit {
     return campo.touched && campo.invalid;
   }
 
-  // ---- Privados ----
-
   private cargarDetalle(reservacion: IReservacion): Observable<IDetalleReservacion> {
     const clienteId = this.clienteId ?? reservacion.clienteId;
     return forkJoin({
@@ -599,7 +587,6 @@ export class MisReservacionesComponent implements OnInit {
     );
   }
 
-  /** Vuelve a consultar la reservación y su cuenta después de modificarla o cancelarla. */
   private recargar(id: number, mensaje: string): void {
     this.cargandoDetalle = true;
     this.servicio.obtener(id).pipe(
@@ -629,7 +616,7 @@ export class MisReservacionesComponent implements OnInit {
     }
   }
 
-  /** La API responde con un mensaje genérico ante reglas de hospedaje; se agrega una pista concreta. */
+  // la api da un mensaje genérico, se agrega una pista
   private mensajeOperacion(error: unknown, alternativa: string, pista: string): string {
     const mensaje = mensajeErrorApi(error, alternativa);
     return mensaje.startsWith('La operación no cumple las reglas del hospedaje') ? `${alternativa} ${pista}` : mensaje;

@@ -11,7 +11,7 @@ export const autenticacionInterceptor: HttpInterceptorFn = (solicitud, siguiente
 
   const esActivacion = solicitud.url === `${environment.apiUrl}/Invitacion/Aceptar`;
 
-  // Nunca enviar credenciales a otros servidores ni al propio flujo de renovación.
+  // no mandar el token a otros servidores ni a la renovación
   if (!esApi || esAutenticacion || esActivacion || !autenticacion.autenticado()) {
     return siguiente(solicitud);
   }
@@ -25,7 +25,7 @@ export const autenticacionInterceptor: HttpInterceptorFn = (solicitud, siguiente
             return throwError(() => error);
           }
 
-          // Otra solicitud puede haber renovado mientras esta esperaba respuesta.
+          // otra solicitud pudo renovar mientras esta esperaba
           const actual = autenticacion.obtenerAccessToken();
           const renovacion = actual && actual !== token
             ? autenticacion.obtenerTokenVigente()

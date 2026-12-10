@@ -17,7 +17,6 @@ const TAMANO_USUARIOS = 100;
 
 export type FiltroResultado = 'todos' | 'Exito' | 'Fallido' | 'Denegado';
 
-/** Registro listo para mostrar: fecha local, textos legibles y nombre del usuario. */
 export interface IRegistroAuditoria extends IAuditoria {
   fecha: Date;
   dia: string;
@@ -75,7 +74,7 @@ export class AuditoriaComponent implements OnInit {
       .sort((a, b) => a.nombre.localeCompare(b.nombre));
   }
 
-  /** Registros que cumplen todos los filtros menos el de resultado (para los contadores). */
+  // sin el filtro de resultado, para los contadores
   private get sinFiltroResultado(): IRegistroAuditoria[] {
     const { texto, entidad, usuarioId, desde, hasta } = this.filtros.getRawValue();
     const busqueda = this.normalizar(texto.trim());
@@ -168,7 +167,6 @@ export class AuditoriaComponent implements OnInit {
     return resultado === 'Exito' ? 'estado-confirmada' : resultado === 'Denegado' ? 'estado-cancelada' : 'estado-pendiente';
   }
 
-  /** Enlace a la pantalla donde se puede revisar el registro afectado, si existe. */
   enlace(registro: IAuditoria): { ruta: string; texto: string } | null {
     switch (registro.entidad) {
       case 'Reservacion':
@@ -182,7 +180,7 @@ export class AuditoriaComponent implements OnInit {
     }
   }
 
-  /** Los nombres solo se pueden consultar con permiso de usuarios; sin él se muestra el número. */
+  // sin permiso de usuarios solo se ve el número
   private cargarUsuarios(): void {
     if (!this.autenticacion.tienePermiso('Usuarios.Gestionar')) {
       return;

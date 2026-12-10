@@ -13,7 +13,7 @@ export class AutenticacionService {
   private renovacionEnCurso: Observable<ISesionAutenticada> | null = null;
   private versionSesion = 0;
 
-  // Los tokens viven solamente en memoria. Recargar la página requiere ingresar otra vez.
+  // los tokens solo viven en memoria, al recargar hay que entrar de nuevo
   readonly usuario = computed(() => this.sesion()?.usuario ?? null);
   readonly autenticado = computed(() => this.sesion() !== null);
 
@@ -67,7 +67,7 @@ export class AutenticacionService {
     }
 
     const version = this.versionSesion;
-    // Compartir una única renovación evita reutilizar el mismo refresh token en paralelo.
+    // una sola renovación compartida para no usar el mismo refresh token dos veces
     this.renovacionEnCurso = this.http.post<IRespuesta<ISesionAutenticada>>(
       `${environment.apiUrl}/Autenticacion/Renovar`,
       { refreshToken: sesion.refreshToken }
@@ -96,7 +96,7 @@ export class AutenticacionService {
   }
 
   cerrarSesion(): Observable<void> {
-    // Esperar una renovación pendiente permite revocar el token más reciente.
+    // se espera la renovación pendiente para revocar el token más nuevo
     const sesionActual = this.renovacionEnCurso ?? of(this.sesion());
     return sesionActual.pipe(
       catchError(() => of(null)),

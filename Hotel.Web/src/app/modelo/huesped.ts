@@ -1,7 +1,6 @@
 import { ESTADO_RESERVACION, IReservacion } from './reservacion';
 import { ESTADO_PEDIDO, IPedido } from './restaurante';
 
-/** Agrupación de las reservaciones en la vista del huésped. */
 export type GrupoReservacion = 'proximas' | 'curso' | 'anteriores' | 'canceladas';
 
 export const GRUPOS_RESERVACION: readonly { id: GrupoReservacion; nombre: string; vacio: string }[] = [
@@ -11,7 +10,7 @@ export const GRUPOS_RESERVACION: readonly { id: GrupoReservacion; nombre: string
   { id: 'canceladas', nombre: 'Canceladas', vacio: 'No tenés reservaciones canceladas.' }
 ];
 
-/** Nombres del catálogo EstadosReservacion, por identificador (el huésped no consulta el catálogo). */
+// el huésped no puede leer el catálogo EstadosReservacion
 export const NOMBRES_ESTADO_RESERVACION: Record<number, string> = {
   [ESTADO_RESERVACION.pendientePago]: 'Pendiente de pago',
   [ESTADO_RESERVACION.confirmada]: 'Confirmada',
@@ -34,10 +33,7 @@ export function claseEstadoReservacion(id: number): string {
   }
 }
 
-/**
- * Grupo de la reservación. Una reservación pendiente o confirmada cuya salida ya pasó (no se presentó)
- * se muestra entre las anteriores.
- */
+// una pendiente o confirmada cuya salida ya pasó (no se presentó) va en anteriores
 export function grupoReservacion(reservacion: Pick<IReservacion, 'estadoReservacionId' | 'fechaFin'>, hoy: string): GrupoReservacion {
   switch (reservacion.estadoReservacionId) {
     case ESTADO_RESERVACION.enCurso: return 'curso';
@@ -47,7 +43,7 @@ export function grupoReservacion(reservacion: Pick<IReservacion, 'estadoReservac
   }
 }
 
-/** Las próximas, de la más cercana a la más lejana; el resto, de la más reciente a la más antigua. */
+// próximas de la más cercana, el resto de la más reciente
 export function ordenarReservaciones(reservaciones: IReservacion[], grupo: GrupoReservacion): IReservacion[] {
   const ascendente = grupo === 'proximas';
   return [...reservaciones].sort((a, b) => {
@@ -56,7 +52,6 @@ export function ordenarReservaciones(reservaciones: IReservacion[], grupo: Grupo
   });
 }
 
-/** Agrupación de los pedidos en la vista del huésped. */
 export type GrupoPedido = 'activos' | 'entregados' | 'cancelados';
 
 export const GRUPOS_PEDIDO: readonly { id: GrupoPedido; nombre: string; vacio: string }[] = [
@@ -73,7 +68,7 @@ export function grupoPedido(pedido: Pick<IPedido, 'estadoPedidoId'>): GrupoPedid
   }
 }
 
-/** Pasos que recorre el pedido; los de mesa no pasan por En camino. */
+// los de mesa no pasan por En camino
 export function pasosPedido(pedido: Pick<IPedido, 'modalidad'>): number[] {
   const pasos: number[] = [ESTADO_PEDIDO.pendiente, ESTADO_PEDIDO.confirmado, ESTADO_PEDIDO.enPreparacion, ESTADO_PEDIDO.listo];
   if (pedido.modalidad !== 'Mesa') {
@@ -83,7 +78,7 @@ export function pasosPedido(pedido: Pick<IPedido, 'modalidad'>): number[] {
   return pasos;
 }
 
-/** Fechas del servidor sin zona: se leen como hora local, igual que en el resto de la aplicación. */
+// fechas sin zona se leen como hora local
 export function compararFechasDesc(a: string, b: string): number {
   return b.localeCompare(a);
 }
@@ -93,13 +88,12 @@ export function textoHuespedes(adultos: number, ninos: number): string {
   return ninos > 0 ? `${textoAdultos} · ${ninos} ${ninos === 1 ? 'niño' : 'niños'}` : textoAdultos;
 }
 
-/** Convierte AAAA-MM-DD en fecha local para mostrarla sin desfase de zona horaria. */
+// evita que la fecha se corra por la zona horaria
 export function fechaLocal(texto: string): Date {
   const [anio, mes, dia] = texto.split('-').map(Number);
   return new Date(anio, mes - 1, dia);
 }
 
-/** Línea de factura con lo necesario para reconocer un platillo. */
 interface ILineaFacturaPlatillo {
   tipoConcepto: string;
   descripcion: string;
@@ -107,11 +101,9 @@ interface ILineaFacturaPlatillo {
   precioUnitario: number;
 }
 
-/**
- * Nombres de los platillos del pedido tomados de sus facturas (el huésped no puede consultar el menú).
- * La factura del pedido trae el nombre tal cual; la de la estadía lo trae como "Nombre (pedido #N, Modalidad)".
- * Cada línea del pedido se empareja con la primera línea libre de igual cantidad y precio.
- */
+// el huésped no ve el menú, así que los nombres salen de las facturas;
+// la de la estadía los trae como "Nombre (pedido #N, Modalidad)" y cada línea
+// se empareja con la primera libre de igual cantidad y precio
 export function nombresPlatillos(
   pedidoId: number,
   detalles: readonly { id: number; cantidad: number; precioUnitario: number }[],
