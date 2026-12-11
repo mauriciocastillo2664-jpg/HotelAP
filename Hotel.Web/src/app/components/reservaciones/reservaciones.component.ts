@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { Observable, catchError, finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { ICliente } from '../../modelo/cliente';
 import { IHabitacion } from '../../modelo/habitacion';
@@ -12,6 +12,7 @@ import {
 } from '../../modelo/reservacion';
 import { ITipoHabitacion } from '../../modelo/tipo-habitacion';
 import { ColonesPipe } from '../../pipes/colones.pipe';
+import { CrearReservacionComponent } from '../crear-reservacion/crear-reservacion.component';
 import { AutenticacionService } from '../../services/autenticacion.service';
 import { ClienteService } from '../../services/cliente.service';
 import { HabitacionService } from '../../services/habitacion.service';
@@ -37,7 +38,7 @@ function fechasValidas(grupo: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-reservaciones',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, ColonesPipe, RouterLink],
+  imports: [ReactiveFormsModule, DatePipe, ColonesPipe, CrearReservacionComponent],
   templateUrl: './reservaciones.component.html',
   styleUrl: './reservaciones.component.css'
 })
@@ -82,6 +83,7 @@ export class ReservacionesComponent implements OnInit {
   huespedes: IHuespedReservacion[] = [];
   historial: IHistorialReservacion[] = [];
   accion: 'modificar' | 'cancelar' | null = null;
+  creandoReservacion = false;
 
   cargando = false;
   cargandoEstados = false;
@@ -207,6 +209,31 @@ export class ReservacionesComponent implements OnInit {
       },
       error: error => this.error = mensajeErrorApi(error, 'No se pudieron consultar los datos de la reservación.')
     });
+  }
+
+  @ViewChild('ventanaNueva') set ventanaNueva(ref: ElementRef<HTMLDialogElement> | undefined) {
+    if (ref && !ref.nativeElement.open) {
+      ref.nativeElement.showModal();
+    }
+  }
+
+  @ViewChild(CrearReservacionComponent) private crear?: CrearReservacionComponent;
+
+  abrirNueva(): void {
+    this.limpiarAvisos();
+    this.creandoReservacion = true;
+  }
+
+  cerrarNueva(): void {
+    // mientras se guarda no se cierra, para no perder la respuesta de la api
+    if (!this.crear?.guardando) {
+      this.creandoReservacion = false;
+    }
+  }
+
+  verCreada(id: number): void {
+    this.creandoReservacion = false;
+    this.seleccionar(id);
   }
 
   cerrarDetalle(): void {

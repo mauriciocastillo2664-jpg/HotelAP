@@ -28,6 +28,17 @@ describe('RestauranteService', () => {
     expect(resultado.length).toBe(101);
   });
 
+  it('subirImagenPlatillo manda el archivo como formulario y devuelve la dirección', () => {
+    let direccion = '';
+    const archivo = new File(['x'], 'cafe.jpg', { type: 'image/jpeg' });
+    servicio.subirImagenPlatillo(archivo).subscribe(url => direccion = url);
+    const solicitud = http.expectOne(`${api}/Imagen/Platillo`);
+    expect(solicitud.request.method).toBe('POST');
+    expect((solicitud.request.body as FormData).get('archivo')).toEqual(jasmine.any(File));
+    solicitud.flush(ok('https://localhost:7076/imagenes/platillos/b.jpg'));
+    expect(direccion).toBe('https://localhost:7076/imagenes/platillos/b.jpg');
+  });
+
   it('crearCategoria envía una categoría activa', () => {
     servicio.crearCategoria('Postres').subscribe();
     const solicitud = http.expectOne(`${api}/CategoriaPlatillo/Insertar`);

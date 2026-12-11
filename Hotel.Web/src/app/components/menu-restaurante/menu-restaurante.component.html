@@ -176,10 +176,34 @@
                   </small>
                 </div>
                 <div class="field field-wide">
-                  <label for="platillo-imagen">Dirección de la imagen</label>
+                  <label for="platillo-archivo">Imagen del platillo</label>
+                  <div class="imagen-platillo">
+                    @if (imagenActual; as url) {
+                      <img class="foto-platillo foto-platillo-grande" [src]="url" alt="Vista previa de la imagen del platillo">
+                    } @else {
+                      <span class="foto-platillo foto-platillo-grande foto-vacia" aria-hidden="true">Sin imagen</span>
+                    }
+                    <div class="imagen-platillo-opciones">
+                      <input #archivoImagenEntrada id="platillo-archivo" type="file" accept="image/jpeg,image/png,image/webp"
+                             (change)="elegirImagen($event)" aria-describedby="platillo-archivo-ayuda platillo-archivo-error">
+                      <small id="platillo-archivo-ayuda">Opcional. JPG, PNG o WebP de hasta 2 MB; se sube al guardar el platillo.</small>
+                      <span id="platillo-archivo-error" class="field-error">{{ errorImagen }}</span>
+                      @if (imagenActual) {
+                        <button type="button" class="text-button" (click)="quitarImagen(archivoImagenEntrada)" [disabled]="guardando">
+                          Quitar imagen
+                        </button>
+                      }
+                    </div>
+                  </div>
+                </div>
+                <div class="field field-wide">
+                  <label for="platillo-imagen">O la dirección de una imagen</label>
                   <input id="platillo-imagen" formControlName="imagenUrl" maxlength="300" autocomplete="off"
-                         placeholder="Por ejemplo: /assets/menu/casado.jpg" aria-describedby="platillo-imagen-ayuda">
-                  <small id="platillo-imagen-ayuda">Opcional. Una ruta del sitio o una dirección https.</small>
+                         placeholder="Por ejemplo: /assets/menu/casado.jpg" aria-describedby="platillo-imagen-ayuda"
+                         [readonly]="!!archivoImagen">
+                  <small id="platillo-imagen-ayuda">
+                    {{ archivoImagen ? 'Se usará la imagen elegida del dispositivo.' : 'Una ruta del sitio o una dirección https.' }}
+                  </small>
                 </div>
                 <div class="field field-wide opciones-platillo">
                   <label class="check">
@@ -248,8 +272,17 @@
               @for (platillo of filtrados; track platillo.id) {
                 <tr [class.selected]="seleccionado?.id === platillo.id" [class.inactive]="!platillo.activo">
                   <td>
-                    <strong>{{ platillo.nombre }}</strong>
-                    <small>{{ platillo.descripcion || 'Sin descripción' }}</small>
+                    <span class="platillo-con-foto">
+                      @if (platillo.imagenUrl) {
+                        <img class="foto-platillo" [src]="platillo.imagenUrl" alt="" loading="lazy">
+                      } @else {
+                        <span class="foto-platillo foto-vacia" aria-hidden="true"></span>
+                      }
+                      <span>
+                        <strong>{{ platillo.nombre }}</strong>
+                        <small>{{ platillo.descripcion || 'Sin descripción' }}</small>
+                      </span>
+                    </span>
                   </td>
                   <td>{{ nombreCategoria(platillo.categoriaId) }}<small>{{ platillo.esBebida ? 'Bebida' : 'Comida' }}</small></td>
                   <td class="numero">{{ platillo.precio | colones }}</td>

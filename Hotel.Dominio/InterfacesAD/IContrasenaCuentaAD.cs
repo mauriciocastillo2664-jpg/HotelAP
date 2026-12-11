@@ -15,7 +15,8 @@ public interface IContrasenaCuentaAD
         CancellationToken cancellationToken = default);
 
     Task<Respuesta<bool>> RestablecerAsync(
-        string token,
+        string identificador,
+        string codigo,
         string nueva,
         CancellationToken cancellationToken = default);
 }

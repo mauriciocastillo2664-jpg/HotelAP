@@ -68,9 +68,14 @@ public class ContrasenaCuentaLN : IContrasenaCuentaLN
         TRestablecerContrasena datos,
         CancellationToken cancellationToken = default)
     {
-        if (datos == null || !TokenValido(datos.Token))
+        if (datos == null || string.IsNullOrWhiteSpace(datos.Identificador) || datos.Identificador.Trim().Length > 150)
         {
-            return CrearError("Indicá un token de recuperación con formato válido.");
+            return CrearError("Indique el usuario o correo con el que pidió el código.");
+        }
+
+        if (!CodigoValido(datos.Codigo))
+        {
+            return CrearError("El código tiene 6 dígitos.");
         }
 
         if (!ContrasenaNuevaValida(datos.NuevaContrasena))
@@ -79,7 +84,8 @@ public class ContrasenaCuentaLN : IContrasenaCuentaLN
         }
 
         return await _contrasenas.RestablecerAsync(
-            token: datos.Token,
+            identificador: datos.Identificador.Trim(),
+            codigo: datos.Codigo,
             nueva: datos.NuevaContrasena,
             cancellationToken: cancellationToken);
     }
@@ -89,22 +95,9 @@ public class ContrasenaCuentaLN : IContrasenaCuentaLN
         return contrasena != null && contrasena.Length >= 12 && contrasena.Length <= 128;
     }
 
-    private static bool TokenValido(string? token)
+    private static bool CodigoValido(string? codigo)
     {
-        if (string.IsNullOrEmpty(token) || token.Length < 43 || token.Length > 512)
-        {
-            return false;
-        }
-
-        foreach (char caracter in token)
-        {
-            if (!char.IsAsciiLetterOrDigit(caracter) && caracter != '-' && caracter != '_')
-            {
-                return false;
-            }
-        }
-
-        return true;
+        return codigo != null && codigo.Length == 6 && codigo.All(char.IsAsciiDigit);
     }
 
     private static Respuesta<bool> CrearError(string mensaje, int estadoHttp = 400)

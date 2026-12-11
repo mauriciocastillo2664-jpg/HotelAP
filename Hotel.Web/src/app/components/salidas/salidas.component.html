@@ -91,7 +91,10 @@
         </div>
         <button type="button" class="text-button" (click)="finalizada = null">Cerrar</button>
       </div>
-      <p class="help">La reservación quedó Completada y la habitación pasó a En limpieza.</p>
+      <p class="help">
+        La reservación quedó Completada y la habitación pasó a En limpieza.
+        La factura se envía al correo del cliente{{ correoCliente(registro.reservacion.clienteId) ? ' (' + correoCliente(registro.reservacion.clienteId) + ')' : '' }}.
+      </p>
       @if (registro.factura; as factura) {
         <dl class="montos factura">
           <div><dt>Factura</dt><dd><strong>{{ factura.numeroFactura }}</strong></dd></div>
@@ -104,6 +107,17 @@
           <div class="monto-total"><dt>Total</dt><dd>{{ factura.total | colones }}</dd></div>
           <div><dt>Pagado</dt><dd>{{ factura.totalPagado | colones }}</dd></div>
         </dl>
+        <div class="option-list">
+          <button type="button" class="button button-secondary" (click)="reenviarFactura(factura)" [disabled]="enviando">
+            {{ enviando ? 'Enviando…' : 'Reenviar por correo' }}
+          </button>
+        </div>
+        @if (mensajeEnvio) {
+          <div class="message message-success" role="status">{{ mensajeEnvio }}</div>
+        }
+        @if (errorEnvio) {
+          <div class="message message-error" role="alert">{{ errorEnvio }}</div>
+        }
       } @else {
         <div class="message message-success">Se emitió la factura de la estadía. Puede consultarla en Facturas.</div>
       }

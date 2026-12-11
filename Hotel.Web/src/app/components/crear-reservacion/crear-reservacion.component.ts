@@ -1,8 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, output } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import { ICliente } from '../../modelo/cliente';
 import { fotoDelTipo } from '../../modelo/habitacion';
@@ -47,7 +46,7 @@ interface ICriterios {
 @Component({
   selector: 'app-crear-reservacion',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, ColonesPipe, RouterLink],
+  imports: [ReactiveFormsModule, DatePipe, ColonesPipe],
   templateUrl: './crear-reservacion.component.html',
   styleUrl: './crear-reservacion.component.css'
 })
@@ -62,8 +61,12 @@ export class CrearReservacionComponent implements OnInit {
 
   readonly maxNoches = MAX_NOCHES;
   readonly hoy = fechaIso(new Date());
-  readonly puedeVerReservaciones = this.autenticacion.tienePermiso('Reservaciones.Leer');
   readonly puedeBuscarClientes = this.autenticacion.tienePermiso('Clientes.Leer');
+
+  // se abre en ventana desde reservaciones, que es la que refresca la lista y muestra el detalle
+  readonly reservacionCreada = output<IReservacion>();
+  readonly verReservacion = output<number>();
+  readonly cerrar = output<void>();
 
   readonly formularioBusqueda = this.constructorFormulario.group({
     fechaInicio: this.constructorFormulario.nonNullable.control(this.hoy, Validators.required),
@@ -297,7 +300,10 @@ export class CrearReservacionComponent implements OnInit {
       takeUntilDestroyed(this.destruir),
       finalize(() => this.guardando = false)
     ).subscribe({
-      next: reservacion => this.creada = reservacion,
+      next: reservacion => {
+        this.creada = reservacion;
+        this.reservacionCreada.emit(reservacion);
+      },
       error: error => this.error = this.mensajeCreacion(error)
     });
   }

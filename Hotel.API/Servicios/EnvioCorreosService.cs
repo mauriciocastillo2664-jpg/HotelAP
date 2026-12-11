@@ -22,7 +22,7 @@ public class EnvioCorreosService : BackgroundService
         _scopes = scopes;
         _envio = envio;
         _logger = logger;
-        _minutosRecuperacion = Math.Clamp(configuracion.GetValue<int?>("Recuperacion:MinutosVigencia") ?? 30, 1, 60);
+        _minutosRecuperacion = Math.Clamp(configuracion.GetValue<int?>("Recuperacion:MinutosVigencia") ?? 15, 1, 60);
         _minutosInvitacion = Math.Clamp(configuracion.GetValue<int?>("Invitaciones:MinutosVigencia") ?? 60, 1, 1440);
         _intervaloSegundos = Math.Clamp(configuracion.GetValue<int?>("Correo:IntervaloSegundos") ?? 15, 1, 300);
     }

@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -54,6 +55,7 @@ builder.Services.AddScoped<IInvitacionCuentaLN, InvitacionCuentaLN>();
 builder.Services.AddHostedService<EnvioCorreosService>();
 builder.Services.AgregarCorsWeb(builder.Configuration);
 builder.Services.AddScoped<IRestauranteFinanzasAD, RestauranteFinanzasAD>();
+builder.Services.AddSingleton<AlmacenImagenes>();
 
 var issuer = builder.Configuration["Jwt:Issuer"];
 var audience = builder.Configuration["Jwt:Audience"];
@@ -215,6 +217,16 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors(CorsConfiguracion.NombrePolitica);
 app.UseHttpsRedirection();
+
+// imágenes subidas desde la web (platillos)
+string carpetaImagenes = AlmacenImagenes.Carpeta(app.Environment);
+Directory.CreateDirectory(carpetaImagenes);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(carpetaImagenes),
+    RequestPath = AlmacenImagenes.RutaPublica,
+    OnPrepareResponse = contexto => contexto.Context.Response.Headers.XContentTypeOptions = "nosniff"
+});
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

@@ -1,7 +1,7 @@
 import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { finalize, forkJoin } from 'rxjs';
+import { finalize, forkJoin, of, switchMap } from 'rxjs';
 import { montoValido } from '../../modelo/finanzas';
 import { ICategoriaPlatillo, IPlatillo } from '../../modelo/restaurante';
 import { ColonesPipe } from '../../pipes/colones.pipe';
@@ -9,6 +9,9 @@ import { RestauranteService } from '../../services/restaurante.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
 
 const PRECIO_MAXIMO = 99999999.99;
+// igual que en la api
+export const IMAGEN_MAXIMA = 2 * 1024 * 1024;
+const TIPOS_IMAGEN = ['image/jpeg', 'image/png', 'image/webp'];
 
 function precioConDecimales(control: AbstractControl<number | null>): ValidationErrors | null {
   return control.value === null || montoValido(control.value) ? null : { decimales: true };
@@ -64,6 +67,9 @@ export class MenuRestauranteComponent implements OnInit {
   categoriaEditada: ICategoriaPlatillo | null = null;
   editorCategoriaAbierto = false;
   accion: AccionEstado | null = null;
+  archivoImagen: File | null = null;
+  vistaPrevia: string | null = null;
+  errorImagen = '';
 
   cargando = false;
   guardando = false;
@@ -85,6 +91,10 @@ export class MenuRestauranteComponent implements OnInit {
         || (platillo.descripcion ?? '').toLowerCase().includes(texto))
       .sort((a, b) => this.nombreCategoria(a.categoriaId).localeCompare(this.nombreCategoria(b.categoriaId))
         || a.nombre.localeCompare(b.nombre));
+  }
+
+  get imagenActual(): string | null {
+    return this.vistaPrevia ?? (this.formulario.controls.imagenUrl.value.trim() || null);
   }
 
   get totalVisibles(): number {
@@ -137,6 +147,7 @@ export class MenuRestauranteComponent implements OnInit {
     this.limpiarMensajes();
     this.seleccionado = null;
     this.editorAbierto = true;
+    this.limpiarImagen();
     this.formulario.reset({
       nombre: '', categoriaId: this.filtroCategoria ?? this.categoriasActivas[0]?.id ?? null, precio: null,
       tiempoPreparacion: 10, descripcion: '', imagenUrl: '', esBebida: false, disponible: true
@@ -148,6 +159,7 @@ export class MenuRestauranteComponent implements OnInit {
     this.limpiarMensajes();
     this.seleccionado = platillo;
     this.editorAbierto = true;
+    this.limpiarImagen();
     this.formulario.reset({
       nombre: platillo.nombre, categoriaId: platillo.categoriaId, precio: platillo.precio,
       tiempoPreparacion: platillo.tiempoPreparacion, descripcion: platillo.descripcion ?? '',
@@ -167,7 +179,44 @@ export class MenuRestauranteComponent implements OnInit {
     if (!this.guardando) {
       this.editorAbierto = false;
       this.seleccionado = null;
+      this.limpiarImagen();
     }
+  }
+
+  elegirImagen(evento: Event): void {
+    const entrada = evento.target as HTMLInputElement;
+    const archivo = entrada.files?.[0];
+    this.errorImagen = '';
+    if (!archivo) {
+      return;
+    }
+    if (!TIPOS_IMAGEN.includes(archivo.type) || archivo.size > IMAGEN_MAXIMA) {
+      this.errorImagen = 'Elija una imagen JPG, PNG o WebP de hasta 2 MB.';
+      entrada.value = '';
+      return;
+    }
+    this.limpiarImagen();
+    this.archivoImagen = archivo;
+    this.vistaPrevia = URL.createObjectURL(archivo);
+    this.formulario.controls.imagenUrl.setValue('');
+  }
+
+  quitarImagen(entrada?: HTMLInputElement): void {
+    this.limpiarImagen();
+    this.formulario.controls.imagenUrl.setValue('');
+    if (entrada) {
+      entrada.value = '';
+    }
+  }
+
+  // la vista previa ocupa memoria del navegador hasta que se libera
+  private limpiarImagen(): void {
+    if (this.vistaPrevia) {
+      URL.revokeObjectURL(this.vistaPrevia);
+    }
+    this.vistaPrevia = null;
+    this.archivoImagen = null;
+    this.errorImagen = '';
   }
 
   campoInvalido(campo: keyof typeof this.formulario.controls): boolean {
@@ -187,6 +236,7 @@ export class MenuRestauranteComponent implements OnInit {
     }
     const valores = this.formulario.getRawValue();
     const anterior = this.seleccionado;
+    const archivo = this.archivoImagen;
     const platillo: IPlatillo = {
       id: anterior?.id ?? 0,
       categoriaId: valores.categoriaId ?? 0,
@@ -200,7 +250,12 @@ export class MenuRestauranteComponent implements OnInit {
       activo: anterior?.activo ?? true
     };
     this.guardando = true;
-    (anterior ? this.servicio.modificarPlatillo(platillo) : this.servicio.crearPlatillo(platillo)).pipe(
+    // la imagen se sube hasta guardar, así no quedan archivos sueltos si se cancela
+    (archivo ? this.servicio.subirImagenPlatillo(archivo) : of(platillo.imagenUrl)).pipe(
+      switchMap(imagenUrl => {
+        const datos = { ...platillo, imagenUrl };
+        return anterior ? this.servicio.modificarPlatillo(datos) : this.servicio.crearPlatillo(datos);
+      }),
       takeUntilDestroyed(this.destruir),
       finalize(() => this.guardando = false)
     ).subscribe({
@@ -209,6 +264,7 @@ export class MenuRestauranteComponent implements OnInit {
         this.mensaje = anterior ? `Se guardaron los cambios de «${guardado.nombre}».` : `Se agregó «${guardado.nombre}» al menú.`;
         this.editorAbierto = false;
         this.seleccionado = null;
+        this.limpiarImagen();
       },
       error: error => this.error = this.mensajeGuardado(error, 'No se pudo guardar el platillo.',
         'Ya existe un platillo con ese nombre.')

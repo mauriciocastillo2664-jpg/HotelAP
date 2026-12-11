@@ -14,17 +14,20 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
     private readonly IAutorizacionLN _autorizacion;
 
     private readonly IRestauranteFinanzasAD _procedimientos;
+    private readonly ICorreoFacturaLN _correoFactura;
 
     public PedidoRestauranteLN(
         IUnidadTrabajoEF unidadDeTrabajo,
         IMapper mapper,
         IAutorizacionLN autorizacion,
         ILogger<PedidoRestauranteLN> logger,
-        IRestauranteFinanzasAD procedimientos)
+        IRestauranteFinanzasAD procedimientos,
+        ICorreoFacturaLN correoFactura)
         : base(unidadDeTrabajo, logger, mapper)
     {
         _autorizacion = autorizacion;
         _procedimientos = procedimientos;
+        _correoFactura = correoFactura;
     }
 
     // La identidad llega desde claims validados y se contrasta con permisos y pertenencia en la base.
@@ -250,6 +253,8 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
         {
             return Fallar<TFactura>(resultado.Error, resultado.EstadoHttp);
         }
+
+        await _correoFactura.EncolarAsync(resultado.Data, usuarioId, cancellationToken);
 
         var factura = await _unidadDeTrabajo.Repositorio<Factura>().Consultar()
             .Where(registro => registro.Id == resultado.Data)

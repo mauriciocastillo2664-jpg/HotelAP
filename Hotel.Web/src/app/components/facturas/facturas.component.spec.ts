@@ -1,5 +1,6 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { ICliente } from '../../modelo/cliente';
 import { IFactura } from '../../modelo/finanzas';
 import { IReservacion } from '../../modelo/reservacion';
@@ -21,7 +22,7 @@ describe('FacturasComponent', () => {
 
   function crear(permisos = ['Facturas.Ver', 'Clientes.Leer']): void {
     const reservaciones = jasmine.createSpyObj<ReservacionService>('ReservacionService', ['listarTodas']);
-    finanzas = jasmine.createSpyObj<FinanzasService>('FinanzasService', ['listarFacturasCliente', 'listarDetallesFactura']);
+    finanzas = jasmine.createSpyObj<FinanzasService>('FinanzasService', ['listarFacturasCliente', 'listarDetallesFactura', 'enviarFactura']);
     clientes = jasmine.createSpyObj<ClienteService>('ClienteService', ['obtener']);
     reservaciones.listarTodas.and.returnValue(of([
       { id: 1, codigo: 'HOT-2026-12-00001', clienteId: 8 }, { id: 2, codigo: 'HOT-2026-12-00002', clienteId: 9 },
@@ -33,7 +34,7 @@ describe('FacturasComponent', () => {
     finanzas.listarDetallesFactura.and.returnValue(of([
       { id: 1, facturaId: 2, tipoConcepto: 'CargoAdicional', descripcion: 'Lavandería', cantidad: 1, precioUnitario: 5000, subtotal: 5000 }
     ]));
-    clientes.obtener.and.callFake(id => of({ id, nombres: id === 9 ? 'Lucía' : 'Ana', apellidos: 'Mora', numeroIdentificacion: '1-1111-1111' } as ICliente));
+    clientes.obtener.and.callFake(id => of({ id, nombres: id === 9 ? 'Lucía' : 'Ana', apellidos: 'Mora', numeroIdentificacion: '1-1111-1111', email: id === 9 ? 'lucia@correo.com' : 'ana@correo.com' } as ICliente));
     TestBed.configureTestingModule({
       providers: [
         { provide: ReservacionService, useValue: reservaciones },
@@ -79,5 +80,26 @@ describe('FacturasComponent', () => {
     expect(componente.identificacionCliente(9)).toBe('1-1111-1111');
     componente.cerrar();
     expect(componente.seleccionada).toBeNull();
+  });
+
+  it('envía la factura por correo y avisa a qué dirección', () => {
+    crear();
+    finanzas.enviarFactura.and.returnValue(of(true));
+    const elegida = componente.facturas[0];
+    componente.seleccionar(elegida);
+    componente.enviarCorreo(elegida);
+    expect(finanzas.enviarFactura).toHaveBeenCalledWith(2);
+    expect(componente.mensajeEnvio).toContain('lucia@correo.com');
+    expect(componente.enviando).toBeFalse();
+  });
+
+  it('muestra el error de la api si no se pudo enviar', () => {
+    crear();
+    finanzas.enviarFactura.and.returnValue(throwError(() => new HttpErrorResponse({
+      status: 400, error: { success: false, error: 'El cliente no tiene un correo registrado.' }
+    })));
+    componente.enviarCorreo(componente.facturas[0]);
+    expect(componente.mensajeEnvio).toBe('');
+    expect(componente.error).toContain('no tiene un correo');
   });
 });

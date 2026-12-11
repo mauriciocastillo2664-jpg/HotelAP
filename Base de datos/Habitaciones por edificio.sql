@@ -76,12 +76,18 @@ INNER JOIN (VALUES (N'Simple', 'simple'), (N'Doble Estándar', 'doble'), (N'Fami
                    (N'Suite Ejecutiva', 'suite-ejecutiva'), (N'Suite Presidencial', 'suite-presidencial')) f(Tipo, Archivo)
         ON f.Tipo = n.Tipo;
 
+-- la amenidad se llamaba Cocineta en la primera versión de la base
+UPDATE Amenidades SET Nombre = N'Cocina equipada'
+WHERE Nombre = N'Cocineta' AND NOT EXISTS (SELECT 1 FROM Amenidades WHERE Nombre = N'Cocina equipada');
+UPDATE TiposHabitacion SET Descripcion = N'Dos ambientes con cocina equipada'
+WHERE Nombre = N'Familiar' AND Descripcion = N'Dos ambientes con cocineta';
+
 INSERT INTO HabitacionAmenidades (HabitacionId, AmenidadId)
 SELECT h.Id, a.Id
 FROM (VALUES
     (N'Simple', N'Aire acondicionado'), (N'Simple', N'Smart TV'), (N'Simple', N'WiFi'),
     (N'Doble Estándar', N'Aire acondicionado'), (N'Doble Estándar', N'Smart TV'), (N'Doble Estándar', N'WiFi'), (N'Doble Estándar', N'Minibar'),
-    (N'Familiar', N'Aire acondicionado'), (N'Familiar', N'Smart TV'), (N'Familiar', N'WiFi'), (N'Familiar', N'Minibar'), (N'Familiar', N'Cocineta'),
+    (N'Familiar', N'Aire acondicionado'), (N'Familiar', N'Smart TV'), (N'Familiar', N'WiFi'), (N'Familiar', N'Minibar'), (N'Familiar', N'Cocina equipada'),
     (N'Suite Ejecutiva', N'Aire acondicionado'), (N'Suite Ejecutiva', N'Smart TV'), (N'Suite Ejecutiva', N'WiFi'), (N'Suite Ejecutiva', N'Minibar'),
     (N'Suite Ejecutiva', N'Balcón'), (N'Suite Ejecutiva', N'Vista al mar'), (N'Suite Ejecutiva', N'Cama king'),
     (N'Suite Presidencial', N'Aire acondicionado'), (N'Suite Presidencial', N'Smart TV'), (N'Suite Presidencial', N'WiFi'), (N'Suite Presidencial', N'Minibar'),

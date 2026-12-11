@@ -2253,10 +2253,10 @@ INSERT INTO TiposHabitacion (Nombre, Descripcion, CapacidadAdultos, CapacidadNin
 ('Doble Estándar', 'Dos camas dobles', 2, 2, 85.00, 2, 20.00),
 ('Suite Ejecutiva', 'Sala de estar y cama king', 2, 1, 160.00, 2, 30.00),
 ('Suite Presidencial', 'Jacuzzi, comedor y vista al mar', 4, 2, 350.00, 2, 40.00),
-('Familiar', 'Dos ambientes con cocineta', 4, 3, 140.00, 4, 18.00);
+('Familiar', 'Dos ambientes con cocina equipada', 4, 3, 140.00, 4, 18.00);
 
 INSERT INTO Amenidades (Nombre) VALUES
-('Aire acondicionado'), ('Smart TV'), ('WiFi'), ('Minibar'), ('Balcón'), ('Vista al mar'), ('Cama king'), ('Jacuzzi'), ('Cocineta');
+('Aire acondicionado'), ('Smart TV'), ('WiFi'), ('Minibar'), ('Balcón'), ('Vista al mar'), ('Cama king'), ('Jacuzzi'), ('Cocina equipada');
 
 -- el trigger guarda el estado inicial de cada habitación en la bitácora
 -- el edificio va como prefijo del número; tipos: 1 simple, 2 doble, 3 suite ejecutiva, 4 presidencial, 5 familiar
@@ -2296,7 +2296,7 @@ SELECT h.Id, a.Id
 FROM (VALUES
     ('Simple', 'Aire acondicionado'), ('Simple', 'Smart TV'), ('Simple', 'WiFi'),
     ('Doble Estándar', 'Aire acondicionado'), ('Doble Estándar', 'Smart TV'), ('Doble Estándar', 'WiFi'), ('Doble Estándar', 'Minibar'),
-    ('Familiar', 'Aire acondicionado'), ('Familiar', 'Smart TV'), ('Familiar', 'WiFi'), ('Familiar', 'Minibar'), ('Familiar', 'Cocineta'),
+    ('Familiar', 'Aire acondicionado'), ('Familiar', 'Smart TV'), ('Familiar', 'WiFi'), ('Familiar', 'Minibar'), ('Familiar', 'Cocina equipada'),
     ('Suite Ejecutiva', 'Aire acondicionado'), ('Suite Ejecutiva', 'Smart TV'), ('Suite Ejecutiva', 'WiFi'), ('Suite Ejecutiva', 'Minibar'),
     ('Suite Ejecutiva', 'Balcón'), ('Suite Ejecutiva', 'Vista al mar'), ('Suite Ejecutiva', 'Cama king'),
     ('Suite Presidencial', 'Aire acondicionado'), ('Suite Presidencial', 'Smart TV'), ('Suite Presidencial', 'WiFi'), ('Suite Presidencial', 'Minibar'),

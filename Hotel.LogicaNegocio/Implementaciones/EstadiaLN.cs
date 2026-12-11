@@ -12,14 +12,16 @@ namespace Hotel.LogicaNegocio.Implementaciones;
 public class EstadiaLN : BaseHospedajeLN<EstadiaLN>, IEstadiaLN
 {
     private readonly IHospedajeAD _hospedaje;
+    private readonly ICorreoFacturaLN _correoFactura;
 
     public EstadiaLN(
         IUnidadTrabajoEF unidad,
         IMapper mapper,
-        ILogger<EstadiaLN> logger, IHospedajeAD hospedaje)
+        ILogger<EstadiaLN> logger, IHospedajeAD hospedaje, ICorreoFacturaLN correoFactura)
         : base(unidad, mapper, logger)
     {
         _hospedaje = hospedaje;
+        _correoFactura = correoFactura;
     }
 
     public async Task<Respuesta<List<TEstadia>>> ListarAsync(int reservacionId, int usuarioId, int pagina = 1, int tamanoPagina = 20, CancellationToken cancellationToken = default)
@@ -97,7 +99,15 @@ public async Task<Respuesta<bool>> CheckInAsync(
             ["@UsuarioId"] = usuarioId
         };
 
-        return await _hospedaje.EjecutarOperacionAsync(
+        var resultado = await _hospedaje.EjecutarOperacionAsync(
             OperacionHospedaje.CheckOut, parametros, cancellationToken);
+
+        // el check-out emite la factura con saldo cero, así que ya va cancelada
+        if (resultado.Success)
+        {
+            await _correoFactura.EncolarPorReservacionAsync(reservacionId, usuarioId, cancellationToken);
+        }
+
+        return resultado;
     }
 }

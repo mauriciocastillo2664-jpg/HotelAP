@@ -51,6 +51,14 @@ export class RestauranteService {
       .pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
+  // devuelve la dirección donde quedó la imagen
+  subirImagenPlatillo(archivo: File): Observable<string> {
+    const datos = new FormData();
+    datos.append('archivo', archivo, archivo.name);
+    return this.http.post<IRespuesta<string>>(`${this.api}/Imagen/Platillo`, datos)
+      .pipe(map(respuesta => extraerDatos(respuesta)));
+  }
+
   listarPedidosCliente(clienteId: number): Observable<IPedido[]> {
     return this.http.get<IRespuesta<IPedido[]>>(`${this.api}/PedidoRestaurante/cliente/${clienteId}`, {
       params: { pagina: 1, tamanoPagina: TAMANO_PAGINA }

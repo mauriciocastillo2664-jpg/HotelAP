@@ -308,6 +308,9 @@
             <ul class="platillos">
               @for (platillo of platillosVisibles; track platillo.id) {
                 <li class="platillo" [class.agotado]="!platillo.disponible" [class.en-carrito]="cantidadEnCarrito(platillo.id) > 0">
+                  @if (platillo.imagenUrl) {
+                    <img class="foto-platillo foto-platillo-tarjeta" [src]="platillo.imagenUrl" alt="" loading="lazy">
+                  }
                   <div class="platillo-info">
                     <strong>{{ platillo.nombre }}</strong>
                     <small>{{ platillo.descripcion || nombreCategoria(platillo.categoriaId) }}</small>

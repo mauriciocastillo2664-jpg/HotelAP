@@ -46,8 +46,10 @@ export class FacturasComponent implements OnInit {
 
   cargando = false;
   cargandoDetalle = false;
+  enviando = false;
   errorLista = '';
   error = '';
+  mensajeEnvio = '';
 
   get filtradas(): IFactura[] {
     const texto = this.filtro.value.trim().toLowerCase();
@@ -111,6 +113,7 @@ export class FacturasComponent implements OnInit {
       return;
     }
     this.error = '';
+    this.mensajeEnvio = '';
     this.seleccionada = factura;
     this.detalles = [];
     this.cargandoDetalle = true;
@@ -130,6 +133,28 @@ export class FacturasComponent implements OnInit {
     this.seleccionada = null;
     this.detalles = [];
     this.error = '';
+    this.mensajeEnvio = '';
+  }
+
+  enviarCorreo(factura: IFactura): void {
+    if (this.enviando) {
+      return;
+    }
+    this.error = '';
+    this.mensajeEnvio = '';
+    this.enviando = true;
+    this.finanzas.enviarFactura(factura.id).pipe(
+      takeUntilDestroyed(this.destruir),
+      finalize(() => this.enviando = false)
+    ).subscribe({
+      next: () => {
+        const correo = this.clientes.get(factura.clienteId)?.email;
+        this.mensajeEnvio = correo
+          ? `La factura ${factura.numeroFactura} se envió a ${correo}.`
+          : `La factura ${factura.numeroFactura} se envió al correo del cliente.`;
+      },
+      error: error => this.error = mensajeErrorApi(error, 'No se pudo enviar la factura por correo.')
+    });
   }
 
   imprimir(): void {

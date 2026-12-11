@@ -11,10 +11,12 @@ namespace Hotel.API.Controllers;
 public class FacturaController : ControllerBase
 {
 	private readonly IFacturaLN _facturaLN;
+	private readonly ICorreoFacturaLN _correoFactura;
 
-	public FacturaController(IFacturaLN facturaLN)
+	public FacturaController(IFacturaLN facturaLN, ICorreoFacturaLN correoFactura)
 	{
 		_facturaLN = facturaLN;
+		_correoFactura = correoFactura;
 	}
 
 	// GET: api/Factura/cliente/5
@@ -51,6 +53,20 @@ public class FacturaController : ControllerBase
 			id,
 			usuarioId,
 			cancellationToken);
+
+		return StatusCode(resultado.EstadoHttp, resultado);
+	}
+
+	// POST: api/Factura/5/Enviar
+	[HttpPost("{id:int}/Enviar")]
+	public async Task<IActionResult> Enviar(
+		int id,
+		CancellationToken cancellationToken)
+	{
+		if (!IntentarObtenerUsuarioId(out int usuarioId))
+			return Unauthorized();
+
+		var resultado = await _correoFactura.EnviarAsync(id, usuarioId, cancellationToken);
 
 		return StatusCode(resultado.EstadoHttp, resultado);
 	}

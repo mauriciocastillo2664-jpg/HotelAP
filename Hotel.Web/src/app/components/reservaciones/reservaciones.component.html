@@ -6,7 +6,7 @@
       <p>Consulte las reservaciones del hotel, sus montos y su historial; modifique fechas o cancele cuando corresponda.</p>
     </div>
     @if (puedeCrear) {
-      <a class="button button-primary" routerLink="/modulos/crear-reservacion">Nueva reservación</a>
+      <button type="button" class="button button-primary" (click)="abrirNueva()">Nueva reservación</button>
     }
   </header>
 
@@ -345,5 +345,13 @@
         </ol>
       </section>
     </section>
+  }
+
+  @if (creandoReservacion) {
+    <dialog #ventanaNueva class="ventana ventana-ancha" aria-labelledby="crear-titulo"
+            (cancel)="$event.preventDefault(); cerrarNueva()">
+      <app-crear-reservacion (reservacionCreada)="cargarReservaciones(1)" (verReservacion)="verCreada($event)"
+                             (cerrar)="cerrarNueva()" />
+    </dialog>
   }
 </section>

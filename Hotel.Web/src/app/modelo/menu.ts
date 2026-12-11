@@ -16,7 +16,6 @@ export const MENU_PRINCIPAL: readonly IOpcionMenu[] = [
   { titulo: 'Clientes', descripcion: 'Información de clientes y huéspedes.', ruta: 'clientes', permiso: 'Clientes.Leer', grupo: 'Operación' },
   { titulo: 'Habitaciones', descripcion: 'Disponibilidad y estado de las habitaciones.', ruta: 'habitaciones', permiso: 'Habitaciones.Leer', grupo: 'Operación' },
   { titulo: 'Reservaciones', descripcion: 'Organización de las reservaciones del hotel.', ruta: 'reservaciones', permiso: 'Reservaciones.Leer', grupo: 'Operación' },
-  { titulo: 'Crear reservación', descripcion: 'Preparación de una nueva reservación.', ruta: 'crear-reservacion', permiso: 'Reservaciones.Crear', grupo: 'Operación' },
   { titulo: 'Registrar entrada', descripcion: 'Recepción y registro de huéspedes.', ruta: 'entradas', permiso: 'Estadias.CheckIn', grupo: 'Operación' },
   { titulo: 'Registrar salida', descripcion: 'Cierre de la estadía del huésped.', ruta: 'salidas', permiso: 'Estadias.CheckOut', grupo: 'Operación' },
   { titulo: 'Pagos', descripcion: 'Consulta de los pagos registrados.', ruta: 'pagos', permiso: 'Pagos.Leer', grupo: 'Finanzas' },

@@ -108,6 +108,16 @@ describe('ReservacionesComponent', () => {
     expect(componente.contarEstado(1)).toBe(1);
   });
 
+  it('la nueva reservación se abre en ventana y al verla se cierra y muestra el detalle', () => {
+    crear([...todos, 'Reservaciones.Crear']);
+    componente.abrirNueva();
+    expect(componente.creandoReservacion).toBeTrue();
+    componente.verCreada(3);
+    expect(componente.creandoReservacion).toBeFalse();
+    expect(servicio.obtener).toHaveBeenCalledWith(3);
+    expect(componente.seleccionada).toEqual(reservacion);
+  });
+
   it('abre el detalle indicado en la dirección con habitación, tipo e historial reciente primero', () => {
     crear(todos, { reservacion: '3' });
     expect(servicio.obtener).toHaveBeenCalledWith(3);

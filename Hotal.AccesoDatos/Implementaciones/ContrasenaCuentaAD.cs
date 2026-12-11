@@ -5,19 +5,22 @@ using Hotel.Utilitarios;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using System.Net.Mail;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Hotel.AccesoDatos.Implementaciones;
 
 public class ContrasenaCuentaAD : IContrasenaCuentaAD
 {
     private const string TipoRecuperacion = "RecuperarContrasena";
+    // con 6 dígitos hay que cortar los intentos; después de esto se pide otro código
+    private const int MaximoIntentos = 5;
     private readonly HotelContext _contexto;
     private readonly IContrasenaAD _contrasenas;
     private readonly ITokenAD _tokens;
     private readonly IProteccionCorreoAD _proteccion;
     private readonly IEnvioCorreoAD _envio;
     private readonly string _remitente;
-    private readonly Uri? _urlBase;
     private readonly int _minutosVigencia;
     private readonly int _segundosEntreSolicitudes;
     private readonly bool _recuperacionConfigurada;
@@ -36,7 +39,7 @@ public class ContrasenaCuentaAD : IContrasenaCuentaAD
         _proteccion = proteccion;
         _envio = envio;
         _remitente = configuracion["Correo:Remitente"] ?? string.Empty;
-        _minutosVigencia = 30;
+        _minutosVigencia = 15;
         _segundosEntreSolicitudes = 60;
         if (int.TryParse(configuracion["Recuperacion:SegundosEntreSolicitudes"], out int segundos)
             && segundos >= 1 && segundos <= 300)
@@ -51,20 +54,11 @@ public class ContrasenaCuentaAD : IContrasenaCuentaAD
             _minutosVigencia = 0;
         }
 
-        bool permiteHttpLocal = bool.TryParse(configuracion["Recuperacion:PermitirHttpLocal"], out bool httpLocal)
-            && httpLocal;
-        bool urlValida = Uri.TryCreate(configuracion["Recuperacion:UrlBase"], UriKind.Absolute, out var direccion)
-            && string.IsNullOrEmpty(direccion.UserInfo)
-            && string.IsNullOrEmpty(direccion.Query)
-            && string.IsNullOrEmpty(direccion.Fragment)
-            && (direccion.Scheme == Uri.UriSchemeHttps
-                || (permiteHttpLocal && direccion.Scheme == Uri.UriSchemeHttp && direccion.IsLoopback));
-        _urlBase = urlValida ? direccion : null;
         bool remitenteValido = _remitente.Length <= 150
             && MailAddress.TryCreate(_remitente, out var remitente)
             && string.Equals(remitente.Address, _remitente, StringComparison.OrdinalIgnoreCase);
         bool habilitada = bool.TryParse(configuracion["Recuperacion:Habilitada"], out bool valor) && valor;
-        _recuperacionConfigurada = habilitada && urlValida && remitenteValido && _minutosVigencia > 0;
+        _recuperacionConfigurada = habilitada && remitenteValido && _minutosVigencia > 0;
     }
 
     public async Task<Respuesta<bool>> CambiarAsync(
@@ -184,20 +178,21 @@ public class ContrasenaCuentaAD : IContrasenaCuentaAD
             await InvalidarTokensRecuperacionAsync(usuario.Id, ahoraUtc, cancellationToken);
             await CancelarCorreosPendientesAsync(usuario.Id, tipoCorreoId, pendienteId, fallidoId, cancellationToken);
 
-            string tokenPlano = _tokens.CrearRefreshToken();
-            string enlace = _urlBase!.AbsoluteUri + "#token=" + Uri.EscapeDataString(tokenPlano);
-            string cuerpo = "Solicitaste recuperar tu contraseña de HotelAP.\n\n"
-                + "Abrí el siguiente enlace para elegir una nueva contraseña:\n" + enlace
-                + $"\n\nEl enlace vence en {_minutosVigencia} minutos y solo puede usarse una vez."
-                + "\nSi no hiciste esta solicitud, podés ignorar este mensaje.";
+            // la base guarda la fecha sin fracciones; se recorta para poder rearmar el hash al verificar
+            DateTime creacion = SinFraccion(ahoraUtc);
+            string codigo = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+            string cuerpo = "Recibimos una solicitud para restablecer la contraseña de su cuenta en Hotel Palmera Dorada.\n\n"
+                + "Su código de verificación es: " + codigo
+                + $"\n\nEscríbalo en la pantalla de recuperación. Vence en {_minutosVigencia} minutos y solo puede usarse una vez."
+                + "\nSi usted no hizo esta solicitud, puede ignorar este mensaje; su contraseña no cambiará.";
 
             _contexto.TokensUsuario.Add(new TokenUsuario
             {
                 UsuarioId = usuario.Id,
                 Tipo = TipoRecuperacion,
-                TokenHash = _tokens.ObtenerHashRefreshToken(tokenPlano),
-                FechaCreacion = ahoraUtc,
-                FechaExpiracion = ahoraUtc.AddMinutes(_minutosVigencia)
+                TokenHash = HashCodigo(usuario.Id, creacion, codigo),
+                FechaCreacion = creacion,
+                FechaExpiracion = creacion.AddMinutes(_minutosVigencia)
             });
             _contexto.Correos.Add(new Correo
             {
@@ -206,7 +201,7 @@ public class ContrasenaCuentaAD : IContrasenaCuentaAD
                 EstadoCorreoId = pendienteId,
                 Remitente = _remitente,
                 Destinatario = usuario.Email,
-                Asunto = "Recuperación de contraseña de HotelAP",
+                Asunto = "Código para restablecer su contraseña",
                 Cuerpo = _proteccion.Proteger(cuerpo),
                 UsuarioId = usuario.Id,
                 ClienteId = usuario.ClienteId,
@@ -225,7 +220,8 @@ public class ContrasenaCuentaAD : IContrasenaCuentaAD
     }
 
     public async Task<Respuesta<bool>> RestablecerAsync(
-        string token,
+        string identificador,
+        string codigo,
         string nueva,
         CancellationToken cancellationToken = default)
     {
@@ -235,35 +231,55 @@ public class ContrasenaCuentaAD : IContrasenaCuentaAD
             return Rechazar(error, 400);
         }
 
-        if (string.IsNullOrEmpty(token) || token.Length > 512)
+        if (string.IsNullOrWhiteSpace(identificador) || identificador.Trim().Length > 150
+            || codigo is not { Length: 6 } || !codigo.All(char.IsAsciiDigit))
         {
-            return TokenInvalido();
+            return CodigoInvalido();
         }
 
         PrepararOperacion();
-        string hash = _tokens.ObtenerHashRefreshToken(token);
-        int? usuarioId = await _contexto.TokensUsuario.AsNoTracking()
-            .Where(registro => registro.TokenHash == hash && registro.Tipo == TipoRecuperacion)
-            .Select(registro => (int?)registro.UsuarioId)
-            .SingleOrDefaultAsync(cancellationToken);
-        if (!usuarioId.HasValue)
+        string busqueda = identificador.Trim();
+        var coincidencias = await _contexto.Usuarios.AsNoTracking()
+            .Where(usuario => usuario.NombreUsuario == busqueda || usuario.Email == busqueda)
+            .Select(usuario => usuario.Id)
+            .Take(2)
+            .ToListAsync(cancellationToken);
+        if (coincidencias.Count != 1)
         {
-            return TokenInvalido();
+            return CodigoInvalido();
         }
 
         try
         {
             await using var transaccion = await _contexto.Database.BeginTransactionAsync(cancellationToken);
-            var usuario = await BloquearUsuarioAsync(usuarioId.Value, cancellationToken);
-            var registro = await _contexto.TokensUsuario
-                .SingleOrDefaultAsync(valor => valor.TokenHash == hash && valor.Tipo == TipoRecuperacion,
-                    cancellationToken);
+            var usuario = await BloquearUsuarioAsync(coincidencias[0], cancellationToken);
             DateTime ahoraUtc = DateTime.UtcNow;
-            if (usuario == null || registro == null || registro.FechaUso.HasValue
-                || registro.FechaExpiracion <= ahoraUtc
-                || !await PermiteAccesoAsync(usuario.Id, cancellationToken))
+            var registro = usuario == null ? null : await _contexto.TokensUsuario
+                .Where(valor => valor.UsuarioId == usuario.Id && valor.Tipo == TipoRecuperacion
+                    && valor.FechaUso == null && valor.FechaExpiracion > ahoraUtc)
+                .OrderByDescending(valor => valor.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (usuario == null || registro == null || !await PermiteAccesoAsync(usuario.Id, cancellationToken))
             {
-                return TokenInvalido();
+                return CodigoInvalido();
+            }
+
+            byte[] esperado = Encoding.ASCII.GetBytes(HashCodigo(usuario.Id, registro.FechaCreacion, codigo));
+            if (!CryptographicOperations.FixedTimeEquals(esperado, Encoding.ASCII.GetBytes(registro.TokenHash)))
+            {
+                // los intentos se cuentan en la auditoría, así no hace falta otra columna
+                int fallidos = 1 + await _contexto.Auditoria.CountAsync(auditoria => auditoria.UsuarioId == usuario.Id
+                    && auditoria.Accion == "RestablecerContrasena" && auditoria.Resultado == "Fallido"
+                    && auditoria.FechaUtc >= registro.FechaCreacion, cancellationToken);
+                if (fallidos >= MaximoIntentos)
+                {
+                    registro.FechaUso = ahoraUtc;
+                }
+
+                RegistrarAuditoria(usuario.Id, "RestablecerContrasena", "Fallido", ahoraUtc);
+                await _contexto.SaveChangesAsync(cancellationToken);
+                await transaccion.CommitAsync(cancellationToken);
+                return CodigoInvalido();
             }
 
             if (_contrasenas.Verificar(usuario.PasswordHash, nueva))
@@ -285,6 +301,14 @@ public class ContrasenaCuentaAD : IContrasenaCuentaAD
             _contexto.ChangeTracker.Clear();
             throw;
         }
+    }
+
+    private static DateTime SinFraccion(DateTime fecha) => new(fecha.Ticks - fecha.Ticks % TimeSpan.TicksPerSecond, fecha.Kind);
+
+    // el usuario y la fecha van en el hash para que dos códigos iguales no choquen en la columna única
+    private string HashCodigo(int usuarioId, DateTime creacion, string codigo)
+    {
+        return _tokens.ObtenerHashRefreshToken($"recuperacion|{usuarioId}|{creacion:yyyyMMddHHmmss}|{codigo}");
     }
 
     private void PrepararOperacion()
@@ -350,7 +374,7 @@ public class ContrasenaCuentaAD : IContrasenaCuentaAD
                 && correo.Direccion == "Enviado" && correo.EstadoCorreoId == pendienteId)
             .ExecuteUpdateAsync(actualizacion => actualizacion
                 .SetProperty(correo => correo.EstadoCorreoId, fallidoId)
-                .SetProperty(correo => correo.Cuerpo, "El enlace de recuperación anterior fue invalidado.")
+                .SetProperty(correo => correo.Cuerpo, "El código de recuperación anterior fue invalidado.")
                 .SetProperty(correo => correo.MensajeError, "Solicitud de recuperación invalidada."), cancellationToken);
     }
 
@@ -395,8 +419,9 @@ public class ContrasenaCuentaAD : IContrasenaCuentaAD
         };
     }
 
-    private static Respuesta<bool> TokenInvalido()
+    // mismo mensaje exista o no la cuenta, para no revelar cuáles están registradas
+    private static Respuesta<bool> CodigoInvalido()
     {
-        return Rechazar("El enlace de recuperación no es válido o ya venció.", 400);
+        return Rechazar("El código no es válido o ya venció. Si se equivocó varias veces, solicite uno nuevo.", 400);
     }
 }

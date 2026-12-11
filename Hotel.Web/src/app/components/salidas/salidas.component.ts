@@ -69,6 +69,9 @@ export class SalidasComponent implements OnInit {
 
   cargando = false;
   cargandoDetalle = false;
+  enviando = false;
+  mensajeEnvio = '';
+  errorEnvio = '';
   guardando = false;
   errorLista = '';
   error = '';
@@ -215,12 +218,31 @@ export class SalidasComponent implements OnInit {
     ).subscribe({
       next: resultado => {
         this.finalizada = resultado;
+        this.mensajeEnvio = '';
+        this.errorEnvio = '';
         this.actualizarFila(resultado.reservacion);
         this.seleccionada = null;
         this.cuenta = null;
         setTimeout(() => document.getElementById('finalizada-titulo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
       },
       error: error => this.manejarErrorSalida(error, reservacion)
+    });
+  }
+
+  // el check-out ya la manda sola; esto es por si el cliente no la recibió
+  reenviarFactura(factura: IFactura): void {
+    if (this.enviando) {
+      return;
+    }
+    this.mensajeEnvio = '';
+    this.errorEnvio = '';
+    this.enviando = true;
+    this.finanzas.enviarFactura(factura.id).pipe(
+      takeUntilDestroyed(this.destruir),
+      finalize(() => this.enviando = false)
+    ).subscribe({
+      next: () => this.mensajeEnvio = `Se reenvió la factura ${factura.numeroFactura}.`,
+      error: error => this.errorEnvio = mensajeErrorApi(error, 'No se pudo reenviar la factura por correo.')
     });
   }
 

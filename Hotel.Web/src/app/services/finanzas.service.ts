@@ -50,6 +50,12 @@ export class FinanzasService {
       .pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
+  // la api lo deja en cola y el servicio de correos lo manda al email del cliente
+  enviarFactura(id: number): Observable<boolean> {
+    return this.http.post<IRespuesta<boolean>>(`${this.api}/Factura/${id}/Enviar`, {})
+      .pipe(map(respuesta => extraerDatos(respuesta)));
+  }
+
   listarDetallesFactura(facturaId: number): Observable<IFacturaDetalle[]> {
     return this.http.get<IRespuesta<IFacturaDetalle[]>>(`${this.api}/FacturaDetalle/factura/${facturaId}`, { params: this.todo })
       .pipe(map(respuesta => extraerDatos(respuesta)));

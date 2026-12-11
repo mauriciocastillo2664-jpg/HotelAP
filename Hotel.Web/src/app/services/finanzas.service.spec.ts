@@ -65,6 +65,15 @@ describe('FinanzasService', () => {
     ajuste.flush(ok(true));
   });
 
+  it('enviarFactura pide el envío por POST', () => {
+    let enviado = false;
+    servicio.enviarFactura(5).subscribe(resultado => enviado = resultado);
+    const solicitud = http.expectOne(`${api}/Factura/5/Enviar`);
+    expect(solicitud.request.method).toBe('POST');
+    solicitud.flush(ok(true));
+    expect(enviado).toBeTrue();
+  });
+
   it('convierte una respuesta sin éxito en error con el mensaje de la API', () => {
     let error: HttpErrorResponse | undefined;
     servicio.listarCargos(3).subscribe({ error: e => error = e });

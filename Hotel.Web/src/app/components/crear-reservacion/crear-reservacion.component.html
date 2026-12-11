@@ -1,13 +1,10 @@
 <section aria-labelledby="crear-titulo">
   <header class="page-header page-actions">
     <div>
-      <p class="eyebrow">OPERACIÓN</p>
-      <h1 id="crear-titulo">Nueva reservación</h1>
+      <h2 id="crear-titulo">Nueva reservación</h2>
       <p>Busque una habitación libre para las fechas del cliente, elija al titular y confirme la reservación.</p>
     </div>
-    @if (puedeVerReservaciones) {
-      <a class="button button-secondary" routerLink="/modulos/reservaciones">Ver reservaciones</a>
-    }
+    <button type="button" class="button button-secondary" (click)="cerrar.emit()" [disabled]="guardando">Cerrar</button>
   </header>
 
   @if (creada; as reservacion) {
@@ -28,9 +25,7 @@
         <div><dt>Anticipo requerido</dt><dd>{{ reservacion.anticipoRequerido | colones }}</dd></div>
       </dl>
       <div class="option-list">
-        @if (puedeVerReservaciones) {
-          <a class="button button-primary" routerLink="/modulos/reservaciones" [queryParams]="{ reservacion: reservacion.id }">Ver la reservación</a>
-        }
+        <button type="button" class="button button-primary" (click)="verReservacion.emit(reservacion.id)">Ver la reservación</button>
         <button type="button" class="button button-secondary" (click)="nuevaReservacion()">Crear otra reservación</button>
       </div>
     </section>
