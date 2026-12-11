@@ -29,7 +29,7 @@ public class AuditoriaLN : BaseLN<AuditoriaLN>, IAuditoriaLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Auditoria.Ver", cancellationToken))
         {
-            return Fallar<List<TAuditoria>>("No tenés permiso para consultar estos registros.", 403);
+            return Fallar<List<TAuditoria>>("No tiene permiso para consultar estos registros.", 403);
         }
 
         if (!PaginacionValida(pagina, tamanoPagina))
@@ -55,7 +55,7 @@ public class AuditoriaLN : BaseLN<AuditoriaLN>, IAuditoriaLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Auditoria.Ver", cancellationToken))
         {
-            return Fallar<TAuditoria>("No tenés permiso para consultar estos registros.", 403);
+            return Fallar<TAuditoria>("No tiene permiso para consultar estos registros.", 403);
         }
 
         var datos = await _unidadDeTrabajo.Repositorio<Auditoria>().Consultar()
@@ -80,6 +80,8 @@ public class AuditoriaLN : BaseLN<AuditoriaLN>, IAuditoriaLN
         {
             Id = entidad.Id,
             UsuarioId = entidad.UsuarioId,
+            UsuarioNombre = entidad.Usuario == null ? null
+                : entidad.Usuario.Nombres + " " + entidad.Usuario.Apellidos + " (" + entidad.Usuario.NombreUsuario + ")",
             Accion = entidad.Accion,
             Entidad = entidad.Entidad,
             EntidadId = entidad.EntidadId,

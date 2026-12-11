@@ -28,12 +28,12 @@ public class EstadiaLN : BaseHospedajeLN<EstadiaLN>, IEstadiaLN
     {
         if (!PaginacionValida(pagina, tamanoPagina))
         {
-            return Fallar<List<TEstadia>>("Revisá la página y el tamaño solicitado (1 a 100).", 400);
+            return Fallar<List<TEstadia>>("Revise la página y el tamaño solicitado (1 a 100).", 400);
         }
 
         if (!await PuedeConsultarReservacionAsync(reservacionId, usuarioId, cancellationToken))
         {
-            return Fallar<List<TEstadia>>("No tenés permiso para consultar esta reservación.", 403);
+            return Fallar<List<TEstadia>>("No tiene permiso para consultar esta reservación.", 403);
         }
 
         var consulta = _unidadDeTrabajo.Repositorio<Estadia>().Consultar()
@@ -69,7 +69,7 @@ public async Task<Respuesta<bool>> CheckInAsync(
     {
         if (!await TienePermisoAsync(usuarioId, "Estadias.CheckIn", cancellationToken))
         {
-            return Fallar<bool>("No tenés permiso para registrar el check-in.", 403);
+            return Fallar<bool>("No tiene permiso para registrar el check-in.", 403);
         }
 
         var parametros = new Dictionary<string, object?>
@@ -90,7 +90,7 @@ public async Task<Respuesta<bool>> CheckInAsync(
     {
         if (!await TienePermisoAsync(usuarioId, "Estadias.CheckOut", cancellationToken))
         {
-            return Fallar<bool>("No tenés permiso para registrar el check-out.", 403);
+            return Fallar<bool>("No tiene permiso para registrar el check-out.", 403);
         }
 
         var parametros = new Dictionary<string, object?>

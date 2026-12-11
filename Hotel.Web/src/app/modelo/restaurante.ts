@@ -24,6 +24,8 @@ export type ModalidadPedido = 'Mesa' | 'RoomService' | 'Piscina';
 export interface IPedido {
   id: number;
   clienteId: number;
+  // viene armado de la api para la cocina, que no puede leer clientes
+  clienteNombre?: string | null;
   reservacionId: number | null;
   habitacionId: number | null;
   modalidad: ModalidadPedido;

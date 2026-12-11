@@ -27,7 +27,7 @@ public class ReportesLN : BaseLN<ReportesLN>, IReportesLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Reportes.Ver", cancellationToken))
         {
-            return Fallar<List<TVwEstadoCuenta>>("No tenés permiso para consultar este reporte.", 403);
+            return Fallar<List<TVwEstadoCuenta>>("No tiene permiso para consultar este reporte.", 403);
         }
 
         if (!PaginacionValida(pagina, tamanoPagina))
@@ -74,7 +74,7 @@ public class ReportesLN : BaseLN<ReportesLN>, IReportesLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", cancellationToken))
         {
-            return Fallar<List<TVwEstadoUsuario>>("No tenés permiso para consultar este reporte.", 403);
+            return Fallar<List<TVwEstadoUsuario>>("No tiene permiso para consultar este reporte.", 403);
         }
 
         if (!PaginacionValida(pagina, tamanoPagina))
@@ -119,7 +119,7 @@ public class ReportesLN : BaseLN<ReportesLN>, IReportesLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Reportes.Ver", cancellationToken))
         {
-            return Fallar<List<TVwFacturaAbono>>("No tenés permiso para consultar este reporte.", 403);
+            return Fallar<List<TVwFacturaAbono>>("No tiene permiso para consultar este reporte.", 403);
         }
 
         if (!PaginacionValida(pagina, tamanoPagina))
@@ -174,7 +174,7 @@ public class ReportesLN : BaseLN<ReportesLN>, IReportesLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Reportes.Ver", cancellationToken))
         {
-            return Fallar<List<TVwFacturaConcepto>>("No tenés permiso para consultar este reporte.", 403);
+            return Fallar<List<TVwFacturaConcepto>>("No tiene permiso para consultar este reporte.", 403);
         }
 
         if (!PaginacionValida(pagina, tamanoPagina))
@@ -231,7 +231,7 @@ public class ReportesLN : BaseLN<ReportesLN>, IReportesLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Reportes.Ver", cancellationToken))
         {
-            return Fallar<List<TVwHistorialCorreo>>("No tenés permiso para consultar este reporte.", 403);
+            return Fallar<List<TVwHistorialCorreo>>("No tiene permiso para consultar este reporte.", 403);
         }
 
         if (!PaginacionValida(pagina, tamanoPagina))
@@ -292,7 +292,7 @@ public class ReportesLN : BaseLN<ReportesLN>, IReportesLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Reportes.Ver", cancellationToken))
         {
-            return Fallar<List<TVwIngresosPorMes>>("No tenés permiso para consultar este reporte.", 403);
+            return Fallar<List<TVwIngresosPorMes>>("No tiene permiso para consultar este reporte.", 403);
         }
 
         if (!PaginacionValida(pagina, tamanoPagina))
@@ -331,7 +331,7 @@ public class ReportesLN : BaseLN<ReportesLN>, IReportesLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Reportes.Ver", cancellationToken))
         {
-            return Fallar<List<TVwOcupacionActual>>("No tenés permiso para consultar este reporte.", 403);
+            return Fallar<List<TVwOcupacionActual>>("No tiene permiso para consultar este reporte.", 403);
         }
 
         if (!PaginacionValida(pagina, tamanoPagina))
@@ -364,7 +364,7 @@ public class ReportesLN : BaseLN<ReportesLN>, IReportesLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Reportes.Ver", cancellationToken))
         {
-            return Fallar<List<TVwPlatillosMasVendido>>("No tenés permiso para consultar este reporte.", 403);
+            return Fallar<List<TVwPlatillosMasVendido>>("No tiene permiso para consultar este reporte.", 403);
         }
 
         if (!PaginacionValida(pagina, tamanoPagina))
@@ -403,7 +403,7 @@ public class ReportesLN : BaseLN<ReportesLN>, IReportesLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Reportes.Ver", cancellationToken))
         {
-            return Fallar<List<TVwReservacionesDetalle>>("No tenés permiso para consultar este reporte.", 403);
+            return Fallar<List<TVwReservacionesDetalle>>("No tiene permiso para consultar este reporte.", 403);
         }
 
         if (!PaginacionValida(pagina, tamanoPagina))
@@ -462,7 +462,7 @@ public class ReportesLN : BaseLN<ReportesLN>, IReportesLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Reportes.Ver", cancellationToken))
         {
-            return Fallar<List<TVwTiemposPreparacion>>("No tenés permiso para consultar este reporte.", 403);
+            return Fallar<List<TVwTiemposPreparacion>>("No tiene permiso para consultar este reporte.", 403);
         }
 
         if (!PaginacionValida(pagina, tamanoPagina))
@@ -501,7 +501,7 @@ public class ReportesLN : BaseLN<ReportesLN>, IReportesLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", cancellationToken))
         {
-            return Fallar<List<TVwUsuarioPermiso>>("No tenés permiso para consultar este reporte.", 403);
+            return Fallar<List<TVwUsuarioPermiso>>("No tiene permiso para consultar este reporte.", 403);
         }
 
         if (!PaginacionValida(pagina, tamanoPagina))

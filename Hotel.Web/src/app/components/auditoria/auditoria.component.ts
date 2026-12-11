@@ -156,7 +156,9 @@ export class AuditoriaComponent implements OnInit {
     if (id === null) {
       return 'Sistema';
     }
-    return this.nombresUsuario.get(id) ?? `Usuario #${id}`;
+    return this.nombresUsuario.get(id)
+      ?? this.registros.find(registro => registro.usuarioId === id && registro.usuarioNombre)?.usuarioNombre
+      ?? `Usuario #${id}`;
   }
 
   nombreResultado(resultado: string): string {

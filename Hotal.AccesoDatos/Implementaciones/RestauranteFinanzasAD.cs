@@ -27,7 +27,7 @@ public class RestauranteFinanzasAD : IRestauranteFinanzasAD
     private static Respuesta<T> ErrorDeNegocio<T>(int numero)
     {
         int estado = 400;
-        string mensaje = "La operación no cumple las reglas del estado actual. Revisá los datos enviados.";
+        string mensaje = "La operación no cumple las reglas del estado actual. Revise los datos enviados.";
 
         if (numero == 50002)
         {

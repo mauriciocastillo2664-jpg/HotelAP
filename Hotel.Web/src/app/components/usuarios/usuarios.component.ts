@@ -202,7 +202,7 @@ export class UsuariosComponent implements OnInit {
           rowVersion: seleccionAnterior.rowVersion,
           clienteRowVersion: seleccionAnterior.clienteRowVersion
         })
-      : this.usuariosServicio.insertar({ ...datos, enviarInvitacion: true });
+      : this.usuariosServicio.insertar({ ...datos, enviarInvitacion: false });
 
     this.guardando = true;
     this.mensaje = '';
@@ -215,7 +215,7 @@ export class UsuariosComponent implements OnInit {
         this.actualizarFila(usuario);
         this.mensaje = seleccionAnterior
           ? 'Los datos de la cuenta se guardaron correctamente.'
-          : 'Cuenta creada pendiente de activación. La invitación quedó en la cola de correos; asignale los roles que correspondan en la sección de acceso.';
+          : 'Cuenta creada. Asígnele los roles en la sección de acceso. Al iniciar sesión en esta cuenta, debe darle a "¿Olvidó su contraseña?" para crearle una contraseña.';
         this.requiereIngreso = !!seleccionAnterior && this.esCuentaPropia;
         if (this.requiereIngreso) {
           this.autenticacion.finalizarSesion(false);
@@ -336,7 +336,8 @@ export class UsuariosComponent implements OnInit {
   }
 
   nombreEstado(id: number): string {
-    return this.estados.find(estado => estado.id === id)?.nombre ?? `Estado ${id}`;
+    const nombre = this.estados.find(estado => estado.id === id)?.nombre;
+    return nombre === 'PendienteVerificacion' ? 'Pendiente de verificación' : nombre ?? `Estado ${id}`;
   }
 
   campoInvalido(nombre: keyof typeof this.formulario.controls): boolean {

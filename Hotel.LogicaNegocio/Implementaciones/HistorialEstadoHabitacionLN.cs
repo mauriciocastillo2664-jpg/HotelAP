@@ -25,7 +25,7 @@ public class HistorialEstadoHabitacionLN : BaseHospedajeLN<HistorialEstadoHabita
     {
         if (!PaginacionValida(pagina, tamanoPagina))
         {
-            return Fallar<List<THistorialEstadoHabitacion>>("Revisá la página y el tamaño solicitado (1 a 100).", 400);
+            return Fallar<List<THistorialEstadoHabitacion>>("Revise la página y el tamaño solicitado (1 a 100).", 400);
         }
 
         bool puedeGestionarHabitaciones = await TienePermisoAsync(
@@ -35,7 +35,7 @@ public class HistorialEstadoHabitacionLN : BaseHospedajeLN<HistorialEstadoHabita
 
         if (!puedeGestionarHabitaciones && !puedeAuditar)
         {
-            return Fallar<List<THistorialEstadoHabitacion>>("No tenés permiso para consultar el historial.", 403);
+            return Fallar<List<THistorialEstadoHabitacion>>("No tiene permiso para consultar el historial.", 403);
         }
 
         var consulta = _unidadDeTrabajo.Repositorio<HistorialEstadoHabitacion>().Consultar()

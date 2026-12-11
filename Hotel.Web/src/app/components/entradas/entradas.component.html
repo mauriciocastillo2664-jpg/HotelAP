@@ -77,12 +77,12 @@
 
     @if (sinAnticipo.length) {
       <div class="message message-warning aviso-lista" role="note">
-        <strong>Llegan hoy, pero falta el anticipo</strong>
+        <strong>Su estadía ya empezó, pero falta el anticipo</strong>
         <p>Estas reservaciones se confirman cuando el cliente paga el anticipo; después se puede registrar la entrada.</p>
         <ul>
           @for (reservacion of sinAnticipo; track reservacion.id) {
             <li>
-              <span><strong>{{ reservacion.codigo }}</strong> · {{ nombreCliente(reservacion.clienteId) }}</span>
+              <span><strong>{{ reservacion.codigo }}</strong> · {{ nombreCliente(reservacion.clienteId) }} · {{ textoLlegada(reservacion) }}</span>
               <span>Anticipo {{ reservacion.anticipoRequerido | colones }}</span>
             </li>
           }

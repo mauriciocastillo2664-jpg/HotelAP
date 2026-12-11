@@ -1,9 +1,10 @@
+import { DatePipe, LowerCasePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, of, switchMap } from 'rxjs';
-import { IPago, METODOS_PAGO, montoValido, saldoPago } from '../../modelo/finanzas';
+import { IDetalleCuenta, IPago, METODOS_PAGO, montoValido, saldoPago } from '../../modelo/finanzas';
 import { ESTADO_RESERVACION, IReservacion } from '../../modelo/reservacion';
 import { ColonesPipe } from '../../pipes/colones.pipe';
 import { AutenticacionService } from '../../services/autenticacion.service';
@@ -26,7 +27,7 @@ interface ICobro {
 @Component({
   selector: 'app-registrar-pago',
   standalone: true,
-  imports: [ReactiveFormsModule, ColonesPipe, RouterLink, SelectorReservacionComponent],
+  imports: [ReactiveFormsModule, ColonesPipe, DatePipe, LowerCasePipe, RouterLink, SelectorReservacionComponent],
   templateUrl: './registrar-pago.component.html',
   styleUrls: ['../compartido/pantalla.css']
 })
@@ -52,6 +53,8 @@ export class RegistrarPagoComponent implements OnInit {
 
   seleccionada: IReservacion | null = null;
   pago: IPago | null = null;
+  // si no se puede consultar, se cobra igual con el total y el saldo
+  detalle: IDetalleCuenta | null = null;
   cobro: ICobro | null = null;
   cargando = false;
   guardando = false;
@@ -116,6 +119,7 @@ export class RegistrarPagoComponent implements OnInit {
     this.cobro = null;
     this.seleccionada = reservacion;
     this.pago = null;
+    this.detalle = null;
     this.formulario.reset({ monto: null, metodoPagoId: 1, referencia: '', ultimosDigitos: '' });
     this.cargarCuenta(reservacion, true);
   }
@@ -124,6 +128,7 @@ export class RegistrarPagoComponent implements OnInit {
     if (!this.ocupado) {
       this.seleccionada = null;
       this.pago = null;
+      this.detalle = null;
       this.error = '';
     }
   }
@@ -190,11 +195,17 @@ export class RegistrarPagoComponent implements OnInit {
 
   private cargarCuenta(reservacion: IReservacion, desplazar: boolean): void {
     this.cargando = true;
-    this.consultarPago(reservacion).pipe(
+    forkJoin({
+      pago: this.consultarPago(reservacion),
+      detalle: this.puedeVerPagos
+        ? this.finanzas.obtenerDetalleCuenta(reservacion.id).pipe(catchError(() => of(null)))
+        : of(null)
+    }).pipe(
       takeUntilDestroyed(this.destruir),
       finalize(() => this.cargando = false)
-    ).subscribe(pago => {
+    ).subscribe(({ pago, detalle }) => {
       this.pago = pago;
+      this.detalle = detalle;
       if (desplazar) {
         setTimeout(() => document.getElementById('cobro-titulo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
       }

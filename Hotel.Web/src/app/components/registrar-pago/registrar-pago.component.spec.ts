@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { IPago } from '../../modelo/finanzas';
+import { IPago, IDetalleCuenta } from '../../modelo/finanzas';
 import { IReservacion } from '../../modelo/reservacion';
 import { AutenticacionService } from '../../services/autenticacion.service';
 import { FinanzasService } from '../../services/finanzas.service';
@@ -22,8 +22,18 @@ describe('RegistrarPagoComponent', () => {
     estadoPagoId: 1, facturaId: null, fechaCreacion: '2026-12-01T10:00:00', fechaActualizacion: null, rowVersion: 'x'
   };
 
+  const detalle: IDetalleCuenta = {
+    reservacionId: 1, codigo: 'HOT-2026-12-00001', total: 116000, pagado: 0, saldo: 116000, abonos: [],
+    lineas: [
+      { tipo: 'Hospedaje', descripcion: 'Hospedaje: 2 noches', detalle: 'A-202 · Doble Estándar', fecha: null, monto: 96000 },
+      { tipo: 'Impuesto', descripcion: 'IVA del hospedaje', detalle: null, fecha: null, monto: 15360 },
+      { tipo: 'Restaurante', descripcion: 'Restaurante: pedido #6 (RoomService)', detalle: '2 × Café Americano', fecha: '2026-12-08T19:00:00', monto: 4640 }
+    ]
+  };
+
   function crear(permisos = ['Pagos.Leer', 'Pagos.Registrar']): void {
-    finanzas = jasmine.createSpyObj<FinanzasService>('FinanzasService', ['obtenerPagoReservacion', 'registrarAbono']);
+    finanzas = jasmine.createSpyObj<FinanzasService>('FinanzasService', ['obtenerPagoReservacion', 'obtenerDetalleCuenta', 'registrarAbono']);
+    finanzas.obtenerDetalleCuenta.and.returnValue(of(detalle));
     reservaciones = jasmine.createSpyObj<ReservacionService>('ReservacionService', ['obtener']);
     finanzas.obtenerPagoReservacion.and.returnValue(of(pago));
     finanzas.registrarAbono.and.returnValue(of(true));
@@ -46,6 +56,20 @@ describe('RegistrarPagoComponent', () => {
     expect(componente.inicialId).toBeNull();
     expect(componente.saldo).toBe(116000);
     expect(componente.anticipoPendiente).toBe(34800);
+  });
+
+  it('muestra cada concepto de la cuenta antes de cobrar', () => {
+    crear();
+    expect(finanzas.obtenerDetalleCuenta).toHaveBeenCalledWith(1);
+    expect(componente.detalle?.lineas.map(linea => linea.tipo)).toEqual(['Hospedaje', 'Impuesto', 'Restaurante']);
+  });
+
+  it('si el detalle falla igual deja cobrar con el saldo', () => {
+    crear();
+    finanzas.obtenerDetalleCuenta.and.returnValue(throwError(() => new Error('sin conexión')));
+    componente.seleccionar(reservacion);
+    expect(componente.detalle).toBeNull();
+    expect(componente.saldo).toBe(116000);
   });
 
   it('no deja cobrar más que el saldo ni montos con tres decimales', () => {

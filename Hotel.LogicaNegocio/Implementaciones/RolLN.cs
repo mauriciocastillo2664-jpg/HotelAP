@@ -31,7 +31,7 @@ public class RolLN : BaseLN<RolLN>, IRolLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", cancellationToken))
         {
-            return Fallar<List<TRol>>("No tenés permiso para consultar estos registros.", 403);
+            return Fallar<List<TRol>>("No tiene permiso para consultar estos registros.", 403);
         }
 
         if (!PaginacionValida(pagina, tamanoPagina))
@@ -57,7 +57,7 @@ public class RolLN : BaseLN<RolLN>, IRolLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", cancellationToken))
         {
-            return Fallar<TRol>("No tenés permiso para consultar estos registros.", 403);
+            return Fallar<TRol>("No tiene permiso para consultar estos registros.", 403);
         }
 
         var datos = await _unidadDeTrabajo.Repositorio<Rol>().Consultar()
@@ -105,7 +105,7 @@ public class RolLN : BaseLN<RolLN>, IRolLN
             await _cuentas.BloquearIdentificadoresAsync(token);
             if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", token))
             {
-                resultado = Fallar<bool>("No tenés permiso para administrar roles y permisos.", 403);
+                resultado = Fallar<bool>("No tiene permiso para administrar roles y permisos.", 403);
                 return;
             }
 
@@ -134,7 +134,7 @@ public class RolLN : BaseLN<RolLN>, IRolLN
                             && otroRol.Permisos.Any(otroPermiso => otroPermiso.Codigo == "Usuarios.Gestionar")), token);
                 if (!conservaAdministrador)
                 {
-                    resultado = Fallar<bool>("No podés quitar el último acceso a la administración de usuarios.", 409);
+                    resultado = Fallar<bool>("No puede quitar el último acceso a la administración de usuarios.", 409);
                     return;
                 }
             }

@@ -1,6 +1,10 @@
 ﻿-- pedidos de huéspedes van siempre a la habitación y la factura de salida detalla fechas y descuentos
 USE HotelBD;
 GO
+-- sqlcmd las trae apagadas y los procedimientos guardan el valor con que se crearon
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
 SET NOCOUNT ON;
 
 -- el detalle de factura acepta líneas de descuento

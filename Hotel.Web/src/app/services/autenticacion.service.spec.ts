@@ -40,6 +40,7 @@ describe('AutenticacionService', () => {
   }
 
   beforeEach(() => {
+    sessionStorage.clear();
     router = jasmine.createSpyObj<Router>('Router', ['navigateByUrl']);
     router.navigateByUrl.and.resolveTo(true);
     TestBed.configureTestingModule({
@@ -53,11 +54,13 @@ describe('AutenticacionService', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    sessionStorage.clear();
+  });
 
-  it('inicia sin sesión y conserva las credenciales únicamente en memoria', () => {
+  it('inicia sin sesión y solo guarda el refresh token en la pestaña', () => {
     const guardarLocal = spyOn(localStorage, 'setItem');
-    const guardarTemporal = spyOn(sessionStorage, 'setItem');
     expect(servicio.autenticado()).toBeFalse();
 
     servicio.login(' recepcion ', '  clave con espacios  ').subscribe();
@@ -72,7 +75,47 @@ describe('AutenticacionService', () => {
     expect(servicio.tienePermiso('Habitaciones.Leer')).toBeTrue();
     expect(servicio.tienePermiso('Usuarios.Gestionar')).toBeFalse();
     expect(guardarLocal).not.toHaveBeenCalled();
-    expect(guardarTemporal).not.toHaveBeenCalled();
+    const guardada = sessionStorage.getItem('palmera.sesion') ?? '';
+    expect(guardada).toContain('refresh-inicial');
+    expect(guardada).not.toContain('access-inicial');
+  });
+
+  it('al recargar renueva la sesión con el refresh token guardado', () => {
+    iniciarSesion();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: Router, useValue: router }]
+    });
+    const recargado = TestBed.inject(AutenticacionService);
+    const httpNuevo = TestBed.inject(HttpTestingController);
+    recargado.restaurarSesion().subscribe();
+    const solicitud = httpNuevo.expectOne(`${environment.apiUrl}/Autenticacion/Renovar`);
+    expect(solicitud.request.body).toEqual({ refreshToken: 'refresh-inicial' });
+    solicitud.flush(respuesta(crearSesion('renovada')));
+    expect(recargado.obtenerAccessToken()).toBe('access-renovada');
+    expect(sessionStorage.getItem('palmera.sesion')).toContain('refresh-renovada');
+    httpNuevo.verify();
+    http = httpNuevo;
+  });
+
+  it('si la renovación al recargar falla, borra lo guardado y queda sin sesión', () => {
+    sessionStorage.setItem('palmera.sesion', JSON.stringify({
+      refreshToken: 'refresh-viejo', refreshTokenExpiraUtc: new Date(Date.now() + 60000).toISOString()
+    }));
+    servicio.restaurarSesion().subscribe();
+    http.expectOne(`${environment.apiUrl}/Autenticacion/Renovar`).flush(
+      { success: false, data: null, error: 'Sesión inválida.', estadoHttp: 401 },
+      { status: 401, statusText: 'Unauthorized' }
+    );
+    expect(servicio.autenticado()).toBeFalse();
+    expect(sessionStorage.getItem('palmera.sesion')).toBeNull();
+  });
+
+  it('al salir borra el refresh token guardado', () => {
+    iniciarSesion();
+    servicio.cerrarSesion().subscribe();
+    http.expectOne(`${environment.apiUrl}/Autenticacion/Logout`).flush({ success: true, data: true, error: '', estadoHttp: 200 });
+    expect(sessionStorage.getItem('palmera.sesion')).toBeNull();
   });
 
   it('mantiene la sesión vacía cuando el servidor rechaza el login', () => {

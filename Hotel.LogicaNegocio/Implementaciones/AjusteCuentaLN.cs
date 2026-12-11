@@ -26,12 +26,12 @@ public class AjusteCuentaLN : BaseHospedajeLN<AjusteCuentaLN>, IAjusteCuentaLN
     {
         if (!PaginacionValida(pagina, tamanoPagina))
         {
-            return Fallar<List<TAjusteCuenta>>("Revisá la página y el tamaño solicitado (1 a 100).", 400);
+            return Fallar<List<TAjusteCuenta>>("Revise la página y el tamaño solicitado (1 a 100).", 400);
         }
 
         if (!await PuedeConsultarReservacionAsync(reservacionId, usuarioId, cancellationToken))
         {
-            return Fallar<List<TAjusteCuenta>>("No tenés permiso para consultar esta reservación.", 403);
+            return Fallar<List<TAjusteCuenta>>("No tiene permiso para consultar esta reservación.", 403);
         }
 
         var consulta = _unidadDeTrabajo.Repositorio<AjusteCuenta>().Consultar()
@@ -69,12 +69,12 @@ public async Task<Respuesta<bool>> RegistrarAsync(
         if (string.IsNullOrWhiteSpace(motivo) || motivo.Length > 300 || monto == 0
             || monto < -99999999.99m || monto > 99999999.99m || decimal.Round(monto, 2) != monto)
         {
-            return Fallar<bool>("Indicá una justificación y un monto válido distinto de cero.", 400);
+            return Fallar<bool>("Indique una justificación y un monto válido distinto de cero.", 400);
         }
 
         if (!await TienePermisoAsync(usuarioId, "Ajustes.Autorizar", cancellationToken))
         {
-            return Fallar<bool>("No tenés permiso para autorizar ajustes.", 403);
+            return Fallar<bool>("No tiene permiso para autorizar ajustes.", 403);
         }
 
         var parametros = new Dictionary<string, object?>

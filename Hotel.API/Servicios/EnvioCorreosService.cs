@@ -95,7 +95,9 @@ public class EnvioCorreosService : BackgroundService
             .Select(tipo => tipo.Nombre)
             .SingleOrDefaultAsync(cancellationToken);
         bool contenidoSeguridad = tipoCorreo == "RecuperarContrasena" || tipoCorreo == "VerificacionCuenta";
-        int minutosVigencia = tipoCorreo == "VerificacionCuenta" ? _minutosInvitacion : _minutosRecuperacion;
+        int minutosVigencia = tipoCorreo == "VerificacionCuenta"
+            ? await ParametrosCorreoAD.MinutosInvitacionAsync(contexto, _minutosInvitacion, cancellationToken)
+            : await ParametrosCorreoAD.MinutosRecuperacionAsync(contexto, _minutosRecuperacion, cancellationToken);
 
         try
         {

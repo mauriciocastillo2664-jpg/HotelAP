@@ -2169,7 +2169,7 @@ INSERT INTO EstadosCorreo (Id, Nombre) VALUES
 (5, 'Respondido');       -- correo recibido que ya se contestó
 
 INSERT INTO Parametros (Clave, Valor, TipoDato, Descripcion) VALUES
-('NombreHotel', 'Hotel BD', 'Texto', 'Nombre comercial del hotel'),
+('NombreHotel', 'Hotel Palmera Dorada', 'Texto', 'Nombre comercial del hotel'),
 ('IVA', '16', 'Decimal', 'Porcentaje de impuesto (16 o 21)'),
 ('PorcentajeAnticipo', '30', 'Decimal', '% mínimo pagado para confirmar una reservación'),
 ('HoraCheckIn', '15:00', 'Hora', 'Hora desde la que se puede hacer check-in'),
@@ -2179,10 +2179,10 @@ INSERT INTO Parametros (Clave, Valor, TipoDato, Descripcion) VALUES
 ('RecargoRoomService', '10', 'Decimal', '% extra por llevar el pedido a la habitación'),
 ('MaxNochesPorReserva', '30', 'Entero', 'Máximo de noches en una sola reservación'),
 ('PrefijoReservacion', 'HOT', 'Texto', 'Prefijo del código de reservación'),
-('CorreoHotel', 'reservas@hotelbd.com', 'Texto', 'Correo desde el que se envían y reciben los mensajes'),
+('CorreoHotel', 'reservas@palmeradorada.com', 'Texto', 'Correo desde el que se envían y reciben los mensajes'),
 ('MaxIntentosCorreo', '3', 'Entero', 'Intentos de envío antes de marcar un correo como Fallido'),
 ('HorasCancelacionSinCargo', '48', 'Entero', 'Cancelando con más horas de anticipación se reembolsa lo abonado'),
-('MinutosTokenRecuperacion', '30', 'Entero', 'Vigencia del código para recuperar la contraseña'),
+('MinutosTokenRecuperacion', '15', 'Entero', 'Vigencia del código para recuperar la contraseña'),
 ('HorasTokenVerificacion', '24', 'Entero', 'Vigencia del enlace para verificar el correo');
 
 INSERT INTO Temporadas (Nombre, FechaInicio, FechaFin, PorcentajeRecargo) VALUES
@@ -2206,17 +2206,35 @@ INSERT INTO Roles (Nombre, Descripcion) VALUES
 ('Auditor', 'Consulta de auditoría y reportes'),
 ('Huesped', 'Su perfil, sus reservaciones y sus pedidos');
 
-INSERT INTO Permisos (Codigo) VALUES
-('Usuarios.Gestionar'), ('Parametros.Editar'), ('Auditoria.Ver'),
-('Clientes.Leer'), ('Clientes.Editar'),
-('Habitaciones.Leer'), ('Habitaciones.Editar'), ('Habitaciones.CambiarEstado'),
-('Reservaciones.Leer'), ('Reservaciones.Crear'), ('Reservaciones.Modificar'), ('Reservaciones.Cancelar'),
-('Ajustes.Autorizar'),
-('Estadias.CheckIn'), ('Estadias.CheckOut'), ('Cargos.Registrar'),
-('Pagos.Leer'), ('Pagos.Registrar'), ('Pagos.Reversar'), ('Facturas.Ver'),
-('Menu.Editar'), ('Pedidos.Gestionar'), ('Pedidos.Crear'),
-('Reportes.Ver'), ('Descuentos.Gestionar'),
-('Perfil.Propio'), ('Reservaciones.Propias'), ('Pedidos.Propios');
+INSERT INTO Permisos (Codigo, Descripcion) VALUES
+('Usuarios.Gestionar', 'Crear cuentas, editarlas, cambiar su estado y asignar roles'),
+('Parametros.Editar', 'Cambiar la configuración general y las temporadas altas'),
+('Auditoria.Ver', 'Consultar el registro de auditoría'),
+('Clientes.Leer', 'Consultar los datos de los clientes'),
+('Clientes.Editar', 'Registrar y modificar clientes'),
+('Habitaciones.Leer', 'Consultar las habitaciones, su estado y sus amenidades'),
+('Habitaciones.Editar', 'Crear y modificar habitaciones, tipos y amenidades'),
+('Habitaciones.CambiarEstado', 'Pasar una habitación a limpieza, mantenimiento o bloqueo'),
+('Reservaciones.Leer', 'Consultar las reservaciones y su historial'),
+('Reservaciones.Crear', 'Crear reservaciones'),
+('Reservaciones.Modificar', 'Cambiar las fechas o los datos de una reservación'),
+('Reservaciones.Cancelar', 'Cancelar reservaciones'),
+('Ajustes.Autorizar', 'Autorizar cargos o rebajas en la cuenta de una reservación'),
+('Estadias.CheckIn', 'Registrar la entrada de los huéspedes'),
+('Estadias.CheckOut', 'Registrar la salida y emitir la factura'),
+('Cargos.Registrar', 'Registrar cargos adicionales a la estadía'),
+('Pagos.Leer', 'Consultar los pagos y los saldos'),
+('Pagos.Registrar', 'Registrar pagos y cobrar pedidos'),
+('Pagos.Reversar', 'Reversar pagos ya registrados'),
+('Facturas.Ver', 'Consultar facturas y reenviarlas por correo'),
+('Menu.Editar', 'Administrar las categorías y los platillos del menú'),
+('Pedidos.Gestionar', 'Ver todos los pedidos y cambiar su estado en la cocina'),
+('Pedidos.Crear', 'Tomar pedidos para los clientes'),
+('Reportes.Ver', 'Consultar y descargar reportes'),
+('Descuentos.Gestionar', 'Crear y modificar descuentos'),
+('Perfil.Propio', 'Consultar y editar el perfil propio (app de clientes)'),
+('Reservaciones.Propias', 'Consultar y crear reservaciones propias (app de clientes)'),
+('Pedidos.Propios', 'Consultar y hacer pedidos propios (app de clientes)');
 
 -- Admin tiene todos los permisos
 INSERT INTO RolPermisos (RolId, PermisoId)
@@ -2236,8 +2254,8 @@ FROM (VALUES
     ('PersonalCocina', 'Menu.Editar'), ('PersonalCocina', 'Pedidos.Gestionar'),
     ('Supervisor', 'Reportes.Ver'), ('Supervisor', 'Pagos.Leer'), ('Supervisor', 'Pagos.Reversar'),
     ('Supervisor', 'Reservaciones.Leer'), ('Supervisor', 'Descuentos.Gestionar'), ('Supervisor', 'Facturas.Ver'),
-    ('Supervisor', 'Ajustes.Autorizar'), ('Supervisor', 'Habitaciones.CambiarEstado'),
-    ('Auditor', 'Auditoria.Ver'), ('Auditor', 'Reportes.Ver'), ('Auditor', 'Pagos.Leer'),
+    ('Supervisor', 'Ajustes.Autorizar'), ('Supervisor', 'Habitaciones.CambiarEstado'), ('Supervisor', 'Habitaciones.Leer'),
+    ('Auditor', 'Auditoria.Ver'), ('Auditor', 'Reportes.Ver'), ('Auditor', 'Pagos.Leer'), ('Auditor', 'Reservaciones.Leer'),
     ('Huesped', 'Perfil.Propio'), ('Huesped', 'Habitaciones.Leer'), ('Huesped', 'Reservaciones.Propias'), ('Huesped', 'Pedidos.Propios')
 ) m(Rol, Permiso)
 INNER JOIN Roles r ON r.Nombre = m.Rol
@@ -2250,8 +2268,8 @@ INSERT INTO Clientes (TipoIdentificacionId, NumeroIdentificacion, Nombres, Apell
 (2, '45879632', 'Ana', 'Herrera Castro', 'Peruana', 'ana.herrera@correo.com', '987-654-321', '1995-01-30', 'Cliente frecuente', 1);
 
 --  Usuarios (uno por rol) 
--- Contraseña de todos: Hotel2026*  (hash BCrypt, se verifica con BCrypt.Net-Next)
-DECLARE @Hash NVARCHAR(256) = '$2a$11$q6byd8XF0gGrri5HBQjUluPgzwiHKyySjijjxVhEjV.bk81J55g9C';
+-- Contraseña de todos: Hotel2026*  (hash PBKDF2-SHA256, el mismo formato que genera la API)
+DECLARE @Hash NVARCHAR(256) = 'PBKDF2-SHA256$600000$wrrSJIPWzKR96H+7isp8rA==$IjIO9rJ0JyEYxAkSUCnNn808RP1pNe+NLa588ZrjmdY=';
 
 INSERT INTO Usuarios (TipoIdentificacionId, NumeroIdentificacion, NombreUsuario, Email, PasswordHash, Nombres, Apellidos, Telefono, ClienteId) VALUES
 (1, '1-0901-0001', 'admin',       'admin@hotelbd.com',       @Hash, 'Administrador', 'General',   '2222-0001', NULL),

@@ -116,13 +116,15 @@ public class InvitacionCuentaAD : IInvitacionCuentaAD
             "Invitación anterior invalidada.", cancellationToken);
 
         string tokenPlano = _tokens.CrearRefreshToken();
+        int minutosVigencia = await ParametrosCorreoAD.MinutosInvitacionAsync(_contexto, _minutosVigencia, cancellationToken);
         string enlace = _urlBase!.AbsoluteUri + "#token=" + Uri.EscapeDataString(tokenPlano);
-        string cuerpo = "La administración de HotelAP creó una cuenta para vos.\n\n"
-            + "Tu nombre de usuario es: " + usuario.NombreUsuario
-            + "\nPara verificar tu correo y establecer tu primera contraseña, abrí este enlace:\n"
+        string nombreHotel = await ParametrosCorreoAD.NombreHotelAsync(_contexto, cancellationToken);
+        string cuerpo = $"La administración de {nombreHotel} creó una cuenta para usted.\n\n"
+            + "Su nombre de usuario es: " + usuario.NombreUsuario
+            + "\nPara verificar su correo y establecer su primera contraseña, abra este enlace:\n"
             + enlace
-            + $"\n\nEl enlace vence en {_minutosVigencia} minutos y solo se puede usar una vez."
-            + "\nSi no esperabas esta invitación, contactá a la administración del hotel.";
+            + $"\n\nEl enlace vence en {TextoVigencia(minutosVigencia)} y solo se puede usar una vez."
+            + "\nSi no esperaba esta invitación, contacte a la administración del hotel.";
 
         _contexto.TokensUsuario.Add(new TokenUsuario
         {
@@ -130,7 +132,7 @@ public class InvitacionCuentaAD : IInvitacionCuentaAD
             Tipo = TipoToken,
             TokenHash = _tokens.ObtenerHashRefreshToken(tokenPlano),
             FechaCreacion = ahoraUtc,
-            FechaExpiracion = ahoraUtc.AddMinutes(_minutosVigencia)
+            FechaExpiracion = ahoraUtc.AddMinutes(minutosVigencia)
         });
         _contexto.Correos.Add(new Correo
         {
@@ -139,7 +141,7 @@ public class InvitacionCuentaAD : IInvitacionCuentaAD
             EstadoCorreoId = pendienteId,
             Remitente = _remitente,
             Destinatario = usuario.Email,
-            Asunto = "Creá tu contraseña de HotelAP",
+            Asunto = $"Cree su contraseña de {nombreHotel}",
             Cuerpo = _proteccion.Proteger(cuerpo),
             UsuarioId = usuario.Id,
             ClienteId = usuario.ClienteId,
@@ -175,7 +177,7 @@ public class InvitacionCuentaAD : IInvitacionCuentaAD
                     cancellationToken);
             if (!autorizado)
             {
-                return Rechazar("No tenés permiso para enviar invitaciones de cuentas.", 403);
+                return Rechazar("No tiene permiso para enviar invitaciones de cuentas.", 403);
             }
 
             var usuario = await _cuentas.BloquearUsuarioAsync(usuarioId, cancellationToken);
@@ -198,7 +200,7 @@ public class InvitacionCuentaAD : IInvitacionCuentaAD
                     && registro.FechaCreacion > limite, cancellationToken);
             if (reciente)
             {
-                return Rechazar("Esperá un momento antes de volver a enviar la invitación.", 429);
+                return Rechazar("Espere un momento antes de volver a enviar la invitación.", 429);
             }
 
             await PrepararEnvioAsync(usuarioId, responsableId, cancellationToken);
@@ -378,6 +380,11 @@ public class InvitacionCuentaAD : IInvitacionCuentaAD
             FechaUtc = ahoraUtc
         });
     }
+
+    private static string TextoVigencia(int minutos) =>
+        minutos % 60 == 0
+            ? $"{minutos / 60} {(minutos == 60 ? "hora" : "horas")}"
+            : $"{minutos} minutos";
 
     private static int LeerEntero(IConfiguration configuracion, string clave, int predeterminado, int minimo, int maximo)
     {

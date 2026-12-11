@@ -800,3 +800,25 @@ td a {
 .form-grid > .field {
   align-content: start;
 }
+
+/* detalle de lo que se cobra en Registrar pago */
+.subtitulo-cuenta {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.detalle-cuenta {
+  max-width: 640px;
+  margin-bottom: 20px;
+}
+
+.detalle-cuenta dt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.detalle-cuenta dt small {
+  color: var(--color-muted);
+  font-size: 12px;
+}

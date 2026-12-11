@@ -8,6 +8,9 @@ public class TFactura
 
     public int ClienteId { get; set; }
 
+    // no todos los roles pueden leer clientes; el nombre viaja con el registro
+    public string? ClienteNombre { get; set; }
+
     public int? ReservacionId { get; set; }
 
     public int? PedidoId { get; set; }

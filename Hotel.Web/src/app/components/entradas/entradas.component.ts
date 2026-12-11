@@ -84,7 +84,7 @@ export class EntradasComponent implements OnInit {
       && this.enFechas(reservacion)));
   }
 
-  // llegan hoy pero no han pagado el anticipo
+  // su estadía ya empezó (hoy o antes) pero no han pagado el anticipo
   get sinAnticipo(): IReservacion[] {
     return this.filtrar(this.todas.filter(reservacion => reservacion.estadoReservacionId === ESTADO_RESERVACION.pendientePago
       && this.enFechas(reservacion)));
@@ -201,7 +201,12 @@ export class EntradasComponent implements OnInit {
 
   nombreCliente(id: number): string {
     const cliente = this.clientes.get(id);
-    return cliente ? `${cliente.nombres} ${cliente.apellidos}` : `Cliente #${id}`;
+    if (cliente) {
+      return `${cliente.nombres} ${cliente.apellidos}`;
+    }
+    // sin permiso para leer clientes se usa el nombre que manda la api
+    return [this.seleccionada, ...this.todas].find(registro => registro?.clienteId === id && registro?.clienteNombre)?.clienteNombre
+      ?? `Cliente #${id}`;
   }
 
   correoCliente(id: number): string {

@@ -5,7 +5,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Observable, catchError, finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { ICliente } from '../../modelo/cliente';
 import { HORA_CHECK_OUT, IEstadia, PORCENTAJE_IVA, PORCENTAJE_LATE_CHECKOUT, horaActual } from '../../modelo/estadia';
-import { ICargoAdicional, IFactura, IPago, saldoPago } from '../../modelo/finanzas';
+import { ICargoAdicional, IDetalleCuenta, IFactura, IPago, saldoPago } from '../../modelo/finanzas';
 import { IHabitacion } from '../../modelo/habitacion';
 import { ESTADO_RESERVACION, IReservacion, contarNoches, fechaIso } from '../../modelo/reservacion';
 import { ITipoHabitacion } from '../../modelo/tipo-habitacion';
@@ -30,6 +30,8 @@ interface ICuenta {
   cargos: ICargoAdicional[];
   // null si no se pudo consultar, por ejemplo sin Pagos.Leer
   pago: IPago | null;
+  // cada concepto que se cobra; null si no se pudo consultar
+  detalle: IDetalleCuenta | null;
 }
 
 @Component({
@@ -126,8 +128,22 @@ export class SalidasComponent implements OnInit {
     return Math.round(monto * (100 + PORCENTAJE_IVA)) / 100;
   }
 
+  // salir antes no devuelve noches: se pide confirmarlo para que no pase sin querer
+  confirmaAnticipada = false;
+
+  get salidaAnticipada(): boolean {
+    return !!this.seleccionada && this.seleccionada.fechaFin > this.hoy;
+  }
+
+  get nochesSinUsar(): number {
+    return this.seleccionada && this.salidaAnticipada ? contarNoches(this.hoy, this.seleccionada.fechaFin) : 0;
+  }
+
   get puedeRegistrar(): boolean {
     if (!this.seleccionada || this.seleccionada.estadoReservacionId !== ESTADO_RESERVACION.enCurso) {
+      return false;
+    }
+    if (this.salidaAnticipada && !this.confirmaAnticipada) {
       return false;
     }
     // con saldo conocido debe estar en cero; el cargo por salida tardía
@@ -163,6 +179,7 @@ export class SalidasComponent implements OnInit {
     }
     this.error = '';
     this.finalizada = null;
+    this.confirmaAnticipada = false;
     this.seleccionada = reservacion;
     this.cuenta = null;
     this.cargandoDetalle = true;
@@ -248,7 +265,12 @@ export class SalidasComponent implements OnInit {
 
   nombreCliente(id: number): string {
     const cliente = this.clientes.get(id);
-    return cliente ? `${cliente.nombres} ${cliente.apellidos}` : `Cliente #${id}`;
+    if (cliente) {
+      return `${cliente.nombres} ${cliente.apellidos}`;
+    }
+    // sin permiso para leer clientes se usa el nombre que manda la api
+    return [this.seleccionada, ...this.todas].find(registro => registro?.clienteId === id && registro?.clienteNombre)?.clienteNombre
+      ?? `Cliente #${id}`;
   }
 
   correoCliente(id: number): string {
@@ -295,7 +317,10 @@ export class SalidasComponent implements OnInit {
         map(estadias => estadias[estadias.length - 1] ?? null),
         catchError(() => of(null))),
       cargos: this.finanzas.listarCargos(reservacion.id).pipe(catchError(() => of<ICargoAdicional[]>([]))),
-      pago: this.consultarPago(reservacion)
+      pago: this.consultarPago(reservacion),
+      detalle: this.puedeVerPagos
+        ? this.finanzas.obtenerDetalleCuenta(reservacion.id).pipe(catchError(() => of(null)))
+        : of(null)
     });
   }
 

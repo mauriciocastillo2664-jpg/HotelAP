@@ -163,6 +163,8 @@ export type ResultadoAuditoria = 'Exito' | 'Fallido' | 'Denegado';
 export interface IAuditoria {
   id: number;
   usuarioId: number | null;
+  // viene armado de la api para quien no puede leer usuarios
+  usuarioNombre?: string | null;
   accion: string;
   entidad: string;
   entidadId: number | null;

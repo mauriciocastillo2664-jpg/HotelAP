@@ -8,6 +8,9 @@ public class TReservacion
 
     public int ClienteId { get; set; }
 
+    // no todos los roles pueden leer clientes; el nombre viaja con el registro
+    public string? ClienteNombre { get; set; }
+
     public DateOnly FechaInicio { get; set; }
 
     public DateOnly FechaFin { get; set; }

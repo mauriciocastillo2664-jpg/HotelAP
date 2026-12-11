@@ -17,5 +17,9 @@ public interface IPagoLN
         int usuarioId,
         CancellationToken cancellationToken = default);
 
-
+    // mismo criterio que la base usa para el total: hospedaje, cargos, pedidos a la habitación y ajustes
+    Task<Respuesta<TDetalleCuenta>> ObtenerDetalleReservacionAsync(
+        int reservacionId,
+        int usuarioId,
+        CancellationToken cancellationToken = default);
 }

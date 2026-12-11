@@ -40,14 +40,14 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
     {
         if (clienteId <= 0 || !PaginacionValida(pagina, tamanoPagina))
         {
-            return Fallar<List<TPedidoRestaurante>>("Indicá un identificador positivo y una paginación válida.", 400);
+            return Fallar<List<TPedidoRestaurante>>("Indique un identificador positivo y una paginación válida.", 400);
         }
 
 
 
         if (!await PuedeConsultarClienteAsync(clienteId, usuarioId, cancellationToken))
         {
-            return Fallar<List<TPedidoRestaurante>>("No tenés permiso para consultar estos datos.", 403);
+            return Fallar<List<TPedidoRestaurante>>("No tiene permiso para consultar estos datos.", 403);
         }
 
         var datos = await _unidadDeTrabajo.Repositorio<PedidoRestaurante>().Consultar()
@@ -59,6 +59,7 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
             {
                 Id = registro.Id,
                 ClienteId = registro.ClienteId,
+                ClienteNombre = registro.Cliente.Nombres + " " + registro.Cliente.Apellidos,
                 ReservacionId = registro.ReservacionId,
                 HabitacionId = registro.HabitacionId,
                 Modalidad = registro.Modalidad,
@@ -106,7 +107,7 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
 
         if (!await PuedeConsultarClienteAsync(clienteId, usuarioId, cancellationToken))
         {
-            return Fallar<TPedidoRestaurante>("No tenés permiso para consultar estos datos.", 403);
+            return Fallar<TPedidoRestaurante>("No tiene permiso para consultar estos datos.", 403);
         }
 
         var datos = await _unidadDeTrabajo.Repositorio<PedidoRestaurante>().Consultar()
@@ -115,6 +116,7 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
             {
                 Id = registro.Id,
                 ClienteId = registro.ClienteId,
+                ClienteNombre = registro.Cliente.Nombres + " " + registro.Cliente.Apellidos,
                 ReservacionId = registro.ReservacionId,
                 HabitacionId = registro.HabitacionId,
                 Modalidad = registro.Modalidad,
@@ -153,7 +155,7 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
     {
         if (usuarioId <= 0 || datos.ClienteId <= 0)
         {
-            return Fallar<TPedidoRestaurante>("Indicá el cliente y el usuario responsable.", 400);
+            return Fallar<TPedidoRestaurante>("Indique el cliente y el usuario responsable.", 400);
         }
 
         if (datos.Modalidad is not ("RoomService" or "Mesa" or "Piscina"))
@@ -168,7 +170,7 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
 
         if (!await PuedeCrearParaClienteAsync(datos.ClienteId, usuarioId, cancellationToken))
         {
-            return Fallar<TPedidoRestaurante>("No tenés permiso para crear pedidos para este cliente.", 403);
+            return Fallar<TPedidoRestaurante>("No tiene permiso para crear pedidos para este cliente.", 403);
         }
 
         if (datos.FechaHoraDeseada.HasValue && datos.FechaHoraDeseada.Value < DateTime.Now)
@@ -192,12 +194,12 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
     {
         if (usuarioId <= 0 || datos.PedidoId <= 0 || datos.PlatilloId <= 0 || datos.Cantidad <= 0)
         {
-            return Fallar<bool>("Indicá un pedido, un platillo, una cantidad positiva y el usuario responsable.", 400);
+            return Fallar<bool>("Indique un pedido, un platillo, una cantidad positiva y el usuario responsable.", 400);
         }
 
         if (!await PuedeModificarPedidoAsync(datos.PedidoId, usuarioId, cancellationToken))
         {
-            return Fallar<bool>("No tenés permiso para modificar este pedido.", 403);
+            return Fallar<bool>("No tiene permiso para modificar este pedido.", 403);
         }
 
         return await _procedimientos.AgregarPlatilloPedidoAsync(datos, cancellationToken);
@@ -210,7 +212,7 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
     {
         if (usuarioId <= 0 || datos.PedidoId <= 0 || datos.NuevoEstadoId <= 0)
         {
-            return Fallar<bool>("Indicá el pedido, el estado y el usuario responsable.", 400);
+            return Fallar<bool>("Indique el pedido, el estado y el usuario responsable.", 400);
         }
 
         bool gestiona = await _autorizacion.TienePermisoAsync(usuarioId, "Pedidos.Gestionar", cancellationToken);
@@ -221,7 +223,7 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
 
             if (!esCancelacion || !await EsPedidoPropioAsync(datos.PedidoId, usuarioId, cancellationToken))
             {
-                return Fallar<bool>("Solo podés cancelar tus propios pedidos cuando el estado lo permita.", 403);
+                return Fallar<bool>("Solo puede cancelar sus propios pedidos cuando el estado lo permita.", 403);
             }
         }
 
@@ -235,7 +237,7 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
     {
         if (usuarioId <= 0 || datos.PedidoId <= 0 || datos.MetodoPagoId <= 0)
         {
-            return Fallar<TFactura>("Indicá el pedido, el método de pago y el usuario responsable.", 400);
+            return Fallar<TFactura>("Indique el pedido, el método de pago y el usuario responsable.", 400);
         }
 
         if (!PagoValido(datos.Referencia, datos.UltimosDigitos))
@@ -245,7 +247,7 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
 
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Pagos.Registrar", cancellationToken))
         {
-            return Fallar<TFactura>("No tenés permiso para registrar pagos.", 403);
+            return Fallar<TFactura>("No tiene permiso para registrar pagos.", 403);
         }
 
         var resultado = await _procedimientos.PagarPedidoAsync(datos, usuarioId, cancellationToken);
@@ -263,6 +265,7 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
                 Id = registro.Id,
                 NumeroFactura = registro.NumeroFactura,
                 ClienteId = registro.ClienteId,
+                ClienteNombre = registro.Cliente.Nombres + " " + registro.Cliente.Apellidos,
                 ReservacionId = registro.ReservacionId,
                 PedidoId = registro.PedidoId,
                 Subtotal = registro.Subtotal,
@@ -308,6 +311,12 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
         }
 
         if (await _autorizacion.TienePermisoAsync(usuarioId, "Pedidos.Gestionar", cancellationToken))
+        {
+            return true;
+        }
+
+        // quien toma pedidos necesita verlos para agregar platillos y cobrar; ya puede modificarlos
+        if (await _autorizacion.TienePermisoAsync(usuarioId, "Pedidos.Crear", cancellationToken))
         {
             return true;
         }

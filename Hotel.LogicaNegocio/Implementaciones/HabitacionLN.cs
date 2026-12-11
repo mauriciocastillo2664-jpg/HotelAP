@@ -145,7 +145,7 @@ public class HabitacionLN : BaseLN<HabitacionLN>, IHabitacionLN
 
         if (datos.RowVersion == null || !datos.RowVersion.SequenceEqual(entidad.RowVersion))
         {
-            return Fallar<THabitacion>("El registro cambió. Actualizá los datos antes de modificarlo.", 409);
+            return Fallar<THabitacion>("El registro cambió. Actualice los datos antes de modificarlo.", 409);
         }
 
         if (!await _unidadDeTrabajo.Repositorio<TipoHabitacion>().Consultar()
@@ -258,7 +258,7 @@ public class HabitacionLN : BaseLN<HabitacionLN>, IHabitacionLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Habitaciones.Editar", cancellationToken))
         {
-            return Fallar<bool>("No tenés permiso para modificar amenidades de habitaciones.", 403);
+            return Fallar<bool>("No tiene permiso para modificar amenidades de habitaciones.", 403);
         }
 
         if (habitacionId < 1 || amenidadId < 1)
@@ -306,7 +306,7 @@ public class HabitacionLN : BaseLN<HabitacionLN>, IHabitacionLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Habitaciones.Editar", cancellationToken))
         {
-            return Fallar<bool>("No tenés permiso para modificar amenidades de habitaciones.", 403);
+            return Fallar<bool>("No tiene permiso para modificar amenidades de habitaciones.", 403);
         }
 
         if (habitacionId < 1 || amenidadId < 1)
@@ -351,12 +351,12 @@ public class HabitacionLN : BaseLN<HabitacionLN>, IHabitacionLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Habitaciones.CambiarEstado", cancellationToken))
         {
-            return Fallar<bool>("No tenés permiso para cambiar el estado de habitaciones.", 403);
+            return Fallar<bool>("No tiene permiso para cambiar el estado de habitaciones.", 403);
         }
 
         if (habitacionId < 1 || estadoId < 1 || motivo?.Length > 200)
         {
-            return Fallar<bool>("Revisá los identificadores y el motivo, que admite hasta 200 caracteres.", 400);
+            return Fallar<bool>("Revise los identificadores y el motivo, que admite hasta 200 caracteres.", 400);
         }
 
         return await _estadosOperativos.CambiarEstadoHabitacionAsync(

@@ -23,7 +23,7 @@ public class CorreoSmtpAD : IEnvioCorreoAD
         _usuario = configuracion["Correo:Usuario"] ?? string.Empty;
         _contrasena = configuracion["Correo:Contrasena"] ?? string.Empty;
         _remitente = configuracion["Correo:Remitente"]?.Trim() ?? string.Empty;
-        _nombreRemitente = configuracion["Correo:NombreRemitente"]?.Trim() ?? "HotelAP";
+        _nombreRemitente = configuracion["Correo:NombreRemitente"]?.Trim() ?? "Hotel Palmera Dorada";
         string seguridad = configuracion["Correo:Seguridad"] ?? "StartTls";
         bool habilitado = bool.TryParse(configuracion["Correo:Habilitado"], out bool activo) && activo;
         bool permiteLocalSinTls = bool.TryParse(configuracion["Correo:PermitirSmtpLocalSinTls"], out bool permite) && permite;

@@ -42,7 +42,7 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", cancellationToken))
         {
-            return Fallar<List<TUsuario>>("No tenés permiso para consultar estos registros.", 403);
+            return Fallar<List<TUsuario>>("No tiene permiso para consultar estos registros.", 403);
         }
 
         if (!PaginacionValida(pagina, tamanoPagina))
@@ -68,7 +68,7 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", cancellationToken))
         {
-            return Fallar<TUsuario>("No tenés permiso para consultar estos registros.", 403);
+            return Fallar<TUsuario>("No tiene permiso para consultar estos registros.", 403);
         }
 
         var datos = await _unidadDeTrabajo.Repositorio<Usuario>().Consultar()
@@ -95,7 +95,7 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", cancellationToken))
         {
-            return Fallar<bool>("No tenés permiso para administrar usuarios.", 403);
+            return Fallar<bool>("No tiene permiso para administrar usuarios.", 403);
         }
 
         if (usuarioDestinoId <= 0 || estadoId <= 0)
@@ -109,7 +109,7 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
             await _cuentas.BloquearIdentificadoresAsync(token);
             if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", token))
             {
-                resultado = Fallar<bool>("No tenés permiso para administrar usuarios.", 403);
+                resultado = Fallar<bool>("No tiene permiso para administrar usuarios.", 403);
                 return;
             }
 
@@ -144,7 +144,7 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
                         && otro.Rols.Any(rol => rol.Permisos.Any(permiso => permiso.Codigo == "Usuarios.Gestionar")), token);
                 if (!conservaAdministrador)
                 {
-                    resultado = Fallar<bool>("No podés desactivar la última cuenta con permiso para administrar usuarios.", 409);
+                    resultado = Fallar<bool>("No puede desactivar la última cuenta con permiso para administrar usuarios.", 409);
                     return;
                 }
             }
@@ -190,7 +190,7 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
             await _cuentas.BloquearIdentificadoresAsync(token);
             if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", token))
             {
-                resultado = Fallar<bool>("No tenés permiso para administrar usuarios y roles.", 403);
+                resultado = Fallar<bool>("No tiene permiso para administrar usuarios y roles.", 403);
                 return;
             }
 
@@ -221,7 +221,7 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
                             && otroRol.Permisos.Any(permiso => permiso.Codigo == "Usuarios.Gestionar")), token);
                 if (!conservaAdministrador)
                 {
-                    resultado = Fallar<bool>("No podés quitar el último acceso a la administración de usuarios.", 409);
+                    resultado = Fallar<bool>("No puede quitar el último acceso a la administración de usuarios.", 409);
                     return;
                 }
                 usuario.Rols.Remove(rol);
@@ -254,7 +254,7 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", cancellationToken))
         {
-            return Fallar<TUsuario>("No tenés permiso para crear cuentas.", 403);
+            return Fallar<TUsuario>("No tiene permiso para crear cuentas.", 403);
         }
 
         if (datos == null)
@@ -272,7 +272,7 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
 
         if (datos.EnviarInvitacion && !string.IsNullOrEmpty(datos.Contrasena))
         {
-            return Fallar<TUsuario>("No enviés una contraseña inicial cuando la cuenta se crea por invitación.", 400);
+            return Fallar<TUsuario>("No envíe una contraseña inicial cuando la cuenta se crea por invitación.", 400);
         }
 
         if (datos.EnviarInvitacion && !_invitaciones.EstaConfigurada)
@@ -280,8 +280,8 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
             return Fallar<TUsuario>("El servicio de invitaciones requiere configuración del servidor.", 503);
         }
 
-        if (!datos.EnviarInvitacion
-            && (string.IsNullOrEmpty(datos.Contrasena) || datos.Contrasena.Length < 12 || datos.Contrasena.Length > 128))
+        if (!datos.EnviarInvitacion && !string.IsNullOrEmpty(datos.Contrasena)
+            && (datos.Contrasena.Length < 12 || datos.Contrasena.Length > 128))
         {
             return Fallar<TUsuario>("La contraseña debe tener entre 12 y 128 caracteres.", 400);
         }
@@ -292,7 +292,8 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
         datos.Nombres = datos.Nombres.Trim();
         datos.Apellidos = datos.Apellidos.Trim();
         datos.Telefono = NormalizarTelefono(datos.Telefono);
-        string hash = datos.EnviarInvitacion
+        // sin contraseña la cuenta queda activa con una clave secreta; la persona crea la suya con la recuperación
+        string hash = datos.EnviarInvitacion || string.IsNullOrEmpty(datos.Contrasena)
             ? _invitaciones.CrearHashInicial()
             : _contrasenas.GenerarHash(datos.Contrasena);
         int identificadorCreado = 0;
@@ -303,7 +304,7 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
             await _cuentas.BloquearIdentificadoresAsync(token);
             if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", token))
             {
-                fallo = Fallar<TUsuario>("Tu cuenta ya no tiene permiso para administrar usuarios.", 403);
+                fallo = Fallar<TUsuario>("Su cuenta ya no tiene permiso para administrar usuarios.", 403);
                 return;
             }
 
@@ -396,7 +397,7 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", cancellationToken))
         {
-            return Fallar<TUsuario>("No tenés permiso para modificar cuentas.", 403);
+            return Fallar<TUsuario>("No tiene permiso para modificar cuentas.", 403);
         }
 
         if (datos == null || id <= 0)
@@ -435,7 +436,7 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
             await _cuentas.BloquearIdentificadoresAsync(token);
             if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", token))
             {
-                fallo = Fallar<TUsuario>("Tu cuenta ya no tiene permiso para administrar usuarios.", 403);
+                fallo = Fallar<TUsuario>("Su cuenta ya no tiene permiso para administrar usuarios.", 403);
                 return;
             }
 
@@ -477,7 +478,7 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
 
                 if (!cliente.RowVersion.SequenceEqual(datos.ClienteRowVersion!))
                 {
-                    fallo = Fallar<TUsuario>("El cliente cambió. Consultá sus datos actuales antes de continuar.", 409);
+                    fallo = Fallar<TUsuario>("El cliente cambió. Consulte sus datos actuales antes de continuar.", 409);
                     return;
                 }
 
@@ -693,7 +694,7 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
             || !MailAddress.TryCreate(email.Trim(), out var direccion)
             || !string.Equals(direccion.Address, email.Trim(), StringComparison.OrdinalIgnoreCase))
         {
-            return "Indicá un correo electrónico válido de hasta 150 caracteres.";
+            return "Indique un correo electrónico válido de hasta 150 caracteres.";
         }
 
         if (string.IsNullOrWhiteSpace(nombres) || nombres.Trim().Length > 100

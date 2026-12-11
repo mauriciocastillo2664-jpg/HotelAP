@@ -12,21 +12,23 @@ namespace Hotel.LogicaNegocio.Implementaciones;
 public class ReservacionLN : BaseHospedajeLN<ReservacionLN>, IReservacionLN
 {
     private readonly IHospedajeAD _hospedaje;
+    private readonly ICorreoReservacionLN _correoReservacion;
 
     public ReservacionLN(
         IUnidadTrabajoEF unidad,
         IMapper mapper,
-        ILogger<ReservacionLN> logger, IHospedajeAD hospedaje)
+        ILogger<ReservacionLN> logger, IHospedajeAD hospedaje, ICorreoReservacionLN correoReservacion)
         : base(unidad, mapper, logger)
     {
         _hospedaje = hospedaje;
+        _correoReservacion = correoReservacion;
     }
 
     public async Task<Respuesta<List<TReservacion>>> ListarAsync(int usuarioId, int pagina = 1, int tamanoPagina = 20, CancellationToken cancellationToken = default)
     {
         if (!PaginacionValida(pagina, tamanoPagina))
         {
-            return Fallar<List<TReservacion>>("Revisá la página y el tamaño solicitado (1 a 100).", 400);
+            return Fallar<List<TReservacion>>("Revise la página y el tamaño solicitado (1 a 100).", 400);
         }
 
         bool personal = await TienePermisoAsync(usuarioId, "Reservaciones.Leer", cancellationToken);
@@ -36,7 +38,7 @@ public class ReservacionLN : BaseHospedajeLN<ReservacionLN>, IReservacionLN
             .SingleOrDefaultAsync(cancellationToken);
         if (usuario == null || (!personal && usuario.ClienteId == null))
         {
-            return Fallar<List<TReservacion>>("No tenés permiso para consultar estas reservaciones.", 403);
+            return Fallar<List<TReservacion>>("No tiene permiso para consultar estas reservaciones.", 403);
         }
 
         var consulta = _unidadDeTrabajo.Repositorio<Reservacion>().Consultar();
@@ -54,6 +56,7 @@ public class ReservacionLN : BaseHospedajeLN<ReservacionLN>, IReservacionLN
                 Id = dato.Id,
                 Codigo = dato.Codigo,
                 ClienteId = dato.ClienteId,
+                ClienteNombre = dato.Cliente.Nombres + " " + dato.Cliente.Apellidos,
                 FechaInicio = dato.FechaInicio,
                 FechaFin = dato.FechaFin,
                 CantidadAdultos = dato.CantidadAdultos,
@@ -83,7 +86,7 @@ public class ReservacionLN : BaseHospedajeLN<ReservacionLN>, IReservacionLN
     {
         if (!await PuedeConsultarReservacionAsync(id, usuarioId, cancellationToken))
         {
-            return Fallar<TReservacion>("No tenés permiso para consultar esta reservación.", 403);
+            return Fallar<TReservacion>("No tiene permiso para consultar esta reservación.", 403);
         }
 
         var resultado = await _unidadDeTrabajo.Repositorio<Reservacion>().Consultar()
@@ -93,6 +96,7 @@ public class ReservacionLN : BaseHospedajeLN<ReservacionLN>, IReservacionLN
                 Id = dato.Id,
                 Codigo = dato.Codigo,
                 ClienteId = dato.ClienteId,
+                ClienteNombre = dato.Cliente.Nombres + " " + dato.Cliente.Apellidos,
                 FechaInicio = dato.FechaInicio,
                 FechaFin = dato.FechaFin,
                 CantidadAdultos = dato.CantidadAdultos,
@@ -132,7 +136,7 @@ public async Task<Respuesta<TReservacion>> InsertarAsync(
             || datos.ClienteId < 1 || datos.HabitacionId < 1
             || datos.Observaciones?.Length > 300 || datos.CodigoDescuento?.Length > 20)
         {
-            return Fallar<TReservacion>("Revisá las fechas, los huéspedes y los datos de la reservación.", 400);
+            return Fallar<TReservacion>("Revise las fechas, los huéspedes y los datos de la reservación.", 400);
         }
 
         bool personal = await TienePermisoAsync(usuarioId, "Reservaciones.Crear", cancellationToken);
@@ -141,7 +145,7 @@ public async Task<Respuesta<TReservacion>> InsertarAsync(
                 && usuario.ClienteId == datos.ClienteId, cancellationToken);
         if (!personal && !propietario)
         {
-            return Fallar<TReservacion>("No tenés permiso para crear esta reservación.", 403);
+            return Fallar<TReservacion>("No tiene permiso para crear esta reservación.", 403);
         }
 
         var resultado = await _hospedaje.CrearReservacionAsync(datos, usuarioId, cancellationToken);
@@ -150,6 +154,7 @@ public async Task<Respuesta<TReservacion>> InsertarAsync(
             return Fallar<TReservacion>(resultado.Error, resultado.EstadoHttp);
         }
 
+        await _correoReservacion.EncolarAsync(resultado.Data, usuarioId, false, cancellationToken);
         return await ObtenerAsync(resultado.Data, usuarioId, cancellationToken);
     }
 
@@ -160,13 +165,13 @@ public async Task<Respuesta<TReservacion>> InsertarAsync(
     {
         if (!FechasValidas(datos.FechaInicio, datos.FechaFin, datos.CantidadAdultos, datos.CantidadNinos))
         {
-            return Fallar<bool>("Revisá el intervalo de fechas y la cantidad de huéspedes.", 400);
+            return Fallar<bool>("Revise el intervalo de fechas y la cantidad de huéspedes.", 400);
         }
 
         int? clienteId = await ClienteAutorizadoAsync(datos.ReservacionId, usuarioId, "Reservaciones.Modificar", cancellationToken);
         if (clienteId == -1)
         {
-            return Fallar<bool>("No tenés permiso para modificar esta reservación.", 403);
+            return Fallar<bool>("No tiene permiso para modificar esta reservación.", 403);
         }
 
         var parametros = new Dictionary<string, object?>
@@ -192,13 +197,13 @@ public async Task<Respuesta<TReservacion>> InsertarAsync(
     {
         if (string.IsNullOrWhiteSpace(motivo) || motivo.Length > 300)
         {
-            return Fallar<bool>("Indicá un motivo de cancelación de hasta 300 caracteres.", 400);
+            return Fallar<bool>("Indique un motivo de cancelación de hasta 300 caracteres.", 400);
         }
 
         int? clienteId = await ClienteAutorizadoAsync(reservacionId, usuarioId, "Reservaciones.Cancelar", cancellationToken);
         if (clienteId == -1)
         {
-            return Fallar<bool>("No tenés permiso para cancelar esta reservación.", 403);
+            return Fallar<bool>("No tiene permiso para cancelar esta reservación.", 403);
         }
 
         var parametros = new Dictionary<string, object?>
@@ -222,7 +227,7 @@ public async Task<Respuesta<TReservacion>> InsertarAsync(
         if (!PaginacionValida(pagina, tamanoPagina)
             || !FechasValidas(datos.FechaInicio, datos.FechaFin, datos.CantidadAdultos, datos.CantidadNinos))
         {
-            return Task.FromResult(Fallar<List<TDisponibilidad>>("Revisá fechas, capacidad y paginación.", 400));
+            return Task.FromResult(Fallar<List<TDisponibilidad>>("Revise fechas, capacidad y paginación.", 400));
         }
 
         return _hospedaje.BuscarDisponibilidadAsync(datos, pagina, tamanoPagina, cancellationToken);

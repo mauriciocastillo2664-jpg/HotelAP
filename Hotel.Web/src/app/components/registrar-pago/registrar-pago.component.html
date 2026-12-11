@@ -37,7 +37,40 @@
       @if (cargando && !pago) {
         <p role="status">Consultando el saldo…</p>
       } @else {
-        @if (pago) {
+        @if (detalle) {
+          <h3 class="subtitulo-cuenta">Qué se está cobrando</h3>
+          <dl class="montos detalle-cuenta" aria-label="Detalle de la cuenta">
+            @for (linea of detalle.lineas; track $index) {
+              <div [class.descuento]="linea.monto < 0">
+                <dt>
+                  <span>{{ linea.descripcion }}</span>
+                  @if (linea.detalle || linea.fecha) {
+                    <small>
+                      @if (linea.fecha) { {{ linea.fecha | date: 'dd/MM/yyyy HH:mm' }} }
+                      @if (linea.fecha && linea.detalle) { · }
+                      {{ linea.detalle }}
+                    </small>
+                  }
+                </dt>
+                <dd>{{ linea.monto | colones }}</dd>
+              </div>
+            }
+            <div class="monto-total"><dt>Total de la cuenta</dt><dd>{{ detalle.total | colones }}</dd></div>
+            @for (abono of detalle.abonos; track $index) {
+              <div class="descuento">
+                <dt>
+                  <span>Pago en {{ abono.metodo | lowercase }}</span>
+                  <small>{{ abono.fecha | date: 'dd/MM/yyyy HH:mm' }}@if (abono.referencia) { · {{ abono.referencia }} }</small>
+                </dt>
+                <dd>-{{ abono.monto | colones }}</dd>
+              </div>
+            }
+            <div class="saldo" [class.saldo-pendiente]="detalle.saldo > 0"><dt>Saldo por pagar</dt><dd>{{ detalle.saldo | colones }}</dd></div>
+            @if (anticipoPendiente > 0) {
+              <div><dt>Falta para el anticipo</dt><dd>{{ anticipoPendiente | colones }}</dd></div>
+            }
+          </dl>
+        } @else if (pago) {
           <dl class="montos cuenta-corta" aria-label="Saldo de la cuenta">
             <div><dt>Total de la cuenta</dt><dd>{{ pago.montoTotal | colones }}</dd></div>
             <div><dt>Pagado</dt><dd>{{ pago.totalAbonado | colones }}</dd></div>

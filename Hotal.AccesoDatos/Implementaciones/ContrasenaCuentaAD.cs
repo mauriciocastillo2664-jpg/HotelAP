@@ -128,7 +128,7 @@ public class ContrasenaCuentaAD : IContrasenaCuentaAD
 
         if (string.IsNullOrWhiteSpace(identificador) || identificador.Trim().Length > 150)
         {
-            return Rechazar("Indicá un nombre de usuario o correo válido.", 400);
+            return Rechazar("Indique un nombre de usuario o correo válido.", 400);
         }
 
         PrepararOperacion();
@@ -181,9 +181,11 @@ public class ContrasenaCuentaAD : IContrasenaCuentaAD
             // la base guarda la fecha sin fracciones; se recorta para poder rearmar el hash al verificar
             DateTime creacion = SinFraccion(ahoraUtc);
             string codigo = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
-            string cuerpo = "Recibimos una solicitud para restablecer la contraseña de su cuenta en Hotel Palmera Dorada.\n\n"
+            int minutosVigencia = await ParametrosCorreoAD.MinutosRecuperacionAsync(_contexto, _minutosVigencia, cancellationToken);
+            string nombreHotel = await ParametrosCorreoAD.NombreHotelAsync(_contexto, cancellationToken);
+            string cuerpo = $"Recibimos una solicitud para restablecer la contraseña de su cuenta en {nombreHotel}.\n\n"
                 + "Su código de verificación es: " + codigo
-                + $"\n\nEscríbalo en la pantalla de recuperación. Vence en {_minutosVigencia} minutos y solo puede usarse una vez."
+                + $"\n\nEscríbalo en la pantalla de recuperación. Vence en {minutosVigencia} minutos y solo puede usarse una vez."
                 + "\nSi usted no hizo esta solicitud, puede ignorar este mensaje; su contraseña no cambiará.";
 
             _contexto.TokensUsuario.Add(new TokenUsuario
@@ -192,7 +194,7 @@ public class ContrasenaCuentaAD : IContrasenaCuentaAD
                 Tipo = TipoRecuperacion,
                 TokenHash = HashCodigo(usuario.Id, creacion, codigo),
                 FechaCreacion = creacion,
-                FechaExpiracion = creacion.AddMinutes(_minutosVigencia)
+                FechaExpiracion = creacion.AddMinutes(minutosVigencia)
             });
             _contexto.Correos.Add(new Correo
             {

@@ -2,6 +2,10 @@
 -- solo cambia lo que todavía tiene el precio viejo, así no pisa precios que ya se editaron
 USE HotelBD;
 GO
+-- sqlcmd las trae apagadas y los procedimientos guardan el valor con que se crearon
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
 SET XACT_ABORT ON;
 SET NOCOUNT ON;
 

@@ -4,7 +4,7 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { IRespuesta } from '../modelo/autenticacion';
 import {
-  IAbono, IAjusteCuenta, ICargoAdicional, IFactura, IFacturaDetalle, IPago, IRegistrarAbono
+  IAbono, IAjusteCuenta, ICargoAdicional, IDetalleCuenta, IFactura, IFacturaDetalle, IPago, IRegistrarAbono
 } from '../modelo/finanzas';
 import { extraerDatos } from './respuesta-api';
 
@@ -23,6 +23,11 @@ export class FinanzasService {
   obtenerPagoReservacion(clienteId: number, reservacionId: number): Observable<IPago | null> {
     return this.listarPagosCliente(clienteId)
       .pipe(map(pagos => pagos.find(pago => pago.reservacionId === reservacionId) ?? null));
+  }
+
+  obtenerDetalleCuenta(reservacionId: number): Observable<IDetalleCuenta> {
+    return this.http.get<IRespuesta<IDetalleCuenta>>(`${this.api}/Pago/reservacion/${reservacionId}/detalle`)
+      .pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
   listarAbonos(pagoId: number): Observable<IAbono[]> {

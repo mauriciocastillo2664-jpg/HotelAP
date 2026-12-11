@@ -9,6 +9,7 @@ public static class HospedajeRegistroLN
     public static IServiceCollection AddHospedajeLogicaNegocio(this IServiceCollection servicios)
     {
         servicios.AddScoped<IReservacionLN, ReservacionLN>();
+        servicios.AddScoped<ICorreoReservacionLN, CorreoReservacionLN>();
         servicios.AddScoped<IReservacionHabitacionLN, ReservacionHabitacionLN>();
         servicios.AddScoped<IHuespedReservacionLN, HuespedReservacionLN>();
         servicios.AddScoped<IEstadiaLN, EstadiaLN>();

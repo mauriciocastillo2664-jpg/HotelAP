@@ -33,7 +33,7 @@ public class CuentaAD : ICuentaAD
         if (resultado == null || Convert.ToInt32(resultado) < 0)
         {
             throw new DbUpdateConcurrencyException(
-                "Otra operación está actualizando cuentas. Volvé a intentar.");
+                "Otra operación está actualizando cuentas. Vuelva a intentar.");
         }
     }
 

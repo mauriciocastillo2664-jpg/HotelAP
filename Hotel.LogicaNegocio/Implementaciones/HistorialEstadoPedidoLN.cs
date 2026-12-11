@@ -33,7 +33,7 @@ public class HistorialEstadoPedidoLN : BaseLN<HistorialEstadoPedidoLN>, IHistori
     {
         if (pedidoId <= 0 || !PaginacionValida(pagina, tamanoPagina))
         {
-            return Fallar<List<THistorialEstadoPedido>>("Indicá un identificador positivo y una paginación válida.", 400);
+            return Fallar<List<THistorialEstadoPedido>>("Indique un identificador positivo y una paginación válida.", 400);
         }
 
         int? clienteId = await _unidadDeTrabajo.Repositorio<PedidoRestaurante>().Consultar()
@@ -43,7 +43,7 @@ public class HistorialEstadoPedidoLN : BaseLN<HistorialEstadoPedidoLN>, IHistori
 
         if (!await PuedeConsultarClienteAsync(clienteId, usuarioId, cancellationToken))
         {
-            return Fallar<List<THistorialEstadoPedido>>("No tenés permiso para consultar estos datos.", 403);
+            return Fallar<List<THistorialEstadoPedido>>("No tiene permiso para consultar estos datos.", 403);
         }
 
         var datos = await _unidadDeTrabajo.Repositorio<HistorialEstadoPedido>().Consultar()
@@ -89,7 +89,7 @@ public class HistorialEstadoPedidoLN : BaseLN<HistorialEstadoPedidoLN>, IHistori
 
         if (!await PuedeConsultarClienteAsync(clienteId, usuarioId, cancellationToken))
         {
-            return Fallar<THistorialEstadoPedido>("No tenés permiso para consultar estos datos.", 403);
+            return Fallar<THistorialEstadoPedido>("No tiene permiso para consultar estos datos.", 403);
         }
 
         var datos = await _unidadDeTrabajo.Repositorio<HistorialEstadoPedido>().Consultar()

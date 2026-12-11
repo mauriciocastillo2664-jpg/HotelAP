@@ -25,12 +25,12 @@ public class HistorialReservacionLN : BaseHospedajeLN<HistorialReservacionLN>, I
     {
         if (!PaginacionValida(pagina, tamanoPagina))
         {
-            return Fallar<List<THistorialReservacion>>("Revisá la página y el tamaño solicitado (1 a 100).", 400);
+            return Fallar<List<THistorialReservacion>>("Revise la página y el tamaño solicitado (1 a 100).", 400);
         }
 
         if (!await PuedeConsultarReservacionAsync(reservacionId, usuarioId, cancellationToken))
         {
-            return Fallar<List<THistorialReservacion>>("No tenés permiso para consultar esta reservación.", 403);
+            return Fallar<List<THistorialReservacion>>("No tiene permiso para consultar esta reservación.", 403);
         }
 
         var consulta = _unidadDeTrabajo.Repositorio<HistorialReservacion>().Consultar()

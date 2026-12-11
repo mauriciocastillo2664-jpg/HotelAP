@@ -361,7 +361,8 @@ export class CrearPedidoComponent implements OnInit {
       this.error = 'Revise la hora deseada, las instrucciones y el código de descuento.';
       return;
     }
-    if (this.carrito.length === 0) {
+    // con el pedido ya creado y sin platillos pendientes, reintentar solo lo vuelve a cargar
+    if (this.carrito.length === 0 && !this.pedido) {
       this.error = 'Agregue al menos un platillo al pedido.';
       return;
     }

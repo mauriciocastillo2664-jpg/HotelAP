@@ -33,7 +33,7 @@ public class DetallePedidoLN : BaseLN<DetallePedidoLN>, IDetallePedidoLN
     {
         if (pedidoId <= 0 || !PaginacionValida(pagina, tamanoPagina))
         {
-            return Fallar<List<TDetallePedido>>("Indicá un identificador positivo y una paginación válida.", 400);
+            return Fallar<List<TDetallePedido>>("Indique un identificador positivo y una paginación válida.", 400);
         }
 
         int? clienteId = await _unidadDeTrabajo.Repositorio<PedidoRestaurante>().Consultar()
@@ -43,7 +43,7 @@ public class DetallePedidoLN : BaseLN<DetallePedidoLN>, IDetallePedidoLN
 
         if (!await PuedeConsultarClienteAsync(clienteId, usuarioId, cancellationToken))
         {
-            return Fallar<List<TDetallePedido>>("No tenés permiso para consultar estos datos.", 403);
+            return Fallar<List<TDetallePedido>>("No tiene permiso para consultar estos datos.", 403);
         }
 
         var datos = await _unidadDeTrabajo.Repositorio<DetallePedido>().Consultar()
@@ -90,7 +90,7 @@ public class DetallePedidoLN : BaseLN<DetallePedidoLN>, IDetallePedidoLN
 
         if (!await PuedeConsultarClienteAsync(clienteId, usuarioId, cancellationToken))
         {
-            return Fallar<TDetallePedido>("No tenés permiso para consultar estos datos.", 403);
+            return Fallar<TDetallePedido>("No tiene permiso para consultar estos datos.", 403);
         }
 
         var datos = await _unidadDeTrabajo.Repositorio<DetallePedido>().Consultar()
@@ -129,6 +129,12 @@ public class DetallePedidoLN : BaseLN<DetallePedidoLN>, IDetallePedidoLN
         }
 
         if (await _autorizacion.TienePermisoAsync(usuarioId, "Pedidos.Gestionar", cancellationToken))
+        {
+            return true;
+        }
+
+        // igual que en el pedido: quien lo toma necesita ver sus platillos
+        if (await _autorizacion.TienePermisoAsync(usuarioId, "Pedidos.Crear", cancellationToken))
         {
             return true;
         }

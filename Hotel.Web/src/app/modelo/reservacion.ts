@@ -2,6 +2,8 @@ export interface IReservacion {
   id: number;
   codigo: string;
   clienteId: number;
+  // viene armado de la api para quien no puede leer clientes
+  clienteNombre?: string | null;
   // AAAA-MM-DD
   fechaInicio: string;
   // AAAA-MM-DD

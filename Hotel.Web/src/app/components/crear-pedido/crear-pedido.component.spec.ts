@@ -179,6 +179,21 @@ describe('CrearPedidoComponent', () => {
     expect(componente.enviado).toBeTrue();
   });
 
+  it('si solo falla la recarga final, reintentar vuelve a cargar el pedido sin repetir platillos', () => {
+    crear();
+    componente.elegirCliente(cliente);
+    componente.agregar(componente.platillos[0]);
+    restaurante.listarDetalles.and.returnValues(throwError(() => new HttpErrorResponse({ status: 403 })), of([]));
+    componente.enviar();
+    expect(componente.enviado).toBeFalse();
+    expect(componente.carrito.length).toBe(0);
+
+    componente.enviar();
+    expect(restaurante.crearPedido).toHaveBeenCalledTimes(1);
+    expect(restaurante.agregarPlatillo).toHaveBeenCalledTimes(1);
+    expect(componente.enviado).toBeTrue();
+  });
+
   it('cobra el pedido con tarjeta pidiendo la referencia', () => {
     crear();
     componente.elegirCliente(cliente);

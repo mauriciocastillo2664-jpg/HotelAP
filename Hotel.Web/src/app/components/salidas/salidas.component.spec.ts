@@ -37,7 +37,14 @@ describe('SalidasComponent', () => {
   function crear(hora = '10:00', permisos = ['Estadias.CheckOut', 'Reservaciones.Leer', 'Clientes.Leer', 'Pagos.Leer', 'Facturas.Ver']): void {
     reservaciones = jasmine.createSpyObj<ReservacionService>('ReservacionService', ['listarTodas', 'obtener', 'listarHabitaciones']);
     estadias = jasmine.createSpyObj<EstadiaService>('EstadiaService', ['registrarSalida', 'listar']);
-    finanzas = jasmine.createSpyObj<FinanzasService>('FinanzasService', ['listarCargos', 'obtenerPagoReservacion', 'obtenerFactura']);
+    finanzas = jasmine.createSpyObj<FinanzasService>('FinanzasService', ['listarCargos', 'obtenerPagoReservacion', 'obtenerFactura', 'obtenerDetalleCuenta']);
+    finanzas.obtenerDetalleCuenta.and.returnValue(of({
+      reservacionId: 1, codigo: 'HOT-2026-12-00001', total: 116000, pagado: 116000, saldo: 0, abonos: [],
+      lineas: [
+        { tipo: 'Hospedaje', descripcion: 'Hospedaje: 2 noches', detalle: null, fecha: null, monto: 100000 },
+        { tipo: 'Impuesto', descripcion: 'IVA del hospedaje', detalle: null, fecha: null, monto: 16000 }
+      ]
+    }));
     const habitaciones = jasmine.createSpyObj<HabitacionService>('HabitacionService', ['obtener']);
     const clientes = jasmine.createSpyObj<ClienteService>('ClienteService', ['obtener']);
     const tipos = jasmine.createSpyObj<TipoHabitacionService>('TipoHabitacionService', ['listar']);
@@ -93,6 +100,28 @@ describe('SalidasComponent', () => {
     expect(estadias.registrarSalida).toHaveBeenCalledWith(1);
     expect(componente.finalizada?.factura?.numeroFactura).toBe('FAC-2026-000009');
     expect(componente.enCurso.map(r => r.id)).toEqual([2, 3]);
+  });
+
+  it('si sale antes de la fecha prevista pide confirmarlo antes de registrar', () => {
+    crear();
+    componente.seleccionar(despues);
+    expect(componente.salidaAnticipada).toBeTrue();
+    expect(componente.nochesSinUsar).toBe(3);
+    expect(componente.puedeRegistrar).toBeFalse();
+    componente.registrarSalida();
+    expect(estadias.registrarSalida).not.toHaveBeenCalled();
+    componente.confirmaAnticipada = true;
+    expect(componente.puedeRegistrar).toBeTrue();
+    componente.seleccionar(saleHoy);
+    expect(componente.confirmaAnticipada).toBeFalse();
+    expect(componente.puedeRegistrar).toBeTrue();
+  });
+
+  it('muestra cada concepto de la cuenta antes de la salida', () => {
+    crear();
+    componente.seleccionar(saleHoy);
+    expect(finanzas.obtenerDetalleCuenta).toHaveBeenCalledWith(1);
+    expect(componente.cuenta?.detalle?.lineas.length).toBe(2);
   });
 
   it('con saldo pendiente no permite registrar la salida', () => {

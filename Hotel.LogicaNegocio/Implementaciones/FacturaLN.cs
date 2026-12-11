@@ -33,14 +33,14 @@ public class FacturaLN : BaseLN<FacturaLN>, IFacturaLN
     {
         if (clienteId <= 0 || !PaginacionValida(pagina, tamanoPagina))
         {
-            return Fallar<List<TFactura>>("Indicá un identificador positivo y una paginación válida.", 400);
+            return Fallar<List<TFactura>>("Indique un identificador positivo y una paginación válida.", 400);
         }
 
 
 
         if (!await PuedeConsultarClienteAsync(clienteId, usuarioId, cancellationToken))
         {
-            return Fallar<List<TFactura>>("No tenés permiso para consultar estos datos.", 403);
+            return Fallar<List<TFactura>>("No tiene permiso para consultar estos datos.", 403);
         }
 
         var datos = await _unidadDeTrabajo.Repositorio<Factura>().Consultar()
@@ -53,6 +53,7 @@ public class FacturaLN : BaseLN<FacturaLN>, IFacturaLN
                 Id = registro.Id,
                 NumeroFactura = registro.NumeroFactura,
                 ClienteId = registro.ClienteId,
+                ClienteNombre = registro.Cliente.Nombres + " " + registro.Cliente.Apellidos,
                 ReservacionId = registro.ReservacionId,
                 PedidoId = registro.PedidoId,
                 Subtotal = registro.Subtotal,
@@ -93,7 +94,7 @@ public class FacturaLN : BaseLN<FacturaLN>, IFacturaLN
 
         if (!await PuedeConsultarClienteAsync(clienteId, usuarioId, cancellationToken))
         {
-            return Fallar<TFactura>("No tenés permiso para consultar estos datos.", 403);
+            return Fallar<TFactura>("No tiene permiso para consultar estos datos.", 403);
         }
 
         var datos = await _unidadDeTrabajo.Repositorio<Factura>().Consultar()
@@ -103,6 +104,7 @@ public class FacturaLN : BaseLN<FacturaLN>, IFacturaLN
                 Id = registro.Id,
                 NumeroFactura = registro.NumeroFactura,
                 ClienteId = registro.ClienteId,
+                ClienteNombre = registro.Cliente.Nombres + " " + registro.Cliente.Apellidos,
                 ReservacionId = registro.ReservacionId,
                 PedidoId = registro.PedidoId,
                 Subtotal = registro.Subtotal,

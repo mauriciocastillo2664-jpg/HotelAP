@@ -27,7 +27,7 @@ public class ContrasenaCuentaLN : IContrasenaCuentaLN
         if (datos == null || string.IsNullOrEmpty(datos.ContrasenaActual)
             || datos.ContrasenaActual.Length > 1024)
         {
-            return CrearError("Indicá tu contraseña actual de hasta 1024 caracteres.");
+            return CrearError("Indique su contraseña actual de hasta 1024 caracteres.");
         }
 
         if (!ContrasenaNuevaValida(datos.NuevaContrasena))
@@ -55,7 +55,7 @@ public class ContrasenaCuentaLN : IContrasenaCuentaLN
         if (datos == null || string.IsNullOrWhiteSpace(datos.Identificador)
             || datos.Identificador.Length > 150)
         {
-            return CrearError("Indicá un correo o nombre de usuario de hasta 150 caracteres.");
+            return CrearError("Indique un correo o nombre de usuario de hasta 150 caracteres.");
         }
 
         // La respuesta del acceso a datos es genérica para cuentas existentes y desconocidas.

@@ -149,7 +149,7 @@
             </div>
           </div>
           <div class="form-footer">
-            <p class="help">{{ seleccionado ? 'Los cambios de identidad pueden requerir que esta persona vuelva a iniciar sesión.' : 'La cuenta se crea pendiente de activación y sin roles. La persona recibirá un enlace para crear su propia contraseña; después podrá asignar su acceso.' }}</p>
+            <p class="help">{{ seleccionado ? 'Los cambios de identidad pueden requerir que esta persona vuelva a iniciar sesión.' : 'La cuenta se crea activa y sin roles; después asigne su acceso. Al iniciar sesión en esta cuenta, debe darle a "¿Olvidó su contraseña?" para crearle una contraseña.' }}</p>
             <button type="submit" class="button button-primary">{{ guardando ? 'Guardando…' : seleccionado ? 'Guardar cambios' : 'Crear cuenta' }}</button>
           </div>
         </fieldset>
@@ -179,7 +179,7 @@
             @for (estado of estados; track estado.id) {
               @if (estado.nombre !== 'PendienteVerificacion') {
                 <button type="button" class="button button-secondary" (click)="prepararEstado(estado)"
-                        [disabled]="ocupado || esCuentaPropia || estado.id === seleccionado.estadoUsuarioId || (invitacionPendiente && estado.permiteAcceso)">{{ estado.nombre }}</button>
+                        [disabled]="ocupado || esCuentaPropia || estado.id === seleccionado.estadoUsuarioId || (invitacionPendiente && estado.permiteAcceso)">{{ nombreEstado(estado.id) }}</button>
               }
             }
           </div>

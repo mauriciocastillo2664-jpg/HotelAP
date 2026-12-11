@@ -384,7 +384,7 @@ public class AutenticacionAD : IAutenticacionAD
         {
             Success = false,
             EstadoHttp = 401,
-            Error = "La sesión ya no es válida. Iniciá sesión nuevamente."
+            Error = "La sesión ya no es válida. Inicie sesión nuevamente."
         };
     }
 

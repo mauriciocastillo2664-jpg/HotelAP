@@ -29,6 +29,8 @@ export interface IFactura {
   id: number;
   numeroFactura: string;
   clienteId: number;
+  // viene armado de la api para quien no puede leer clientes
+  clienteNombre?: string | null;
   reservacionId: number | null;
   pedidoId: number | null;
   subtotal: number;
@@ -115,4 +117,30 @@ export function nombreMetodoPago(id: number): string {
 // hasta dos decimales, como valida la api
 export function montoValido(monto: number | null): boolean {
   return monto !== null && Number.isFinite(monto) && Math.round(monto * 100) / 100 === monto;
+}
+
+// cada concepto que suma la cuenta de una reservación, armado por la api
+export interface ILineaCuenta {
+  tipo: 'Hospedaje' | 'Descuento' | 'Impuesto' | 'Cargo' | 'Restaurante' | 'Ajuste' | string;
+  descripcion: string;
+  detalle: string | null;
+  fecha: string | null;
+  monto: number;
+}
+
+export interface IAbonoCuenta {
+  fecha: string;
+  metodo: string;
+  referencia: string | null;
+  monto: number;
+}
+
+export interface IDetalleCuenta {
+  reservacionId: number;
+  codigo: string;
+  lineas: ILineaCuenta[];
+  abonos: IAbonoCuenta[];
+  total: number;
+  pagado: number;
+  saldo: number;
 }

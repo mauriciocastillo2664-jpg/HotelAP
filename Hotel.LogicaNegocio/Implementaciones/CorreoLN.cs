@@ -37,14 +37,14 @@ public class CorreoLN : BaseLN<CorreoLN>, ICorreoLN
     {
         if (clienteId <= 0 || !PaginacionValida(pagina, tamanoPagina))
         {
-            return Fallar<List<TCorreo>>("Indicá un identificador positivo y una paginación válida.", 400);
+            return Fallar<List<TCorreo>>("Indique un identificador positivo y una paginación válida.", 400);
         }
 
 
 
         if (!await PuedeConsultarClienteAsync(clienteId, usuarioId, cancellationToken))
         {
-            return Fallar<List<TCorreo>>("No tenés permiso para consultar estos datos.", 403);
+            return Fallar<List<TCorreo>>("No tiene permiso para consultar estos datos.", 403);
         }
 
         var datos = await _unidadDeTrabajo.Repositorio<Correo>().Consultar()
@@ -102,7 +102,7 @@ public class CorreoLN : BaseLN<CorreoLN>, ICorreoLN
 
         if (!await PuedeConsultarClienteAsync(propietario.ClienteId, usuarioId, cancellationToken))
         {
-            return Fallar<TCorreo>("No tenés permiso para consultar estos datos.", 403);
+            return Fallar<TCorreo>("No tiene permiso para consultar estos datos.", 403);
         }
 
         var datos = await _unidadDeTrabajo.Repositorio<Correo>().Consultar()
@@ -148,7 +148,7 @@ public class CorreoLN : BaseLN<CorreoLN>, ICorreoLN
     {
         if (usuarioId <= 0 || datos.TipoCorreoId <= 0 || datos.Direccion is not ("Enviado" or "Recibido"))
         {
-            return Fallar<TCorreo>("Indicá el tipo de correo, la dirección y el usuario responsable.", 400);
+            return Fallar<TCorreo>("Indique el tipo de correo, la dirección y el usuario responsable.", 400);
         }
 
         if (string.IsNullOrWhiteSpace(datos.Asunto) || datos.Asunto.Length > 200 || string.IsNullOrWhiteSpace(datos.Cuerpo))
@@ -163,13 +163,13 @@ public class CorreoLN : BaseLN<CorreoLN>, ICorreoLN
 
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", cancellationToken))
         {
-            return Fallar<TCorreo>("No tenés permiso para administrar los correos.", 403);
+            return Fallar<TCorreo>("No tiene permiso para administrar los correos.", 403);
         }
 
         if ((datos.Remitente != null && !System.Net.Mail.MailAddress.TryCreate(datos.Remitente, out _))
             || (datos.Destinatario != null && !System.Net.Mail.MailAddress.TryCreate(datos.Destinatario, out _)))
         {
-            return Fallar<TCorreo>("Indicá direcciones de correo válidas.", 400);
+            return Fallar<TCorreo>("Indique direcciones de correo válidas.", 400);
         }
 
         var resultado = await _procedimientos.RegistrarCorreoAsync(datos, usuarioId, cancellationToken);
@@ -188,12 +188,12 @@ public class CorreoLN : BaseLN<CorreoLN>, ICorreoLN
     {
         if (datos.CorreoId <= 0 || datos.MensajeError?.Length > 500)
         {
-            return Fallar<bool>("Indicá el correo y un mensaje de error de hasta 500 caracteres.", 400);
+            return Fallar<bool>("Indique el correo y un mensaje de error de hasta 500 caracteres.", 400);
         }
 
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", cancellationToken))
         {
-            return Fallar<bool>("No tenés permiso para administrar los correos.", 403);
+            return Fallar<bool>("No tiene permiso para administrar los correos.", 403);
         }
 
         return await _procedimientos.ActualizarEstadoCorreoAsync(datos, cancellationToken);

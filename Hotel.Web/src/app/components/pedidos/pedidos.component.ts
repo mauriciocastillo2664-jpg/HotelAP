@@ -350,7 +350,10 @@ export class PedidosComponent implements OnInit {
 
   nombreCliente(id: number): string {
     const cliente = this.clientes.get(id);
-    return cliente ? `${cliente.nombres} ${cliente.apellidos}` : `Cliente #${id}`;
+    if (cliente) {
+      return `${cliente.nombres} ${cliente.apellidos}`;
+    }
+    return this.pedidos.find(pedido => pedido.clienteId === id && pedido.clienteNombre)?.clienteNombre ?? `Cliente #${id}`;
   }
 
   habitacion(pedido: IPedido): string | null {

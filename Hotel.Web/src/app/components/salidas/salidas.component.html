@@ -181,6 +181,28 @@
             </div>
           </dl>
 
+          @if (cuenta?.detalle; as detalle) {
+          <dl class="montos detalle-cuenta" aria-label="Cuenta de la estadía">
+            @for (linea of detalle.lineas; track $index) {
+              <div [class.descuento]="linea.monto < 0">
+                <dt>
+                  <span>{{ linea.descripcion }}</span>
+                  @if (linea.detalle || linea.fecha) {
+                    <small>
+                      @if (linea.fecha) { {{ linea.fecha | date: 'dd/MM/yyyy HH:mm' }} }
+                      @if (linea.fecha && linea.detalle) { · }
+                      {{ linea.detalle }}
+                    </small>
+                  }
+                </dt>
+                <dd>{{ linea.monto | colones }}</dd>
+              </div>
+            }
+            <div class="monto-total"><dt>Total de la cuenta</dt><dd>{{ detalle.total | colones }}</dd></div>
+            <div><dt>Pagado</dt><dd>{{ detalle.pagado | colones }}</dd></div>
+            <div class="saldo" [class.saldo-pendiente]="detalle.saldo !== 0"><dt>Saldo</dt><dd>{{ detalle.saldo | colones }}</dd></div>
+          </dl>
+          } @else {
           <dl class="montos" aria-label="Cuenta de la estadía">
             <div><dt>Hospedaje</dt><dd>{{ reservacion.total | colones }}</dd></div>
             @for (cargo of cuenta?.cargos ?? []; track cargo.id) {
@@ -196,6 +218,7 @@
               <div class="monto-total"><dt>Cargos adicionales</dt><dd>{{ totalCargos | colones }}</dd></div>
             }
           </dl>
+          }
         </div>
 
         @if (!cuenta?.pago) {
@@ -210,6 +233,19 @@
         } @else if ((saldo ?? 0) < 0) {
           <div class="message message-warning">
             El huésped tiene un saldo a favor de <strong>{{ -(saldo ?? 0) | colones }}</strong>. Reverse el abono sobrante antes de la salida.
+          </div>
+        }
+
+        @if (salidaAnticipada) {
+          <div class="message message-warning autorizacion">
+            <p>
+              La salida prevista es el {{ fecha(reservacion.fechaFin) | date: 'dd/MM/yyyy' }}: el huésped sale
+              {{ nochesSinUsar }} {{ nochesSinUsar === 1 ? 'noche' : 'noches' }} antes. Se cobra la estadía completa reservada.
+            </p>
+            <label class="check">
+              <input type="checkbox" [checked]="confirmaAnticipada" (change)="confirmaAnticipada = $any($event.target).checked" [disabled]="ocupado">
+              <span>Confirmo que el huésped sale antes de la fecha prevista</span>
+            </label>
           </div>
         }
 

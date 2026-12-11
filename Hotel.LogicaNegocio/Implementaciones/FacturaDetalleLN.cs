@@ -33,7 +33,7 @@ public class FacturaDetalleLN : BaseLN<FacturaDetalleLN>, IFacturaDetalleLN
     {
         if (facturaId <= 0 || !PaginacionValida(pagina, tamanoPagina))
         {
-            return Fallar<List<TFacturaDetalle>>("Indicá un identificador positivo y una paginación válida.", 400);
+            return Fallar<List<TFacturaDetalle>>("Indique un identificador positivo y una paginación válida.", 400);
         }
 
         int? clienteId = await _unidadDeTrabajo.Repositorio<Factura>().Consultar()
@@ -43,7 +43,7 @@ public class FacturaDetalleLN : BaseLN<FacturaDetalleLN>, IFacturaDetalleLN
 
         if (!await PuedeConsultarClienteAsync(clienteId, usuarioId, cancellationToken))
         {
-            return Fallar<List<TFacturaDetalle>>("No tenés permiso para consultar estos datos.", 403);
+            return Fallar<List<TFacturaDetalle>>("No tiene permiso para consultar estos datos.", 403);
         }
 
         var datos = await _unidadDeTrabajo.Repositorio<FacturaDetalle>().Consultar()
@@ -91,7 +91,7 @@ public class FacturaDetalleLN : BaseLN<FacturaDetalleLN>, IFacturaDetalleLN
 
         if (!await PuedeConsultarClienteAsync(clienteId, usuarioId, cancellationToken))
         {
-            return Fallar<TFacturaDetalle>("No tenés permiso para consultar estos datos.", 403);
+            return Fallar<TFacturaDetalle>("No tiene permiso para consultar estos datos.", 403);
         }
 
         var datos = await _unidadDeTrabajo.Repositorio<FacturaDetalle>().Consultar()

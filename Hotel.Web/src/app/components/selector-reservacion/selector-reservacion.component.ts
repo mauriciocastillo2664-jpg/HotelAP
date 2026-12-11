@@ -123,7 +123,12 @@ export class SelectorReservacionComponent implements OnInit {
 
   nombreCliente(id: number): string {
     const cliente = this.clientes.get(id);
-    return cliente ? `${cliente.nombres} ${cliente.apellidos}` : `Cliente #${id}`;
+    if (cliente) {
+      return `${cliente.nombres} ${cliente.apellidos}`;
+    }
+    // sin permiso para leer clientes se usa el nombre que manda la api
+    return this.todas.find(registro => registro.clienteId === id && registro.clienteNombre)?.clienteNombre
+      ?? `Cliente #${id}`;
   }
 
   nombreEstado(id: number): string {

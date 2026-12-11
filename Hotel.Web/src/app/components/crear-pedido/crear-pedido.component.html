@@ -394,7 +394,7 @@
           <div class="message message-error" role="alert">{{ error }}</div>
         }
         <button type="button" class="button button-primary enviar" (click)="enviar()"
-                [disabled]="ocupado || !clienteId || carrito.length === 0">
+                [disabled]="ocupado || !clienteId || (carrito.length === 0 && !pedido)">
           {{ enviando ? 'Enviando…' : pedido ? 'Reintentar envío' : 'Enviar a cocina' }}
         </button>
         @if (!clienteId) {

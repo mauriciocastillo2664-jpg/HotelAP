@@ -131,10 +131,16 @@ public class CorreoFacturaLN : BaseLN<CorreoFacturaLN>, ICorreoFacturaLN
             .Select(detalle => new { detalle.Descripcion, detalle.Cantidad, detalle.Subtotal })
             .ToListAsync(cancellationToken);
 
+        string? nombreParametro = await _unidadDeTrabajo.Repositorio<Parametro>().Consultar()
+            .Where(parametro => parametro.Clave == "NombreHotel")
+            .Select(parametro => parametro.Valor)
+            .SingleOrDefaultAsync(cancellationToken);
+        string nombreHotel = string.IsNullOrWhiteSpace(nombreParametro) ? "Hotel Palmera Dorada" : nombreParametro.Trim();
+
         var cuerpo = new StringBuilder()
             .AppendLine($"Estimado(a) {factura.Nombres} {factura.Apellidos}:")
             .AppendLine()
-            .AppendLine("Gracias por preferir Hotel Palmera Dorada · Resort & Spa. Le enviamos el detalle de su factura, que ya se encuentra cancelada.")
+            .AppendLine($"Gracias por preferir {nombreHotel}. Le enviamos el detalle de su factura, que ya se encuentra cancelada.")
             .AppendLine()
             .AppendLine($"Factura: {factura.NumeroFactura}")
             .AppendLine($"Fecha de emisión: {factura.FechaEmision.ToString("dd/MM/yyyy HH:mm", Formato)}")
@@ -164,7 +170,7 @@ public class CorreoFacturaLN : BaseLN<CorreoFacturaLN>, ICorreoFacturaLN
         {
             Direccion = "Enviado",
             TipoCorreoId = tipoCorreoId.Value,
-            Asunto = $"Factura {factura.NumeroFactura} · Hotel Palmera Dorada",
+            Asunto = $"Factura {factura.NumeroFactura} · {nombreHotel}",
             Cuerpo = cuerpo.ToString(),
             Destinatario = factura.Email.Trim(),
             ClienteId = factura.ClienteId,

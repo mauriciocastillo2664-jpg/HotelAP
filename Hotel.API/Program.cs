@@ -202,7 +202,7 @@ builder.Services.AddRateLimiter(options =>
         {
             Status = StatusCodes.Status429TooManyRequests,
             Title = "Demasiadas solicitudes",
-            Detail = "Esperá un minuto antes de volver a intentar."
+            Detail = "Espere un minuto antes de volver a intentar."
         }, cancellationToken);
     };
 });
