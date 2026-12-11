@@ -359,3 +359,11 @@ dialog.ventana.ventana-ancha {
   gap: 8px 24px;
   margin: 4px 0 8px;
 }
+
+/* columnas de montos alineadas a la derecha en cualquier tabla */
+td.numero,
+th.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

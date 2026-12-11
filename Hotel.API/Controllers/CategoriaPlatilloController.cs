@@ -7,6 +7,7 @@ namespace Hotel.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Policy = "Menu.Ver")]
 public class CategoriaPlatilloController : ControllerBase
 {
     private readonly ICategoriaPlatilloLN _logicaNegocio;

@@ -8,7 +8,7 @@ namespace Hotel.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Policy = "Menu.Editar")]
+[Authorize(Policy = "Menu.Ver")]
 public class PlatilloController : ControllerBase
 {
 	private readonly IPlatilloLN _logicaNegocio;
@@ -58,6 +58,7 @@ public class PlatilloController : ControllerBase
 	}
 
 	[HttpPost("Insertar")]
+	[Authorize(Policy = "Menu.Editar")]
 	public async Task<IActionResult> Insertar(
 		[FromBody] TPlatillo datos,
 		CancellationToken cancellationToken = default)
@@ -69,6 +70,7 @@ public class PlatilloController : ControllerBase
 	}
 
 	[HttpPut("Modificar")]
+	[Authorize(Policy = "Menu.Editar")]
 	public async Task<IActionResult> Modificar(
 		[FromBody] TPlatillo datos,
 		CancellationToken cancellationToken = default)
@@ -80,6 +82,7 @@ public class PlatilloController : ControllerBase
 	}
 
 	[HttpDelete("Eliminar/{id:int}")]
+	[Authorize(Policy = "Menu.Editar")]
 	public async Task<IActionResult> Eliminar(
 		int id,
 		CancellationToken cancellationToken = default)

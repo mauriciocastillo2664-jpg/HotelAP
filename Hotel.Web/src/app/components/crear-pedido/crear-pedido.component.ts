@@ -133,6 +133,15 @@ export class CrearPedidoComponent implements OnInit {
     return this.modalidad === 'RoomService' || this.cargaAHabitacion;
   }
 
+  // quien no está hospedado paga en el momento; hasta cobrarlo no se toma otro pedido
+  get faltaCobro(): boolean {
+    return this.enviado && !!this.pedido && !this.pedido.cargoAhabitacion && !this.factura;
+  }
+
+  get bloqueaNuevoPedido(): boolean {
+    return this.faltaCobro && this.puedeCobrar;
+  }
+
   // solo se sabe si se pudieron consultar las reservaciones
   get sinEstadiaConocida(): boolean {
     return this.puedeVerReservaciones && !this.cargandoHuespedes && !!this.clienteId && !this.estadia;
@@ -222,7 +231,7 @@ export class CrearPedidoComponent implements OnInit {
       error: error => {
         const estado = (error as { status?: number } | null)?.status;
         this.errorMenu = estado === 403
-          ? 'Su cuenta no puede consultar el catálogo de platillos: la API lo reserva al permiso de edición del menú. Pídale a un administrador que lo habilite.'
+          ? 'Su cuenta no tiene permiso para ver el menú. Para tomar pedidos necesita el permiso de crear pedidos; pídale a un administrador que lo revise.'
           : mensajeErrorApi(error, 'No se pudo consultar el menú.');
       }
     });
@@ -371,7 +380,8 @@ export class CrearPedidoComponent implements OnInit {
         )),
         defaultIfEmpty(true),
         last(),
-        switchMap(() => this.restaurante.cambiarEstado(pedido.id, ESTADO_PEDIDO.confirmado)),
+        // recepción lo deja pendiente y la cocina lo confirma; quien maneja la cocina lo confirma de una vez
+        switchMap(() => this.puedeVerCocina ? this.restaurante.cambiarEstado(pedido.id, ESTADO_PEDIDO.confirmado) : of(true)),
         switchMap(() => this.recargarPedido(pedido.id))
       )),
       takeUntilDestroyed(this.destruir),
@@ -420,7 +430,7 @@ export class CrearPedidoComponent implements OnInit {
   }
 
   nuevoPedido(): void {
-    if (this.ocupado) {
+    if (this.ocupado || this.bloqueaNuevoPedido) {
       return;
     }
     this.pedido = null;
@@ -460,8 +470,9 @@ export class CrearPedidoComponent implements OnInit {
     this.clienteId = clienteId;
     this.cliente = cliente;
     this.estadia = this.huespedes.find(huesped => huesped.clienteId === clienteId) ?? null;
+    // hospedado: todo va a su cuenta; la api lo hace igual aunque aquí no se sepa
+    this.formulario.controls.cargarAHabitacion.setValue(!!this.estadia);
     if (!this.estadia && this.puedeVerReservaciones) {
-      this.formulario.controls.cargarAHabitacion.setValue(false);
       if (this.modalidad === 'RoomService') {
         this.formulario.controls.modalidad.setValue('Mesa');
       }

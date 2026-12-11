@@ -73,20 +73,11 @@ describe('Guardas de acceso', () => {
     expect(router.serializeUrl(resultado as UrlTree)).toBe('/sin-acceso');
   });
 
-  it('oculta las pantallas de huésped a cuentas sin cliente vinculado', () => {
+  it('las pantallas de cliente ya no existen en la web del personal', () => {
     autenticacion.autenticado.and.returnValue(true);
     autenticacion.tienePermiso.and.returnValue(true);
-    autenticacion.usuario.and.returnValue({ clienteId: null } as ReturnType<AutenticacionService['usuario']>);
     const resultado = TestBed.runInInjectionContext(() => permisoGuard(ruta('mis-reservaciones'), estado));
     expect(router.serializeUrl(resultado as UrlTree)).toBe('/sin-acceso');
-  });
-
-  it('permite las pantallas de huésped si la cuenta tiene cliente vinculado', () => {
-    autenticacion.autenticado.and.returnValue(true);
-    autenticacion.tienePermiso.and.returnValue(true);
-    autenticacion.usuario.and.returnValue({ clienteId: 4 } as ReturnType<AutenticacionService['usuario']>);
-    const resultado = TestBed.runInInjectionContext(() => permisoGuard(ruta('mis-pedidos'), estado));
-    expect(resultado).toBeTrue();
   });
 
   it('envía al login al abrir un módulo con la sesión cerrada', () => {

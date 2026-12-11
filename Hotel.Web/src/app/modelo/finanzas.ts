@@ -65,7 +65,7 @@ export interface IRegistrarAbono {
 export interface IFacturaDetalle {
   id: number;
   facturaId: number;
-  // Hospedaje, CargoAdicional, Restaurante, Recargo o Ajuste
+  // Hospedaje, CargoAdicional, Restaurante, Recargo, Ajuste o Descuento
   tipoConcepto: string;
   descripcion: string;
   cantidad: number;

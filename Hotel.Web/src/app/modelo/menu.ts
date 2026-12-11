@@ -6,13 +6,9 @@ export interface IOpcionMenu {
   ruta: string;
   permiso?: string;
   grupo: string;
-  soloHuesped?: boolean;
 }
 
 export const MENU_PRINCIPAL: readonly IOpcionMenu[] = [
-  { titulo: 'Mi perfil', descripcion: 'Datos personales y seguridad de su cuenta.', ruta: 'perfil', permiso: 'Perfil.Propio', grupo: 'Mi cuenta' },
-  { titulo: 'Mis reservaciones', descripcion: 'Consulta sus próximas visitas al hotel.', ruta: 'mis-reservaciones', permiso: 'Reservaciones.Propias', grupo: 'Mi cuenta', soloHuesped: true },
-  { titulo: 'Mis pedidos', descripcion: 'Consulta sus pedidos del restaurante.', ruta: 'mis-pedidos', permiso: 'Pedidos.Propios', grupo: 'Mi cuenta', soloHuesped: true },
   { titulo: 'Clientes', descripcion: 'Información de clientes y huéspedes.', ruta: 'clientes', permiso: 'Clientes.Leer', grupo: 'Operación' },
   { titulo: 'Habitaciones', descripcion: 'Disponibilidad y estado de las habitaciones.', ruta: 'habitaciones', permiso: 'Habitaciones.Leer', grupo: 'Operación' },
   { titulo: 'Reservaciones', descripcion: 'Organización de las reservaciones del hotel.', ruta: 'reservaciones', permiso: 'Reservaciones.Leer', grupo: 'Operación' },
@@ -35,10 +31,6 @@ export const MENU_PRINCIPAL: readonly IOpcionMenu[] = [
   { titulo: 'Auditoría', descripcion: 'Registro de actividades del sistema.', ruta: 'auditoria', permiso: 'Auditoria.Ver', grupo: 'Administración' }
 ];
 
-// sin cliente vinculado estas pantallas siempre salen vacías
 export function opcionVisible(opcion: IOpcionMenu, autenticacion: AutenticacionService): boolean {
-  if (opcion.permiso && !autenticacion.tienePermiso(opcion.permiso)) {
-    return false;
-  }
-  return !opcion.soloHuesped || (autenticacion.usuario()?.clienteId ?? null) !== null;
+  return !opcion.permiso || autenticacion.tienePermiso(opcion.permiso);
 }

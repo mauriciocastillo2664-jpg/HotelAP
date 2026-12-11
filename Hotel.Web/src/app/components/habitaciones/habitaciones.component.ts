@@ -9,6 +9,7 @@ import {
   IFotoHabitacion, MAXIMO_POR_EDIFICIO, armarNumero, fotosDelTipo, separarNumero
 } from '../../modelo/habitacion';
 import { ITipoHabitacion } from '../../modelo/tipo-habitacion';
+import { ColonesPipe } from '../../pipes/colones.pipe';
 import { AutenticacionService } from '../../services/autenticacion.service';
 import { HabitacionService } from '../../services/habitacion.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
@@ -29,7 +30,7 @@ type AccionActivo = { habitacion: IHabitacion; activar: boolean };
 @Component({
   selector: 'app-habitaciones',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [ReactiveFormsModule, DatePipe, ColonesPipe],
   templateUrl: './habitaciones.component.html',
   styleUrl: './habitaciones.component.css'
 })
@@ -119,6 +120,10 @@ export class HabitacionesComponent implements OnInit {
     return tipo.capacidadNinos > 0
       ? `${adultos} · ${tipo.capacidadNinos} ${tipo.capacidadNinos === 1 ? 'niño' : 'niños'}`
       : adultos;
+  }
+
+  tarifaTipo(tipoId: number): number | null {
+    return this.tipos.find(item => item.id === tipoId)?.precioBasePorNoche ?? null;
   }
 
   fotosTipo(tipoId: number): IFotoHabitacion[] {

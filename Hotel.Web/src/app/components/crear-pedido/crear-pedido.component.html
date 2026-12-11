@@ -18,7 +18,9 @@
           <h2 id="pedido-resultado-titulo">Pedido #{{ actual.id }} enviado a la cocina</h2>
           <span [class]="claseEstado(actual.estadoPedidoId)">{{ nombreEstado(actual.estadoPedidoId) }}</span>
         </div>
-        <button type="button" class="button button-primary" (click)="nuevoPedido()" [disabled]="ocupado">Nuevo pedido</button>
+        @if (!bloqueaNuevoPedido) {
+          <button type="button" class="button button-primary" (click)="nuevoPedido()" [disabled]="ocupado">Nuevo pedido</button>
+        }
       </div>
 
       <div class="resumen">
@@ -80,7 +82,10 @@
           </div>
         } @else if (puedeCobrar) {
           <h3>Cobrar ahora</h3>
-          <p class="help">Opcional: también se puede cobrar después, cuando se entregue.</p>
+          <div class="message message-warning" role="status">
+            El cliente no está hospedado, así que este pedido no se puede cargar a una habitación.
+            Cóbrelo ahora; después podrá tomar otro pedido.
+          </div>
           @if (errorPago) {
             <div class="message message-error" role="alert">{{ errorPago }}</div>
           }
@@ -127,7 +132,9 @@
             </fieldset>
           </form>
         } @else {
-          <p class="help">El cobro lo registra caja cuando se entregue el pedido.</p>
+          <div class="message message-warning" role="status">
+            Falta cobrar este pedido: el cliente no está hospedado. Avísele a caja para que lo cobre.
+          </div>
         }
       </div>
     </section>
@@ -236,10 +243,17 @@
                   <small>Se lleva a la habitación con un recargo del {{ porcentajeRoomService }} %.</small>
                 }
               </div>
-              <label class="check cargo-habitacion">
-                <input type="checkbox" formControlName="cargarAHabitacion">
-                <span>Cargar a la habitación (se paga en el check-out)</span>
-              </label>
+              @if (estadia) {
+                <div class="message message-success cargo-habitacion">
+                  Se carga a la cuenta de la habitación{{ estadia.habitacion ? ' ' + estadia.habitacion : '' }} y se paga en la salida.
+                </div>
+              } @else if (clienteId && puedeVerReservaciones && !cargandoHuespedes) {
+                <div class="message message-warning cargo-habitacion">
+                  El cliente no está hospedado: el pedido se cobra en el momento.
+                </div>
+              } @else if (clienteId) {
+                <p class="help cargo-habitacion">Si el cliente está hospedado se carga a su habitación; si no, se cobra en el momento.</p>
+              }
               @if (requiereEstadia && sinEstadiaConocida) {
                 <div class="message message-warning">
                   Este cliente no tiene una estadía en curso. Room service y el cargo a la habitación solo son para huéspedes hospedados.

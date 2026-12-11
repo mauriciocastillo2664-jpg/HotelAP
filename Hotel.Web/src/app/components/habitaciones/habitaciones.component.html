@@ -73,7 +73,7 @@
       <table>
         <caption class="sr-only">Habitaciones registradas{{ filtroEdificio ? ' del edificio ' + filtroEdificio : '' }}{{ textoActual ? ' que coinciden con “' + textoActual + '”' : '' }}.</caption>
         <thead>
-          <tr><th scope="col">Habitación</th><th scope="col">Edificio</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Registro</th><th scope="col">Acciones</th></tr>
+          <tr><th scope="col">Habitación</th><th scope="col">Edificio</th><th scope="col">Tipo</th><th scope="col" class="numero">Tarifa por noche</th><th scope="col">Estado</th><th scope="col">Registro</th><th scope="col">Acciones</th></tr>
         </thead>
         <tbody>
           @for (habitacion of habitacionesVisibles; track habitacion.id) {
@@ -81,6 +81,7 @@
               <td><strong>{{ habitacion.numero }}</strong><small>{{ habitacion.piso === 0 ? 'Planta baja' : 'Piso ' + habitacion.piso }}</small></td>
               <td>{{ separarNumero(habitacion.numero).edificio || 'Sin asignar' }}</td>
               <td>{{ nombreTipo(habitacion.tipoHabitacionId) }}<small>{{ textoCapacidad(habitacion.tipoHabitacionId) }}</small></td>
+              <td class="numero">{{ tarifaTipo(habitacion.tipoHabitacionId) | colones }}</td>
               <td><span [class]="claseEstado(habitacion.estadoHabitacionId)">{{ nombreEstado(habitacion.estadoHabitacionId) }}</span></td>
               <td><span class="badge" [class.badge-off]="!habitacion.activo">{{ habitacion.activo ? 'Activa' : 'Inactiva' }}</span></td>
               <td class="actions">
@@ -97,7 +98,7 @@
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="6">
+            <tr><td colspan="7">
               {{ cargando ? 'Cargando…' : textoActual ? 'No hay habitaciones que coincidan con la búsqueda.'
                 : filtroEstado !== null ? 'No hay habitaciones con ese estado en esta página.' : 'No hay habitaciones en esta página.' }}
             </td></tr>
@@ -224,7 +225,7 @@
                 }
               </span>
               @if (textoCapacidad(formulario.controls.tipoHabitacionId.value); as capacidad) {
-                <small>Capacidad del tipo: {{ capacidad }}.</small>
+                <small>Capacidad del tipo: {{ capacidad }} · Tarifa: {{ tarifaTipo(formulario.controls.tipoHabitacionId.value) | colones }} por noche.</small>
               }
             </div>
           </div>

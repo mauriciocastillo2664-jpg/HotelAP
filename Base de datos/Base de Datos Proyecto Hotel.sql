@@ -443,7 +443,8 @@ CREATE UNIQUE INDEX UX_Facturas_Pedido ON Facturas (PedidoId) WHERE PedidoId IS 
 CREATE TABLE FacturaDetalles (
     Id INT IDENTITY PRIMARY KEY,
     FacturaId INT NOT NULL FOREIGN KEY REFERENCES Facturas(Id),
-    TipoConcepto NVARCHAR(20) NOT NULL CHECK (TipoConcepto IN ('Hospedaje', 'CargoAdicional', 'Restaurante', 'Recargo', 'Ajuste')),
+    TipoConcepto NVARCHAR(20) NOT NULL CONSTRAINT CK_FacturaDetalles_Tipo
+        CHECK (TipoConcepto IN ('Hospedaje', 'CargoAdicional', 'Restaurante', 'Recargo', 'Ajuste', 'Descuento')),
     Descripcion NVARCHAR(200) NOT NULL,
     Cantidad DECIMAL(10,2) NOT NULL,
     PrecioUnitario DECIMAL(10,2) NOT NULL,
@@ -1695,19 +1696,39 @@ BEGIN
         INNER JOIN TiposHabitacion t ON t.Id = h.TipoHabitacionId
         WHERE rh.ReservacionId = @ReservacionId;
 
+        -- descuento del hospedaje (ya va restado en el total; aquí se muestra cuál fue)
+        INSERT INTO FacturaDetalles (FacturaId, TipoConcepto, Descripcion, Cantidad, PrecioUnitario, Subtotal)
+        SELECT @FacturaId, 'Descuento', LEFT('Descuento ' + ISNULL(ds.Codigo, ds.Nombre) + ' (hospedaje)', 200), 1, -r.Descuento, -r.Descuento
+        FROM Reservaciones r
+        LEFT JOIN Descuentos ds ON ds.Id = r.DescuentoId
+        WHERE r.Id = @ReservacionId AND r.Descuento > 0;
+
         -- cargos adicionales
         INSERT INTO FacturaDetalles (FacturaId, TipoConcepto, Descripcion, Cantidad, PrecioUnitario, Subtotal)
         SELECT @FacturaId, 'CargoAdicional', Concepto, 1, Monto, Monto
         FROM CargosAdicionales WHERE ReservacionId = @ReservacionId;
 
-        -- cada platillo consumido y cargado a la habitación
+        -- cada platillo consumido y cargado a la habitación, con su pedido y la fecha
         INSERT INTO FacturaDetalles (FacturaId, TipoConcepto, Descripcion, Cantidad, PrecioUnitario, Subtotal)
-        SELECT @FacturaId, 'Restaurante', pl.Nombre + ' (pedido #' + CAST(p.Id AS VARCHAR) + ', ' + p.Modalidad + ')',
+        SELECT @FacturaId, 'Restaurante',
+               LEFT(pl.Nombre + ' (pedido #' + CAST(p.Id AS VARCHAR) + ', ' + p.Modalidad + ', '
+                    + FORMAT(p.FechaPedido, 'dd/MM/yyyy HH:mm') + ')', 200),
                d.Cantidad, d.PrecioUnitario, d.Subtotal
         FROM PedidosRestaurante p
         INNER JOIN DetallePedidos d ON d.PedidoId = p.Id
         INNER JOIN Platillos pl ON pl.Id = d.PlatilloId
-        WHERE p.ReservacionId = @ReservacionId AND p.CargoAHabitacion = 1 AND p.EstadoPedidoId <> 7;
+        WHERE p.ReservacionId = @ReservacionId AND p.CargoAHabitacion = 1 AND p.EstadoPedidoId <> 7
+        ORDER BY p.FechaPedido, p.Id, d.Id;
+
+        -- descuento de cada pedido, para que se vea cuál se aplicó
+        INSERT INTO FacturaDetalles (FacturaId, TipoConcepto, Descripcion, Cantidad, PrecioUnitario, Subtotal)
+        SELECT @FacturaId, 'Descuento',
+               LEFT('Descuento ' + ISNULL(ds.Codigo, ds.Nombre) + ' (pedido #' + CAST(p.Id AS VARCHAR) + ')', 200),
+               1, -p.Descuento, -p.Descuento
+        FROM PedidosRestaurante p
+        LEFT JOIN Descuentos ds ON ds.Id = p.DescuentoId
+        WHERE p.ReservacionId = @ReservacionId AND p.CargoAHabitacion = 1 AND p.EstadoPedidoId <> 7 AND p.Descuento > 0
+        ORDER BY p.FechaPedido, p.Id;
 
         -- recargo de room service
         INSERT INTO FacturaDetalles (FacturaId, TipoConcepto, Descripcion, Cantidad, PrecioUnitario, Subtotal)
@@ -1806,16 +1827,16 @@ BEGIN
 
     DECLARE @ReservacionId INT = NULL, @HabitacionId INT = NULL;
 
-    IF @CargarAHabitacion = 1 OR @Modalidad = 'RoomService'
-    BEGIN
-        SELECT TOP 1 @ReservacionId = r.Id, @HabitacionId = rh.HabitacionId
-        FROM Reservaciones r
-        INNER JOIN ReservacionHabitaciones rh ON rh.ReservacionId = r.Id
-        WHERE r.ClienteId = @ClienteId AND r.EstadoReservacionId = 3;   -- 3 = EnCurso
+    SELECT TOP 1 @ReservacionId = r.Id, @HabitacionId = rh.HabitacionId
+    FROM Reservaciones r
+    INNER JOIN ReservacionHabitaciones rh ON rh.ReservacionId = r.Id
+    WHERE r.ClienteId = @ClienteId AND r.EstadoReservacionId = 3;   -- 3 = EnCurso
 
-        IF @ReservacionId IS NULL
-            THROW 50001, 'El cliente no tiene una estadía activa: no se puede cargar a la habitación ni pedir room service.', 1;
-    END
+    -- hospedado: todo va a la cuenta de la habitación y se paga en el check-out
+    IF @ReservacionId IS NOT NULL
+        SET @CargarAHabitacion = 1;
+    ELSE IF @CargarAHabitacion = 1 OR @Modalidad = 'RoomService'
+        THROW 50001, 'El cliente no tiene una estadía activa: no se puede cargar a la habitación ni pedir room service.', 1;
 
     BEGIN TRANSACTION;
         INSERT INTO PedidosRestaurante (ClienteId, ReservacionId, HabitacionId, Modalidad, CargoAHabitacion,
@@ -2172,7 +2193,7 @@ INSERT INTO Temporadas (Nombre, FechaInicio, FechaFin, PorcentajeRecargo) VALUES
 INSERT INTO Descuentos (Nombre, Codigo, Tipo, Valor, AplicaA, FechaInicio, FechaFin) VALUES
 ('Cliente frecuente', NULL, 'Porcentaje', 10, 'Ambos', NULL, NULL),
 ('Convenio empresarial', NULL, 'Porcentaje', 15, 'Hospedaje', NULL, NULL),
-('Promoción de bienvenida', 'BIENVENIDA', 'MontoFijo', 20, 'Hospedaje', '2026-01-01', '2027-12-31'),
+('Promoción de bienvenida', 'BIENVENIDA', 'MontoFijo', 10000, 'Hospedaje', '2026-01-01', '2027-12-31'),
 ('Happy hour restaurante', 'HAPPY20', 'Porcentaje', 20, 'Restaurante', '2026-01-01', '2027-12-31');
 
 -- ---------- Roles y permisos ----------
@@ -2211,9 +2232,10 @@ FROM (VALUES
     ('Recepcionista', 'Pagos.Leer'), ('Recepcionista', 'Pagos.Registrar'), ('Recepcionista', 'Facturas.Ver'),
     ('Recepcionista', 'Pedidos.Crear'),
     ('Cajero', 'Pagos.Leer'), ('Cajero', 'Pagos.Registrar'), ('Cajero', 'Facturas.Ver'), ('Cajero', 'Reservaciones.Leer'),
+    ('Cajero', 'Clientes.Leer'),
     ('PersonalCocina', 'Menu.Editar'), ('PersonalCocina', 'Pedidos.Gestionar'),
     ('Supervisor', 'Reportes.Ver'), ('Supervisor', 'Pagos.Leer'), ('Supervisor', 'Pagos.Reversar'),
-    ('Supervisor', 'Reservaciones.Leer'), ('Supervisor', 'Descuentos.Gestionar'),
+    ('Supervisor', 'Reservaciones.Leer'), ('Supervisor', 'Descuentos.Gestionar'), ('Supervisor', 'Facturas.Ver'),
     ('Supervisor', 'Ajustes.Autorizar'), ('Supervisor', 'Habitaciones.CambiarEstado'),
     ('Auditor', 'Auditoria.Ver'), ('Auditor', 'Reportes.Ver'), ('Auditor', 'Pagos.Leer'),
     ('Huesped', 'Perfil.Propio'), ('Huesped', 'Habitaciones.Leer'), ('Huesped', 'Reservaciones.Propias'), ('Huesped', 'Pedidos.Propios')
@@ -2249,11 +2271,11 @@ INNER JOIN Roles r ON r.Nombre = m.Rol;
 
 --  Habitaciones 
 INSERT INTO TiposHabitacion (Nombre, Descripcion, CapacidadAdultos, CapacidadNinos, PrecioBasePorNoche, PersonasIncluidas, CargoPersonaAdicional) VALUES
-('Simple', 'Una cama matrimonial', 1, 1, 55.00, 1, 15.00),
-('Doble Estándar', 'Dos camas dobles', 2, 2, 85.00, 2, 20.00),
-('Suite Ejecutiva', 'Sala de estar y cama king', 2, 1, 160.00, 2, 30.00),
-('Suite Presidencial', 'Jacuzzi, comedor y vista al mar', 4, 2, 350.00, 2, 40.00),
-('Familiar', 'Dos ambientes con cocina equipada', 4, 3, 140.00, 4, 18.00);
+('Simple', 'Una cama matrimonial', 1, 1, 32000.00, 1, 8000.00),
+('Doble Estándar', 'Dos camas dobles', 2, 2, 48000.00, 2, 10000.00),
+('Suite Ejecutiva', 'Sala de estar y cama king', 2, 1, 90000.00, 2, 15000.00),
+('Suite Presidencial', 'Jacuzzi, comedor y vista al mar', 4, 2, 195000.00, 2, 22000.00),
+('Familiar', 'Dos ambientes con cocina equipada', 4, 3, 78000.00, 4, 10000.00);
 
 INSERT INTO Amenidades (Nombre) VALUES
 ('Aire acondicionado'), ('Smart TV'), ('WiFi'), ('Minibar'), ('Balcón'), ('Vista al mar'), ('Cama king'), ('Jacuzzi'), ('Cocina equipada');
@@ -2310,17 +2332,17 @@ INNER JOIN Amenidades a ON a.Nombre = m.Amenidad;
 INSERT INTO CategoriasPlatillo (Nombre) VALUES ('Desayunos'), ('Entradas'), ('Platos Fuertes'), ('Postres'), ('Bebidas'), ('Bar');
 
 INSERT INTO Platillos (CategoriaId, Nombre, Descripcion, Precio, ImagenUrl, TiempoPreparacion, EsBebida) VALUES
-(1, 'Desayuno Típico', 'Huevos, frijoles, plátano maduro y queso', 9.50, '/assets/menu/desayuno.jpg', 15, 0),
-(1, 'Pancakes con Frutas', 'Con miel de maple y fruta fresca', 8.00, '/assets/menu/pancakes.jpg', 12, 0),
-(2, 'Ceviche de Pescado', 'Pescado marinado en limón', 11.00, '/assets/menu/ceviche.jpg', 10, 0),
-(2, 'Nachos Supremos', 'Con queso, carne y guacamole', 10.00, '/assets/menu/nachos.jpg', 12, 0),
-(3, 'Filete a la Parrilla', 'Con papas y vegetales', 24.00, '/assets/menu/filete.jpg', 25, 0),
-(3, 'Pasta Alfredo', 'Con pollo a la plancha', 15.00, '/assets/menu/pasta.jpg', 18, 0),
-(3, 'Hamburguesa de la Casa', 'Con papas fritas', 13.00, '/assets/menu/hamburguesa.jpg', 15, 0),
-(4, 'Tres Leches', 'Postre de la casa', 6.00, '/assets/menu/tres-leches.jpg', 5, 0),
-(4, 'Brownie con Helado', 'Brownie tibio con vainilla', 6.50, '/assets/menu/brownie.jpg', 7, 0),
-(5, 'Jugo Natural', 'Naranja, piña o sandía', 3.50, '/assets/menu/jugo.jpg', 5, 1),
-(5, 'Café Americano', 'Café recién hecho', 2.50, '/assets/menu/cafe.jpg', 3, 1),
-(6, 'Piña Colada', 'Ron, coco y piña', 8.00, '/assets/menu/pina-colada.jpg', 5, 1),
-(6, 'Cerveza Nacional', 'Botella 355 ml', 3.00, '/assets/menu/cerveza.jpg', 1, 1);
+(1, 'Desayuno Típico', 'Huevos, frijoles, plátano maduro y queso', 5500.00, '/assets/menu/desayuno.jpg', 15, 0),
+(1, 'Pancakes con Frutas', 'Con miel de maple y fruta fresca', 4500.00, '/assets/menu/pancakes.jpg', 12, 0),
+(2, 'Ceviche de Pescado', 'Pescado marinado en limón', 6000.00, '/assets/menu/ceviche.jpg', 10, 0),
+(2, 'Nachos Supremos', 'Con queso, carne y guacamole', 5500.00, '/assets/menu/nachos.jpg', 12, 0),
+(3, 'Filete a la Parrilla', 'Con papas y vegetales', 13500.00, '/assets/menu/filete.jpg', 25, 0),
+(3, 'Pasta Alfredo', 'Con pollo a la plancha', 8500.00, '/assets/menu/pasta.jpg', 18, 0),
+(3, 'Hamburguesa de la Casa', 'Con papas fritas', 7500.00, '/assets/menu/hamburguesa.jpg', 15, 0),
+(4, 'Tres Leches', 'Postre de la casa', 3200.00, '/assets/menu/tres-leches.jpg', 5, 0),
+(4, 'Brownie con Helado', 'Brownie tibio con vainilla', 3500.00, '/assets/menu/brownie.jpg', 7, 0),
+(5, 'Jugo Natural', 'Naranja, piña o sandía', 2000.00, '/assets/menu/jugo.jpg', 5, 1),
+(5, 'Café Americano', 'Café recién hecho', 1500.00, '/assets/menu/cafe.jpg', 3, 1),
+(6, 'Piña Colada', 'Ron, coco y piña', 4500.00, '/assets/menu/pina-colada.jpg', 5, 1),
+(6, 'Cerveza Nacional', 'Botella 355 ml', 1800.00, '/assets/menu/cerveza.jpg', 1, 1);
 GO

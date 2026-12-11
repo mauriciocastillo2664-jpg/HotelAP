@@ -3,7 +3,14 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, catchError, finalize, map, of, shareReplay, switchMap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { IRespuesta, ISesionAutenticada } from '../modelo/autenticacion';
+import { IRespuesta, ISesionAutenticada, IUsuarioAutenticado } from '../modelo/autenticacion';
+
+export const MENSAJE_SOLO_PERSONAL = 'Esta página es para el personal del hotel. Para ver sus reservaciones y pedidos, use la aplicación móvil.';
+
+// los clientes usan la app; la web queda para el personal
+export function esCuentaDeCliente(usuario: IUsuarioAutenticado): boolean {
+  return usuario.roles.length > 0 && usuario.roles.every(rol => rol === 'Huesped');
+}
 
 @Injectable({ providedIn: 'root' })
 export class AutenticacionService {
@@ -23,8 +30,9 @@ export class AutenticacionService {
       `${environment.apiUrl}/Autenticacion/Login`,
       { identificador: identificador.trim(), contrasena }
     ).pipe(
-      map(respuesta => {
-        const sesion = this.extraerSesion(respuesta);
+      map(respuesta => this.extraerSesion(respuesta)),
+      switchMap(sesion => esCuentaDeCliente(sesion.usuario) ? this.rechazarCliente(sesion) : of(sesion)),
+      map(sesion => {
         if (version === this.versionSesion) {
           this.sesion.set(sesion);
         }
@@ -119,6 +127,18 @@ export class AutenticacionService {
     if (navegar) {
       void this.router.navigateByUrl('/login');
     }
+  }
+
+  // se revoca el refresh token recién emitido para no dejar la sesión abierta en el servidor
+  private rechazarCliente(sesion: ISesionAutenticada): Observable<never> {
+    const rechazo = new HttpErrorResponse({ status: 403, error: { error: MENSAJE_SOLO_PERSONAL } });
+    return this.http.post<IRespuesta<unknown>>(
+      `${environment.apiUrl}/Autenticacion/Logout`,
+      { refreshToken: sesion.refreshToken }
+    ).pipe(
+      catchError(() => of(null)),
+      switchMap(() => throwError(() => rechazo))
+    );
   }
 
   private extraerSesion(respuesta: IRespuesta<ISesionAutenticada>): ISesionAutenticada {

@@ -119,6 +119,13 @@ builder.Services.AddAuthorization(options =>
         policy.RequireClaim("permission", "Menu.Editar");
     });
 
+    // ver el menú no es editarlo: lo necesitan quienes piden, cocina y el cliente en la app
+    options.AddPolicy("Menu.Ver", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("permission", "Menu.Editar", "Pedidos.Crear", "Pedidos.Gestionar", "Pedidos.Propios");
+    });
+
     options.AddPolicy("Clientes.Leer", policy =>
     {
         policy.RequireAuthenticatedUser();

@@ -36,28 +36,6 @@ export const routes: Routes = [
         loadComponent: () => import('./components/inicio/inicio.component').then(modulo => modulo.InicioComponent)
       },
       {
-        path: 'modulos/perfil',
-        data: { modulo: 'perfil' },
-        canActivate: [permisoGuard],
-        title: 'Mi perfil | Palmera Dorada',
-        loadComponent: () => import('./components/perfil/perfil.component').then(modulo => modulo.PerfilComponent)
-      },
-      {
-        path: 'modulos/mis-reservaciones',
-        data: { modulo: 'mis-reservaciones' },
-        canActivate: [permisoGuard],
-        title: 'Mis reservaciones | Palmera Dorada',
-        loadComponent: () => import('./components/mis-reservaciones/mis-reservaciones.component')
-          .then(modulo => modulo.MisReservacionesComponent)
-      },
-      {
-        path: 'modulos/mis-pedidos',
-        data: { modulo: 'mis-pedidos' },
-        canActivate: [permisoGuard],
-        title: 'Mis pedidos | Palmera Dorada',
-        loadComponent: () => import('./components/mis-pedidos/mis-pedidos.component').then(modulo => modulo.MisPedidosComponent)
-      },
-      {
         path: 'modulos/clientes',
         data: { modulo: 'clientes' },
         canActivate: [permisoGuard],

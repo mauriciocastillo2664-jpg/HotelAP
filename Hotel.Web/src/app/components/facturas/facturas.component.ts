@@ -14,7 +14,8 @@ import { ReservacionService } from '../../services/reservacion.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
 
 const NOMBRES_CONCEPTO: Record<string, string> = {
-  Hospedaje: 'Hospedaje', CargoAdicional: 'Cargo adicional', Restaurante: 'Restaurante', Recargo: 'Recargo', Ajuste: 'Ajuste'
+  Hospedaje: 'Hospedaje', CargoAdicional: 'Cargo adicional', Restaurante: 'Restaurante', Recargo: 'Recargo', Ajuste: 'Ajuste',
+  Descuento: 'Descuento'
 };
 
 @Component({

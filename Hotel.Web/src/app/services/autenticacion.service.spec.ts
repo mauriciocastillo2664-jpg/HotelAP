@@ -87,6 +87,20 @@ describe('AutenticacionService', () => {
     expect(servicio.obtenerAccessToken()).toBeNull();
   });
 
+  it('no deja entrar a cuentas de cliente y revoca la sesión que emitió el servidor', () => {
+    const cliente = crearSesion('cliente');
+    cliente.usuario = { ...cliente.usuario, clienteId: 7, roles: ['Huesped'], permisos: ['Perfil.Propio'] };
+    let error: { status: number; error: { error: string } } | null = null;
+    servicio.login('maria.lopez', 'clave de prueba').subscribe({ error: valor => error = valor });
+    http.expectOne(`${environment.apiUrl}/Autenticacion/Login`).flush(respuesta(cliente));
+    const salida = http.expectOne(`${environment.apiUrl}/Autenticacion/Logout`);
+    expect(salida.request.body).toEqual({ refreshToken: 'refresh-cliente' });
+    salida.flush({ success: true, data: true, error: '', estadoHttp: 200 });
+    expect(error!.status).toBe(403);
+    expect(error!.error.error).toContain('aplicación móvil');
+    expect(servicio.autenticado()).toBeFalse();
+  });
+
   it('comparte una única renovación entre solicitudes concurrentes', () => {
     const vencida = crearSesion();
     vencida.accessTokenExpiraUtc = new Date(Date.now() - 1000).toISOString();
