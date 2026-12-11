@@ -44,7 +44,7 @@ export class AutenticacionService {
   obtenerTokenVigente(): Observable<string> {
     const sesion = this.sesion();
     if (!sesion) {
-      return throwError(() => new Error('La sesión terminó. Iniciá sesión nuevamente.'));
+      return throwError(() => new Error('La sesión terminó. Inicie sesión nuevamente.'));
     }
 
     const expira = Date.parse(sesion.accessTokenExpiraUtc);
@@ -63,7 +63,7 @@ export class AutenticacionService {
     const sesion = this.sesion();
     if (!sesion || Date.parse(sesion.refreshTokenExpiraUtc) <= Date.now()) {
       this.finalizarSesion();
-      return throwError(() => new Error('La sesión expiró. Iniciá sesión nuevamente.'));
+      return throwError(() => new Error('La sesión expiró. Inicie sesión nuevamente.'));
     }
 
     const version = this.versionSesion;

@@ -87,7 +87,7 @@ describe('UsuariosComponent', () => {
     componente.prepararReenvio();
     expect(componente.accion).toBeNull();
     expect(invitaciones.reenviar).not.toHaveBeenCalled();
-    expect(componente.error).toContain('Guardá los cambios');
+    expect(componente.error).toContain('Guarde los cambios');
   });
 
   it('reenvía una invitación solo después de confirmar y conserva el error del servidor', () => {

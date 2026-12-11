@@ -1,9 +1,9 @@
 <section aria-labelledby="inicio-title">
   <div class="welcome-panel">
     <div>
-      <p class="eyebrow">TU ESPACIO EN PALMERA DORADA</p>
+      <p class="eyebrow">SU ESPACIO EN PALMERA DORADA</p>
       <h1 id="inicio-title">Hola, {{ autenticacion.usuario()?.nombres || autenticacion.usuario()?.nombreUsuario }}.</h1>
-      <p>Estas son las secciones disponibles para tu cuenta. El menú se adapta a los permisos que tenés asignados.</p>
+      <p>Estas son las secciones disponibles para su cuenta. El menú se adapta a los permisos que tiene asignados.</p>
     </div>
     <span class="welcome-count">
       <strong>{{ opciones().length }}</strong>
@@ -12,7 +12,7 @@
   </div>
 
   <div class="section-heading">
-    <h2>Tus secciones</h2>
+    <h2>Sus secciones</h2>
   </div>
 
   @if (opciones().length > 0) {
@@ -28,22 +28,13 @@
           <span class="module-group">{{ opcion.grupo }}</span>
           <h3>{{ opcion.titulo }}</h3>
           <p>{{ opcion.descripcion }}</p>
-          <span class="module-status" [class.is-ready]="moduloDisponible(opcion.ruta)">
-            {{ moduloDisponible(opcion.ruta) ? 'Disponible' : 'En preparación' }}
-          </span>
         </a>
       }
     </div>
   } @else {
     <div class="empty-state" role="status">
-      <h3>Tu cuenta todavía no tiene secciones asignadas.</h3>
-      <p>Contactá a la administración del hotel para que revise tus roles y permisos.</p>
+      <h3>Su cuenta todavía no tiene secciones asignadas.</h3>
+      <p>Contacte a la administración del hotel para que revise sus roles y permisos.</p>
     </div>
   }
-
-  <div class="development-note">
-    <lucide-icon [img]="iconoNota" [size]="18" aria-hidden="true"></lucide-icon>
-    <p>Ya podés gestionar tu perfil y, con los permisos correspondientes, registrar clientes y administrar usuarios y roles.
-      Las demás pantallas de gestión se incorporarán en las siguientes etapas.</p>
-  </div>
 </section>

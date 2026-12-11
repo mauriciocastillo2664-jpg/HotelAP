@@ -103,7 +103,7 @@ export class PerfilComponent implements OnInit {
           preferencias: perfil.preferencias ?? ''
         });
       },
-      error: error => this.error = mensajeErrorApi(error, 'No pudimos cargar tu perfil.')
+      error: error => this.error = mensajeErrorApi(error, 'No pudimos cargar su perfil.')
     });
   }
 
@@ -137,12 +137,12 @@ export class PerfilComponent implements OnInit {
       takeUntilDestroyed(this.destruir),
       finalize(() => this.guardando = false)
     ).subscribe({
-      next: () => this.prepararReingreso('Tu perfil se actualizó correctamente. Volvé a iniciar sesión para usar tus datos actualizados.'),
+      next: () => this.prepararReingreso('Su perfil se actualizó correctamente. Vuelva a iniciar sesión para usar sus datos actualizados.'),
       error: error => {
         this.conflicto = error instanceof HttpErrorResponse && error.status === 409;
         this.error = this.conflicto
-          ? 'No se guardaron los cambios porque existe un conflicto con los datos actuales. Recargá el perfil para revisar su versión más reciente antes de editar otra vez.'
-          : mensajeErrorApi(error, 'No pudimos guardar tu perfil.');
+          ? 'No se guardaron los cambios porque existe un conflicto con los datos actuales. Recargue el perfil para revisar su versión más reciente antes de editar otra vez.'
+          : mensajeErrorApi(error, 'No pudimos guardar su perfil.');
       }
     });
   }
@@ -167,7 +167,7 @@ export class PerfilComponent implements OnInit {
       takeUntilDestroyed(this.destruir),
       finalize(() => this.cambiandoContrasena = false)
     ).subscribe({
-      next: () => this.prepararReingreso('Tu contraseña se cambió correctamente. Volvé a iniciar sesión con la nueva contraseña.'),
+      next: () => this.prepararReingreso('Su contraseña se cambió correctamente. Vuelva a iniciar sesión con la nueva contraseña.'),
       error: error => {
         this.formularioContrasena.reset();
         this.errorContrasena = mensajeErrorApi(error, 'No pudimos cambiar la contraseña.');

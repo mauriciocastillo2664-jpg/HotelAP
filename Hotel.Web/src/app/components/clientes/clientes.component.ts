@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -162,6 +162,18 @@ export class ClientesComponent implements OnInit {
     });
   }
 
+  // showModal deja el formulario encima de todo y atrapa el foco mientras está abierto
+  @ViewChild('ventana') set ventana(ref: ElementRef<HTMLDialogElement> | undefined) {
+    if (ref && !ref.nativeElement.open) {
+      ref.nativeElement.showModal();
+    }
+  }
+
+  cancelarVentana(evento: Event): void {
+    evento.preventDefault();
+    this.cerrarEditor();
+  }
+
   cerrarEditor(): void {
     if (this.ocupado) {
       return;
@@ -180,7 +192,7 @@ export class ClientesComponent implements OnInit {
     this.error = '';
     this.mensaje = '';
     if (this.formulario.invalid) {
-      this.error = 'Revisá los campos marcados antes de guardar.';
+      this.error = 'Revise los campos marcados antes de guardar.';
       return;
     }
     const valores = this.formulario.getRawValue();
@@ -208,8 +220,10 @@ export class ClientesComponent implements OnInit {
       finalize(() => this.guardando = false)
     ).subscribe({
       next: cliente => {
-        this.mostrarDetalle(cliente);
         this.actualizarFila(cliente);
+        this.editorAbierto = false;
+        this.seleccionado = null;
+        this.formulario.reset();
         this.mensaje = anterior ? 'Los datos del cliente se guardaron correctamente.' : 'El cliente se registró correctamente.';
       },
       error: error => {

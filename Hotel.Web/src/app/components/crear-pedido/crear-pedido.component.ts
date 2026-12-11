@@ -222,7 +222,7 @@ export class CrearPedidoComponent implements OnInit {
       error: error => {
         const estado = (error as { status?: number } | null)?.status;
         this.errorMenu = estado === 403
-          ? 'Tu cuenta no puede consultar el catálogo de platillos: la API lo reserva al permiso de edición del menú. Pedile a un administrador que lo habilite.'
+          ? 'Su cuenta no puede consultar el catálogo de platillos: la API lo reserva al permiso de edición del menú. Pídale a un administrador que lo habilite.'
           : mensajeErrorApi(error, 'No se pudo consultar el menú.');
       }
     });
@@ -349,15 +349,15 @@ export class CrearPedidoComponent implements OnInit {
     this.formulario.markAllAsTouched();
     this.error = '';
     if (this.formulario.invalid) {
-      this.error = 'Revisá la hora deseada, las instrucciones y el código de descuento.';
+      this.error = 'Revise la hora deseada, las instrucciones y el código de descuento.';
       return;
     }
     if (this.carrito.length === 0) {
-      this.error = 'Agregá al menos un platillo al pedido.';
+      this.error = 'Agregue al menos un platillo al pedido.';
       return;
     }
     if (this.requiereEstadia && this.sinEstadiaConocida) {
-      this.error = 'El cliente no tiene una estadía en curso: elegí Mesa o Piscina y que pague en el momento.';
+      this.error = 'El cliente no tiene una estadía en curso: elija Mesa o Piscina y que pague en el momento.';
       return;
     }
     this.enviando = true;
@@ -393,7 +393,7 @@ export class CrearPedidoComponent implements OnInit {
     this.formularioPago.markAllAsTouched();
     this.errorPago = '';
     if (this.formularioPago.invalid || this.referenciaInvalida) {
-      this.errorPago = 'Revisá los datos del pago.';
+      this.errorPago = 'Revise los datos del pago.';
       return;
     }
     const valores = this.formularioPago.getRawValue();
@@ -413,7 +413,7 @@ export class CrearPedidoComponent implements OnInit {
         this.errorPago = estado === 409
           ? 'El pedido ya fue pagado o ya existe un pago con esa referencia.'
           : mensajeErrorApi(error, 'No se pudo registrar el pago del pedido.').startsWith('La operación no cumple')
-            ? 'No se pudo cobrar el pedido. Revisá el método de pago y la referencia.'
+            ? 'No se pudo cobrar el pedido. Revise el método de pago y la referencia.'
             : mensajeErrorApi(error, 'No se pudo registrar el pago del pedido.');
       }
     });
@@ -510,9 +510,9 @@ export class CrearPedidoComponent implements OnInit {
     }
     if (!this.pedido) {
       return this.requiereEstadia
-        ? 'No se pudo crear el pedido. Room service y el cargo a la habitación exigen que el cliente tenga una estadía en curso; revisá también el código de descuento.'
-        : 'No se pudo crear el pedido. Revisá que el cliente esté activo y que el código de descuento sea válido para el restaurante.';
+        ? 'No se pudo crear el pedido. Room service y el cargo a la habitación exigen que el cliente tenga una estadía en curso; revise también el código de descuento.'
+        : 'No se pudo crear el pedido. Revise que el cliente esté activo y que el código de descuento sea válido para el restaurante.';
     }
-    return 'Uno de los platillos ya no está disponible. Quitalo del pedido y volvé a intentar: lo demás ya quedó registrado.';
+    return 'Uno de los platillos ya no está disponible. Quítelo del pedido y vuelva a intentar: lo demás ya quedó registrado.';
   }
 }

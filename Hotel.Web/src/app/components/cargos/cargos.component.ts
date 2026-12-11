@@ -116,7 +116,7 @@ export class CargosComponent {
     this.error = '';
     this.mensaje = '';
     if (this.formulario.invalid || this.conceptoInvalido) {
-      this.error = 'Revisá el concepto y el monto del cargo.';
+      this.error = 'Revise el concepto y el monto del cargo.';
       return;
     }
     const concepto = this.formulario.controls.concepto.value.trim();

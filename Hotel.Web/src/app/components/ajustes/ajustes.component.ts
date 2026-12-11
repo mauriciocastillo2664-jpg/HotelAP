@@ -125,7 +125,7 @@ export class AjustesComponent {
     if (this.formulario.invalid || this.motivoInvalido || this.superaSaldo) {
       this.error = this.superaSaldo
         ? 'La rebaja no puede ser mayor que el saldo pendiente de la cuenta.'
-        : 'Revisá el monto y el motivo del ajuste.';
+        : 'Revise el monto y el motivo del ajuste.';
       return;
     }
     const valores = this.formulario.getRawValue();

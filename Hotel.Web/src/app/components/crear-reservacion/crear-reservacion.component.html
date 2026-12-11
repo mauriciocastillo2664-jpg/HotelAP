@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">OPERACIÓN</p>
       <h1 id="crear-titulo">Nueva reservación</h1>
-      <p>Buscá una habitación libre para las fechas del cliente, elegí al titular y confirmá la reservación.</p>
+      <p>Busque una habitación libre para las fechas del cliente, elija al titular y confirme la reservación.</p>
     </div>
     @if (puedeVerReservaciones) {
       <a class="button button-secondary" routerLink="/modulos/reservaciones">Ver reservaciones</a>
@@ -57,7 +57,7 @@
                      aria-describedby="crear-inicio-error" [attr.aria-invalid]="fechaInicioInvalida">
               <span id="crear-inicio-error" class="field-error">
                 @if (fechaInicioInvalida) {
-                  Elegí hoy o una fecha posterior.
+                  Elija hoy o una fecha posterior.
                 }
               </span>
             </div>
@@ -134,6 +134,9 @@
                 <li>
                   <button type="button" class="habitacion" [class.habitacion-elegida]="habitacion?.id === disponible.id"
                           [attr.aria-pressed]="habitacion?.id === disponible.id" (click)="elegirHabitacion(disponible)" [disabled]="ocupado">
+                    @if (foto(disponible); as url) {
+                      <img class="foto-habitacion" [src]="url" alt="" loading="lazy">
+                    }
                     <span class="habitacion-encabezado">
                       <strong>Habitación {{ disponible.numero }}</strong>
                       <small>{{ disponible.piso === 0 ? 'Planta baja' : 'Piso ' + disponible.piso }}</small>
@@ -157,7 +160,7 @@
             </ul>
           } @else {
             <div class="message message-warning">
-              No hay habitaciones libres con esos criterios. Probá con otras fechas, otro tipo o menos huéspedes.
+              No hay habitaciones libres con esos criterios. Pruebe con otras fechas, otro tipo o menos huéspedes.
             </div>
           }
         </div>
@@ -179,7 +182,7 @@
           <small>{{ cliente.numeroIdentificacion }} · {{ cliente.email }}</small>
         </div>
       } @else if (!puedeBuscarClientes) {
-        <div class="message message-warning">Tu cuenta no tiene permiso para consultar clientes. Pedí a un administrador el permiso Clientes.Leer.</div>
+        <div class="message message-warning">Su cuenta no tiene permiso para consultar clientes. Pida a un administrador el permiso Clientes.Leer.</div>
       } @else {
         <form class="search" role="search" [formGroup]="formularioCliente" (ngSubmit)="buscarClientes()">
           <div class="field">
@@ -250,7 +253,7 @@
               <p class="help">
                 {{ listaParaConfirmar
                   ? 'Sin código se aplica el descuento fijo del cliente, si tiene uno.'
-                  : 'Elegí una habitación y un cliente para confirmar.' }}
+                  : 'Elija una habitación y un cliente para confirmar.' }}
               </p>
               <button type="submit" class="button button-primary" [disabled]="!listaParaConfirmar || ocupado">
                 {{ guardando ? 'Creando…' : 'Confirmar reservación' }}

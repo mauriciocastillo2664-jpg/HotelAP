@@ -1,11 +1,12 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { finalize, forkJoin, of, switchMap } from 'rxjs';
 import {
-  ESTADOS_CON_MOTIVO, ESTADOS_MANUALES, IAmenidad, IEstadoHabitacion, IHabitacion, IHistorialEstadoHabitacion
+  EDIFICIOS, ESTADOS_CON_MOTIVO, ESTADOS_MANUALES, IAmenidad, IEstadoHabitacion, IHabitacion, IHistorialEstadoHabitacion,
+  IFotoHabitacion, MAXIMO_POR_EDIFICIO, armarNumero, fotosDelTipo, separarNumero
 } from '../../modelo/habitacion';
 import { ITipoHabitacion } from '../../modelo/tipo-habitacion';
 import { AutenticacionService } from '../../services/autenticacion.service';
@@ -48,8 +49,13 @@ export class HabitacionesComponent implements OnInit {
     texto: ['', Validators.maxLength(10)]
   });
 
+  readonly edificios = EDIFICIOS;
+  readonly maximoPorEdificio = MAXIMO_POR_EDIFICIO;
+  readonly separarNumero = separarNumero;
+
   readonly formulario = this.constructorFormulario.nonNullable.group({
-    numero: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(10)]],
+    edificio: ['', Validators.required],
+    numero: ['', [Validators.required, Validators.pattern(/^\s*\d{1,4}\s*$/)]],
     piso: this.constructorFormulario.control<number | null>(1, [Validators.required, Validators.min(0), Validators.max(200), enteroValido]),
     tipoHabitacionId: [0, [Validators.required, Validators.min(1)]]
   });
@@ -76,6 +82,11 @@ export class HabitacionesComponent implements OnInit {
   textoActual = '';
   // null muestra todos
   filtroEstado: number | null = null;
+  // vacío = todos los edificios
+  filtroEdificio = '';
+  // cuántas habitaciones tiene cada edificio, se consulta al abrir el formulario
+  ocupacionEdificios: Record<string, number> = {};
+  cargandoEdificios = false;
 
   cargando = false;
   cargandoCatalogos = false;
@@ -91,6 +102,27 @@ export class HabitacionesComponent implements OnInit {
 
   get ocupado(): boolean {
     return this.guardando || this.cargandoDetalle;
+  }
+
+  // el edificio donde ya está la habitación no cuenta como lleno
+  edificioLleno(edificio: string): boolean {
+    const actual = this.seleccionado ? separarNumero(this.seleccionado.numero).edificio : '';
+    return edificio !== actual && (this.ocupacionEdificios[edificio] ?? 0) >= MAXIMO_POR_EDIFICIO;
+  }
+
+  textoCapacidad(tipoId: number): string {
+    const tipo = this.tipos.find(item => item.id === tipoId);
+    if (!tipo) {
+      return '';
+    }
+    const adultos = `${tipo.capacidadAdultos} ${tipo.capacidadAdultos === 1 ? 'adulto' : 'adultos'}`;
+    return tipo.capacidadNinos > 0
+      ? `${adultos} · ${tipo.capacidadNinos} ${tipo.capacidadNinos === 1 ? 'niño' : 'niños'}`
+      : adultos;
+  }
+
+  fotosTipo(tipoId: number): IFotoHabitacion[] {
+    return fotosDelTipo(this.nombreTipo(tipoId));
   }
 
   get habitacionesVisibles(): IHabitacion[] {
@@ -174,7 +206,8 @@ export class HabitacionesComponent implements OnInit {
     }
     this.cargando = true;
     this.errorLista = '';
-    this.servicio.buscar(this.textoActual, pagina, this.tamanoPagina).pipe(
+    const texto = this.filtroEdificio ? `${this.filtroEdificio}-${this.textoActual}` : this.textoActual;
+    this.servicio.buscar(texto, pagina, this.tamanoPagina).pipe(
       takeUntilDestroyed(this.destruir),
       finalize(() => this.cargando = false)
     ).subscribe({
@@ -184,6 +217,14 @@ export class HabitacionesComponent implements OnInit {
       },
       error: error => this.errorLista = mensajeErrorApi(error, 'No se pudieron consultar las habitaciones.')
     });
+  }
+
+  filtrarEdificio(edificio: string): void {
+    if (this.cargando || this.filtroEdificio === edificio) {
+      return;
+    }
+    this.filtroEdificio = edificio;
+    this.cargarHabitaciones(1);
   }
 
   nuevaHabitacion(): void {
@@ -196,7 +237,8 @@ export class HabitacionesComponent implements OnInit {
     this.amenidadesAsignadas = new Set();
     this.historial = [];
     this.formulario.enable();
-    this.formulario.reset({ numero: '', piso: 1, tipoHabitacionId: this.tipos.find(tipo => tipo.activo)?.id ?? 0 });
+    this.formulario.reset({ edificio: '', numero: '', piso: 1, tipoHabitacionId: this.tipos.find(tipo => tipo.activo)?.id ?? 0 });
+    this.cargarOcupacionEdificios();
   }
 
   seleccionar(habitacion: IHabitacion): void {
@@ -213,11 +255,19 @@ export class HabitacionesComponent implements OnInit {
       next: datos => {
         this.mostrarDetalle(datos);
         this.actualizarFila(datos);
+        this.cargarOcupacionEdificios();
         this.cargarAmenidades(datos.id);
         this.cargarHistorial(datos.id);
       },
       error: error => this.error = mensajeErrorApi(error, 'No se pudieron consultar los datos de la habitación.')
     });
+  }
+
+  // showModal deja el formulario encima de todo y atrapa el foco mientras está abierto
+  @ViewChild('ventana') set ventana(ref: ElementRef<HTMLDialogElement> | undefined) {
+    if (ref && !ref.nativeElement.open) {
+      ref.nativeElement.showModal();
+    }
   }
 
   cerrarEditor(): void {
@@ -239,14 +289,18 @@ export class HabitacionesComponent implements OnInit {
     this.error = '';
     this.mensaje = '';
     if (this.formulario.invalid) {
-      this.error = 'Revisá los campos marcados antes de guardar.';
+      this.error = 'Revise los campos marcados antes de guardar.';
       return;
     }
     const valores = this.formulario.getRawValue();
     const anterior = this.seleccionado;
+    if (this.edificioLleno(valores.edificio)) {
+      this.error = `El edificio ${valores.edificio} ya tiene ${MAXIMO_POR_EDIFICIO} habitaciones. Elija otro edificio.`;
+      return;
+    }
     const datos: IHabitacion = {
       id: anterior?.id ?? 0,
-      numero: valores.numero.trim(),
+      numero: armarNumero(valores.edificio, valores.numero),
       piso: valores.piso ?? 0,
       tipoHabitacionId: valores.tipoHabitacionId,
       // el estado no se edita aquí, se conserva
@@ -264,13 +318,14 @@ export class HabitacionesComponent implements OnInit {
       next: habitacion => {
         this.mostrarDetalle(habitacion);
         this.actualizarFila(habitacion);
+        this.cargarOcupacionEdificios();
         if (!anterior) {
           this.amenidadesAsignadas = new Set();
           this.cargarHistorial(habitacion.id);
         }
         this.mensaje = anterior
           ? 'Los datos de la habitación se guardaron correctamente.'
-          : 'La habitación se registró disponible. Ya podés asignarle sus amenidades.';
+          : 'La habitación se registró disponible. Ya puede asignarle sus amenidades.';
       },
       error: error => {
         this.error = mensajeErrorApi(error, 'No se pudo guardar la habitación.');
@@ -320,8 +375,8 @@ export class HabitacionesComponent implements OnInit {
     this.limpiarAvisos();
     if (this.formularioEstado.invalid) {
       this.error = this.formularioEstado.controls.estadoId.invalid
-        ? 'Seleccioná el nuevo estado de la habitación.'
-        : 'Indicá el motivo del cambio de estado.';
+        ? 'Seleccione el nuevo estado de la habitación.'
+        : 'Indique el motivo del cambio de estado.';
       return;
     }
     const { estadoId, motivo } = this.formularioEstado.getRawValue();
@@ -337,7 +392,7 @@ export class HabitacionesComponent implements OnInit {
         this.cargarHistorial(actualizada.id);
         this.mensaje = `La habitación ${actualizada.numero} quedó ${this.nombreEstado(actualizada.estadoHabitacionId).toLowerCase()}.`
           + (ESTADOS_CON_MOTIVO.includes(estadoId)
-            ? ' Revisá si tenía reservaciones próximas para reubicarlas en otra habitación.'
+            ? ' Revise si tenía reservaciones próximas para reubicarlas en otra habitación.'
             : '');
       },
       error: error => this.error = mensajeErrorApi(error, 'No se pudo cambiar el estado de la habitación.')
@@ -374,7 +429,7 @@ export class HabitacionesComponent implements OnInit {
         }
         this.mensaje = activar
           ? `La habitación ${actualizada.numero} está activa otra vez.`
-          : `La habitación ${actualizada.numero} quedó inactiva. No se borró y podés reactivarla cuando quieras.`;
+          : `La habitación ${actualizada.numero} quedó inactiva. No se borró y puede reactivarla cuando quiera.`;
       },
       error: error => {
         this.accion = null;
@@ -434,6 +489,24 @@ export class HabitacionesComponent implements OnInit {
     });
   }
 
+  // la api busca por texto contenido, así que se filtra el prefijo exacto; 100 alcanza para saber si pasa de 50
+  private cargarOcupacionEdificios(): void {
+    if (!this.puedeEditar) {
+      return;
+    }
+    this.cargandoEdificios = true;
+    forkJoin(Object.fromEntries(EDIFICIOS.map(edificio => [edificio, this.servicio.buscar(`${edificio}-`, 1, 100)]))).pipe(
+      takeUntilDestroyed(this.destruir),
+      finalize(() => this.cargandoEdificios = false)
+    ).subscribe({
+      next: resultados => {
+        this.ocupacionEdificios = Object.fromEntries(Object.entries(resultados).map(([edificio, lista]) =>
+          [edificio, lista.filter(habitacion => separarNumero(habitacion.numero).edificio === edificio).length]));
+      },
+      error: () => this.ocupacionEdificios = {}
+    });
+  }
+
   private cargarHistorial(id: number): void {
     if (!this.puedeVerHistorial) {
       return;
@@ -457,8 +530,10 @@ export class HabitacionesComponent implements OnInit {
     this.seleccionado = habitacion;
     this.editorAbierto = true;
     this.conflicto = false;
+    const { edificio, numero } = separarNumero(habitacion.numero);
     this.formulario.reset({
-      numero: habitacion.numero,
+      edificio,
+      numero,
       piso: habitacion.piso,
       tipoHabitacionId: habitacion.tipoHabitacionId
     });

@@ -69,8 +69,8 @@ a {
 }
 
 button:disabled {
-  cursor: wait;
-  opacity: .65;
+  cursor: not-allowed;
+  opacity: .5;
 }
 
 ::selection {
@@ -253,4 +253,50 @@ button:disabled {
   .no-imprimir {
     display: none !important;
   }
+}
+
+/* formularios de edición en ventana sobre la pantalla */
+dialog.ventana {
+  width: min(100% - 32px, 760px);
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: transparent;
+}
+
+dialog.ventana::backdrop {
+  background: #2b211873;
+}
+
+dialog.ventana > .ventana-panel {
+  margin: 0;
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+}
+
+/* fotos de habitación: aquí y no en cada pantalla porque esas hojas ya pasan el presupuesto */
+.foto-habitacion {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: var(--color-background);
+}
+
+.fotos-habitacion {
+  margin-top: 16px;
+}
+
+.galeria-habitacion {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
 }

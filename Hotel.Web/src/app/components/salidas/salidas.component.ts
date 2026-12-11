@@ -318,11 +318,11 @@ export class SalidasComponent implements OnInit {
   private manejarErrorSalida(error: unknown, reservacion: IReservacion): void {
     const mensaje = mensajeErrorApi(error, 'No se pudo registrar la salida.');
     if (mensaje.startsWith('La operación no cumple las reglas del hospedaje')) {
-      this.error = 'No se pudo registrar la salida. Revisá que el huésped no tenga pedidos del restaurante cargados a la '
+      this.error = 'No se pudo registrar la salida. Revise que el huésped no tenga pedidos del restaurante cargados a la '
         + 'habitación sin entregar o cancelar, y que la estadía siga en curso.';
     } else {
       this.error = `${mensaje} Si el huésped tiene saldo pendiente (por ejemplo, el cargo por salida tardía), `
-        + 'registrá el pago y volvé a intentar.';
+        + 'registre el pago y vuelva a intentar.';
     }
     this.cargarCuenta(reservacion).pipe(takeUntilDestroyed(this.destruir)).subscribe(cuenta => {
       if (this.seleccionada?.id === reservacion.id) {

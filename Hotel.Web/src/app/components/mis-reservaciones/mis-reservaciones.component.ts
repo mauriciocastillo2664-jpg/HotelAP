@@ -6,7 +6,7 @@ import { ActivatedRoute } from '@angular/router';
 import { Observable, catchError, finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { ABONO_CONFIRMADO, ESTADO_PAGO, IAbono, IFactura, IFacturaDetalle, IPago, nombreMetodoPago } from '../../modelo/finanzas';
 import { HORA_CHECK_IN, HORA_CHECK_OUT } from '../../modelo/estadia';
-import { IHabitacion } from '../../modelo/habitacion';
+import { IHabitacion, fotoDelTipo } from '../../modelo/habitacion';
 import {
   GRUPOS_RESERVACION, GrupoReservacion, claseEstadoReservacion, fechaLocal, grupoReservacion, nombreEstadoReservacionId,
   ordenarReservaciones, textoHuespedes
@@ -211,7 +211,7 @@ export class MisReservacionesComponent implements OnInit {
           this.grupo = 'curso';
         }
       },
-      error: error => this.errorLista = mensajeErrorApi(error, 'No se pudieron consultar tus reservaciones.')
+      error: error => this.errorLista = mensajeErrorApi(error, 'No se pudieron consultar sus reservaciones.')
     });
   }
 
@@ -345,12 +345,12 @@ export class MisReservacionesComponent implements OnInit {
     const valores = this.formularioModificar.getRawValue();
     const cambioInicio = valores.fechaInicio !== reservacion.fechaInicio;
     if (this.formularioModificar.invalid || (cambioInicio && valores.fechaInicio < this.hoy)) {
-      this.error = 'Revisá las fechas y la cantidad de huéspedes antes de guardar.';
+      this.error = 'Revise las fechas y la cantidad de huéspedes antes de guardar.';
       return;
     }
     if (valores.fechaInicio === reservacion.fechaInicio && valores.fechaFin === reservacion.fechaFin
       && valores.cantidadAdultos === reservacion.cantidadAdultos && valores.cantidadNinos === reservacion.cantidadNinos) {
-      this.error = 'No cambiaste ningún dato.';
+      this.error = 'No cambió ningún dato.';
       return;
     }
     this.guardando = true;
@@ -366,7 +366,7 @@ export class MisReservacionesComponent implements OnInit {
     ).subscribe({
       next: () => {
         this.accion = null;
-        this.recargar(reservacion.id, `Tu reservación ${reservacion.codigo} se modificó. El total y el anticipo se recalcularon.`);
+        this.recargar(reservacion.id, `Su reservación ${reservacion.codigo} se modificó. El total y el anticipo se recalcularon.`);
       },
       error: error => this.error = this.mensajeOperacion(error, 'No se pudo modificar la reservación.',
         'Puede que la habitación no esté libre en esas fechas, que no tenga capacidad para esa cantidad de huéspedes '
@@ -382,7 +382,7 @@ export class MisReservacionesComponent implements OnInit {
     this.formularioCancelar.markAllAsTouched();
     this.limpiarAvisos();
     if (this.formularioCancelar.invalid) {
-      this.error = 'Contanos el motivo de la cancelación.';
+      this.error = 'Cuéntenos el motivo de la cancelación.';
       return;
     }
     this.guardando = true;
@@ -393,7 +393,7 @@ export class MisReservacionesComponent implements OnInit {
       next: () => {
         this.accion = null;
         this.grupo = 'canceladas';
-        this.recargar(reservacion.id, `Tu reservación ${reservacion.codigo} quedó cancelada.`);
+        this.recargar(reservacion.id, `Su reservación ${reservacion.codigo} quedó cancelada.`);
       },
       error: error => this.error = this.mensajeOperacion(error, 'No se pudo cancelar la reservación.',
         'Solo se pueden cancelar reservaciones pendientes de pago o confirmadas.')
@@ -439,7 +439,7 @@ export class MisReservacionesComponent implements OnInit {
     this.errorReserva = '';
     const valores = this.formularioBusqueda.getRawValue();
     if (this.formularioBusqueda.invalid || valores.fechaInicio < this.hoy) {
-      this.errorDisponibilidad = 'Revisá las fechas y la cantidad de huéspedes.';
+      this.errorDisponibilidad = 'Revise las fechas y la cantidad de huéspedes.';
       return;
     }
     const criterios: IConsultaDisponibilidad = {
@@ -475,6 +475,11 @@ export class MisReservacionesComponent implements OnInit {
     }
   }
 
+  // la foto guardada manda; si no hay, la del tipo
+  foto(habitacion: IHabitacionDisponible): string | null {
+    return habitacion.fotoPrincipal ?? fotoDelTipo(habitacion.tipo);
+  }
+
   amenidades(habitacion: IHabitacionDisponible): string[] {
     return (habitacion.amenidades ?? '').split(',').map(nombre => nombre.trim()).filter(Boolean);
   }
@@ -489,11 +494,11 @@ export class MisReservacionesComponent implements OnInit {
     this.formularioDatos.markAllAsTouched();
     this.errorReserva = '';
     if (this.formularioDatos.invalid) {
-      this.errorReserva = 'Revisá el código de descuento y las observaciones.';
+      this.errorReserva = 'Revise el código de descuento y las observaciones.';
       return;
     }
     if (criterios.fechaInicio < this.hoy) {
-      this.errorReserva = 'La fecha de entrada ya pasó. Buscá la disponibilidad de nuevo.';
+      this.errorReserva = 'La fecha de entrada ya pasó. Busque la disponibilidad de nuevo.';
       return;
     }
     const { codigoDescuento, observaciones } = this.formularioDatos.getRawValue();
@@ -517,7 +522,7 @@ export class MisReservacionesComponent implements OnInit {
         this.reservaciones = [...this.reservaciones, reservacion];
         this.grupo = 'proximas';
         this.seleccionar(reservacion.id);
-        this.mensaje = `¡Listo! Tu reservación ${reservacion.codigo} quedó registrada. `
+        this.mensaje = `¡Listo! Su reservación ${reservacion.codigo} quedó registrada. `
           + 'Se confirma cuando abones el anticipo en la recepción.';
       },
       error: error => this.errorReserva = this.mensajeCreacion(error)
@@ -629,10 +634,10 @@ export class MisReservacionesComponent implements OnInit {
       this.criterios = null;
       this.disponibles = [];
       this.habitacion = null;
-      return 'Alguien reservó esa habitación mientras completabas los datos. Buscá la disponibilidad de nuevo.';
+      return 'Alguien reservó esa habitación mientras completaba los datos. Busque la disponibilidad de nuevo.';
     }
     if (mensaje.startsWith('La operación no cumple las reglas del hospedaje')) {
-      return 'No se pudo crear la reservación. Revisá que el código de descuento sea válido y esté vigente.';
+      return 'No se pudo crear la reservación. Revise que el código de descuento sea válido y esté vigente.';
     }
     return mensaje;
   }

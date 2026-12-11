@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">RESTAURANTE</p>
       <h1 id="crear-pedido-titulo">Realizar pedido</h1>
-      <p>Tomá el pedido de un cliente, enviálo a la cocina y cobrálo en el momento o cargálo a su habitación.</p>
+      <p>Tome el pedido de un cliente, envíelo a la cocina y cóbrelo en el momento o cárguelo a su habitación.</p>
     </div>
     @if (puedeVerCocina) {
       <a class="button button-secondary" routerLink="/modulos/pedidos">Pedidos de cocina</a>
@@ -105,7 +105,7 @@
                     <input id="pedido-referencia" formControlName="referencia" maxlength="100" autocomplete="off"
                            aria-describedby="pedido-referencia-error" [attr.aria-invalid]="referenciaInvalida">
                     <span id="pedido-referencia-error" class="field-error">
-                      @if (referenciaInvalida) { Ingresá la referencia del pago, hasta 100 caracteres. }
+                      @if (referenciaInvalida) { Ingrese la referencia del pago, hasta 100 caracteres. }
                     </span>
                   </div>
                   @if (metodoPago.pideDigitos) {
@@ -209,7 +209,7 @@
                 </ul>
               }
             } @else if (!puedeVerReservaciones) {
-              <div class="message message-warning">Tu cuenta no puede consultar clientes ni reservaciones, así que no puede elegir para quién es el pedido.</div>
+              <div class="message message-warning">Su cuenta no puede consultar clientes ni reservaciones, así que no puede elegir para quién es el pedido.</div>
             }
           }
         </section>
@@ -340,7 +340,7 @@
           <p class="help">Pedido #{{ pedido.id }} creado; faltan platillos por agregar.</p>
         }
         @if (carrito.length === 0) {
-          <p class="help vacio">Todavía no agregaste platillos.</p>
+          <p class="help vacio">Todavía no agregó platillos.</p>
         } @else {
           <ul class="lineas">
             @for (linea of carrito; track linea.platillo.id) {
@@ -381,7 +381,7 @@
           {{ enviando ? 'Enviando…' : pedido ? 'Reintentar envío' : 'Enviar a cocina' }}
         </button>
         @if (!clienteId) {
-          <p class="help">Elegí primero el cliente.</p>
+          <p class="help">Elija primero el cliente.</p>
         }
       </aside>
     </div>

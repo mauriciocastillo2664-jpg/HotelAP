@@ -79,7 +79,7 @@ describe('MisPedidosComponent', () => {
     expect(componente.contarGrupo('cancelados')).toBe(1);
     expect(componente.textoPago(pedidos[0])).toBe('Pagado');
     expect(componente.textoPago(pedidos[1])).toBe('Sin cobro');
-    expect(componente.textoPago(pedidos[2])).toBe('Cargado a tu habitación');
+    expect(componente.textoPago(pedidos[2])).toBe('Cargado a su habitación');
     expect(componente.textoPago(pedidos[3])).toBe('Se paga al recibirlo');
     expect(componente.codigoReservacion(pedidos[2])).toBe('HOT-9');
   });

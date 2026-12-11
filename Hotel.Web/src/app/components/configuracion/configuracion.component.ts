@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Observable, finalize, forkJoin } from 'rxjs';
@@ -221,6 +221,13 @@ export class ConfiguracionComponent implements OnInit {
     this.enfocar('temporada-editor-titulo');
   }
 
+  // showModal deja el formulario encima de todo y atrapa el foco mientras está abierto
+  @ViewChild('ventana') set ventana(ref: ElementRef<HTMLDialogElement> | undefined) {
+    if (ref && !ref.nativeElement.open) {
+      ref.nativeElement.showModal();
+    }
+  }
+
   cerrarEditorTemporada(): void {
     if (!this.guardandoTemporada) {
       this.editorTemporadaAbierto = false;
@@ -244,7 +251,7 @@ export class ConfiguracionComponent implements OnInit {
     this.formularioTemporada.markAllAsTouched();
     this.limpiarTemporada();
     if (this.formularioTemporada.invalid) {
-      this.errorTemporada = 'Revisá los datos de la temporada.';
+      this.errorTemporada = 'Revise los datos de la temporada.';
       return;
     }
     const valores = this.formularioTemporada.getRawValue();

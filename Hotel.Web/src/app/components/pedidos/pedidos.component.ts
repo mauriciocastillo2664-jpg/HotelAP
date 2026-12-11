@@ -312,7 +312,7 @@ export class PedidosComponent implements OnInit {
     this.formularioPago.markAllAsTouched();
     this.errorDetalle = '';
     if (this.formularioPago.invalid || this.referenciaInvalida) {
-      this.errorDetalle = 'Revisá los datos del pago.';
+      this.errorDetalle = 'Revise los datos del pago.';
       return;
     }
     const valores = this.formularioPago.getRawValue();
@@ -335,7 +335,7 @@ export class PedidosComponent implements OnInit {
         const mensaje = mensajeErrorApi(error, 'No se pudo cobrar el pedido.');
         this.errorDetalle = estado === 409
           ? 'El pedido ya fue pagado o ya existe un pago con esa referencia.'
-          : mensaje.startsWith('La operación no cumple') ? 'No se pudo cobrar el pedido. Revisá el método de pago y la referencia.' : mensaje;
+          : mensaje.startsWith('La operación no cumple') ? 'No se pudo cobrar el pedido. Revise el método de pago y la referencia.' : mensaje;
       }
     });
   }
@@ -424,7 +424,7 @@ export class PedidosComponent implements OnInit {
       error: error => {
         const mensaje = mensajeErrorApi(error, 'No se pudo cambiar el estado del pedido.');
         this.error = mensaje.startsWith('La operación no cumple')
-          ? `No se pudo cambiar el pedido #${pedido.id}: otra persona ya lo actualizó o el pedido no tiene platillos. Actualizá el tablero.`
+          ? `No se pudo cambiar el pedido #${pedido.id}: otra persona ya lo actualizó o el pedido no tiene platillos. Actualice el tablero.`
           : mensaje;
       }
     });

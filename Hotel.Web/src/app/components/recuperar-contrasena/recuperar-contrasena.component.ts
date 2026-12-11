@@ -49,10 +49,10 @@ export class RecuperarContrasenaComponent {
       },
       error: respuesta => {
         if (respuesta instanceof HttpErrorResponse && respuesta.status === 503) {
-          this.error = 'La recuperación por correo todavía no está disponible. Contactá a la administración del hotel.';
+          this.error = 'La recuperación por correo todavía no está disponible. Contacte a la administración del hotel.';
           return;
         }
-        this.error = mensajeErrorApi(respuesta, 'No pudimos procesar la solicitud. Intentá de nuevo en un momento.');
+        this.error = mensajeErrorApi(respuesta, 'No pudimos procesar la solicitud. Intente de nuevo en un momento.');
       }
     });
   }

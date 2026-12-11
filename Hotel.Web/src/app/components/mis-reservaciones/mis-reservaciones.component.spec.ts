@@ -119,7 +119,7 @@ describe('MisReservacionesComponent', () => {
     componente.abrirModificar();
     componente.guardarModificacion();
     expect(reservaciones.modificar).not.toHaveBeenCalled();
-    expect(componente.error).toBe('No cambiaste ningún dato.');
+    expect(componente.error).toBe('No cambió ningún dato.');
 
     reservaciones.modificar.and.returnValue(throwError(() => new HttpErrorResponse({
       status: 400, error: { success: false, error: 'La operación no cumple las reglas del hospedaje.' }
@@ -169,7 +169,7 @@ describe('MisReservacionesComponent', () => {
     componente.buscarDisponibilidad();
     componente.elegirHabitacion(disponible);
     componente.confirmarReserva();
-    expect(componente.errorReserva).toContain('Buscá la disponibilidad de nuevo');
+    expect(componente.errorReserva).toContain('Busque la disponibilidad de nuevo');
     expect(componente.habitacion).toBeNull();
   });
 });

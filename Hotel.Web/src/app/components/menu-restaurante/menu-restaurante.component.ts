@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { finalize, forkJoin } from 'rxjs';
@@ -156,6 +156,13 @@ export class MenuRestauranteComponent implements OnInit {
     this.enfocar('platillo-editor-titulo');
   }
 
+  // showModal deja el formulario encima de todo y atrapa el foco mientras está abierto
+  @ViewChild('ventana') set ventana(ref: ElementRef<HTMLDialogElement> | undefined) {
+    if (ref && !ref.nativeElement.open) {
+      ref.nativeElement.showModal();
+    }
+  }
+
   cerrarEditor(): void {
     if (!this.guardando) {
       this.editorAbierto = false;
@@ -175,7 +182,7 @@ export class MenuRestauranteComponent implements OnInit {
     this.formulario.markAllAsTouched();
     this.limpiarMensajes();
     if (this.formulario.invalid) {
-      this.error = 'Revisá los datos del platillo.';
+      this.error = 'Revise los datos del platillo.';
       return;
     }
     const valores = this.formulario.getRawValue();

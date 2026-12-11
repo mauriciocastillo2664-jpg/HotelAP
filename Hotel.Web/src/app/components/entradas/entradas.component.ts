@@ -289,10 +289,10 @@ export class EntradasComponent implements OnInit {
     const mensaje = mensajeErrorApi(error, 'No se pudo registrar la entrada.');
     if (estado === 409) {
       return 'No se pudo registrar la entrada: la habitación todavía no está lista (ocupada, en limpieza o fuera de servicio) '
-        + 'o la reservación ya tiene la entrada registrada. Actualizá la lista y revisá el estado de la habitación.';
+        + 'o la reservación ya tiene la entrada registrada. Actualice la lista y revise el estado de la habitación.';
     }
     if (mensaje.startsWith('La operación no cumple las reglas del hospedaje')) {
-      return `No se pudo registrar la entrada. Revisá que la reservación esté confirmada, que hoy esté dentro de sus fechas `
+      return `No se pudo registrar la entrada. Revise que la reservación esté confirmada, que hoy esté dentro de sus fechas `
         + `y, si llega antes de las ${HORA_CHECK_IN}, que un supervisor haya autorizado la entrada anticipada.`;
     }
     return mensaje;

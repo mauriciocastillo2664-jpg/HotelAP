@@ -260,7 +260,7 @@ export class ReservacionesComponent implements OnInit {
     this.limpiarAvisos();
     const valores = this.formularioModificar.getRawValue();
     if (this.formularioModificar.invalid || this.errorCapacidad || valores.fechaInicio < this.hoy) {
-      this.error = 'Revisá las fechas y la cantidad de huéspedes antes de guardar.';
+      this.error = 'Revise las fechas y la cantidad de huéspedes antes de guardar.';
       return;
     }
     this.guardando = true;
@@ -292,7 +292,7 @@ export class ReservacionesComponent implements OnInit {
     this.formularioCancelar.markAllAsTouched();
     this.limpiarAvisos();
     if (this.formularioCancelar.invalid) {
-      this.error = 'Indicá el motivo de la cancelación.';
+      this.error = 'Indique el motivo de la cancelación.';
       return;
     }
     this.guardando = true;

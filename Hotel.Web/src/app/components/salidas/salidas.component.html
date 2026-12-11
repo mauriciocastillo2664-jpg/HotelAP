@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">OPERACIÓN</p>
       <h1 id="salidas-titulo">Registrar salida</h1>
-      <p>Revisá la cuenta del huésped, cerrá la estadía y emití la factura.</p>
+      <p>Revise la cuenta del huésped, cierre la estadía y emita la factura.</p>
     </div>
     <button type="button" class="button button-secondary" (click)="cargar()" [disabled]="cargando || ocupado">Actualizar</button>
   </header>
@@ -105,7 +105,7 @@
           <div><dt>Pagado</dt><dd>{{ factura.totalPagado | colones }}</dd></div>
         </dl>
       } @else {
-        <div class="message message-success">Se emitió la factura de la estadía. Podés consultarla en Facturas.</div>
+        <div class="message message-success">Se emitió la factura de la estadía. Puede consultarla en Facturas.</div>
       }
     </section>
   }
@@ -186,16 +186,16 @@
 
         @if (!cuenta?.pago) {
           <div class="message message-warning">
-            {{ puedeVerPagos ? 'No se pudo consultar el pago de la estadía.' : 'Tu cuenta no puede consultar pagos.' }}
+            {{ puedeVerPagos ? 'No se pudo consultar el pago de la estadía.' : 'Su cuenta no puede consultar pagos.' }}
             El sistema verifica el saldo al registrar la salida.
           </div>
         } @else if ((saldo ?? 0) > 0) {
           <div class="message message-warning">
-            El huésped tiene un saldo pendiente de <strong>{{ saldo | colones }}</strong>. Registrá el pago antes de la salida.
+            El huésped tiene un saldo pendiente de <strong>{{ saldo | colones }}</strong>. Registre el pago antes de la salida.
           </div>
         } @else if ((saldo ?? 0) < 0) {
           <div class="message message-warning">
-            El huésped tiene un saldo a favor de <strong>{{ -(saldo ?? 0) | colones }}</strong>. Reversá el abono sobrante antes de la salida.
+            El huésped tiene un saldo a favor de <strong>{{ -(saldo ?? 0) | colones }}</strong>. Reverse el abono sobrante antes de la salida.
           </div>
         }
 

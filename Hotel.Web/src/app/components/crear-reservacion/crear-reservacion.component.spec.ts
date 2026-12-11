@@ -155,7 +155,7 @@ describe('CrearReservacionComponent', () => {
     prepararSeleccion();
     servicio.crear.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
     componente.confirmar();
-    expect(componente.error).toContain('Buscá la disponibilidad de nuevo');
+    expect(componente.error).toContain('Busque la disponibilidad de nuevo');
     expect(componente.habitacion).toBeNull();
     expect(componente.cliente).toEqual(activo);
   });

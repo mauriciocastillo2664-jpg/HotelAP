@@ -141,7 +141,7 @@ export class RegistrarPagoComponent implements OnInit {
     this.formulario.markAllAsTouched();
     this.error = '';
     if (this.formulario.invalid || this.superaSaldo || this.referenciaInvalida) {
-      this.error = this.superaSaldo ? 'El monto no puede ser mayor que el saldo pendiente.' : 'Revisá los datos del pago.';
+      this.error = this.superaSaldo ? 'El monto no puede ser mayor que el saldo pendiente.' : 'Revise los datos del pago.';
       return;
     }
     const valores = this.formulario.getRawValue();
@@ -178,9 +178,9 @@ export class RegistrarPagoComponent implements OnInit {
         const estado = (error as { status?: number } | null)?.status;
         const mensaje = mensajeErrorApi(error, 'No se pudo registrar el pago.');
         this.error = estado === 409
-          ? 'Ya existe un pago registrado con esa referencia. Revisá el comprobante.'
+          ? 'Ya existe un pago registrado con esa referencia. Revise el comprobante.'
           : mensaje.startsWith('La operación no cumple')
-            ? 'No se pudo registrar el pago. Revisá que el monto no supere el saldo y que la reservación siga activa.'
+            ? 'No se pudo registrar el pago. Revise que el monto no supere el saldo y que la reservación siga activa.'
             : mensaje;
         // otro cobro pudo cambiar el saldo, se vuelve a consultar
         this.cargarCuenta(reservacion, false);

@@ -55,7 +55,7 @@ export function validarValorParametro(parametro: Pick<IParametro, 'clave' | 'tip
   const texto = valor.trim();
   const definicion = definicionParametro(parametro);
   if (!texto) {
-    return 'Escribí un valor.';
+    return 'Escriba un valor.';
   }
   if (texto.length > 100) {
     return 'El valor admite hasta 100 caracteres.';
@@ -63,7 +63,7 @@ export function validarValorParametro(parametro: Pick<IParametro, 'clave' | 'tip
   switch (parametro.tipoDato) {
     case 'Decimal': {
       if (!/^-?\d+(\.\d+)?$/.test(texto)) {
-        return 'Escribí un número; usá punto para los decimales.';
+        return 'Escriba un número; use punto para los decimales.';
       }
       const numero = Number(texto);
       if (definicion.minimo !== undefined && numero < definicion.minimo || definicion.maximo !== undefined && numero > definicion.maximo) {
@@ -73,7 +73,7 @@ export function validarValorParametro(parametro: Pick<IParametro, 'clave' | 'tip
     }
     case 'Entero': {
       if (!/^-?\d+$/.test(texto) || !Number.isSafeInteger(Number(texto))) {
-        return 'Escribí un número entero, sin decimales.';
+        return 'Escriba un número entero, sin decimales.';
       }
       if (definicion.minimo !== undefined && Number(texto) < definicion.minimo) {
         return definicion.minimo === 0 ? 'No puede ser negativo.' : `Debe ser al menos ${definicion.minimo}.`;
@@ -81,9 +81,9 @@ export function validarValorParametro(parametro: Pick<IParametro, 'clave' | 'tip
       return '';
     }
     case 'Hora':
-      return /^([01]\d|2[0-3]):[0-5]\d$/.test(texto) ? '' : 'Indicá la hora con formato HH:mm, por ejemplo 15:00.';
+      return /^([01]\d|2[0-3]):[0-5]\d$/.test(texto) ? '' : 'Indique la hora con formato HH:mm, por ejemplo 15:00.';
     default:
-      return definicion.esCorreo && !PATRON_CORREO.test(texto) ? 'Escribí un correo válido.' : '';
+      return definicion.esCorreo && !PATRON_CORREO.test(texto) ? 'Escriba un correo válido.' : '';
   }
 }
 

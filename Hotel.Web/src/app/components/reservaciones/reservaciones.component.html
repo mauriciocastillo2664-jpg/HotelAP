@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">OPERACIÓN</p>
       <h1 id="reservaciones-titulo">Reservaciones</h1>
-      <p>Consultá las reservaciones del hotel, sus montos y su historial; modificá fechas o cancelá cuando corresponda.</p>
+      <p>Consulte las reservaciones del hotel, sus montos y su historial; modifique fechas o cancele cuando corresponda.</p>
     </div>
     @if (puedeCrear) {
       <a class="button button-primary" routerLink="/modulos/crear-reservacion">Nueva reservación</a>
@@ -234,7 +234,7 @@
                          aria-describedby="modificar-adultos-error" [attr.aria-invalid]="campoInvalido('cantidadAdultos') || !!errorCapacidad">
                   <span id="modificar-adultos-error" class="field-error">
                     @if (campoInvalido('cantidadAdultos')) {
-                      Ingresá al menos un adulto.
+                      Ingrese al menos un adulto.
                     } @else if (errorCapacidad) {
                       {{ errorCapacidad }}
                     }
@@ -246,7 +246,7 @@
                          aria-describedby="modificar-ninos-error" [attr.aria-invalid]="campoInvalido('cantidadNinos')">
                   <span id="modificar-ninos-error" class="field-error">
                     @if (campoInvalido('cantidadNinos')) {
-                      Ingresá un número entero; 0 si no viajan niños.
+                      Ingrese un número entero; 0 si no viajan niños.
                     }
                   </span>
                 </div>
@@ -285,7 +285,7 @@
                           aria-describedby="cancelar-motivo-error" [attr.aria-invalid]="motivoInvalido"></textarea>
                 <span id="cancelar-motivo-error" class="field-error">
                   @if (motivoInvalido) {
-                    Indicá el motivo de la cancelación, hasta 300 caracteres.
+                    Indique el motivo de la cancelación, hasta 300 caracteres.
                   }
                 </span>
               </div>

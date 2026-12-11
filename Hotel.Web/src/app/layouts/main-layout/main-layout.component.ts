@@ -4,7 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { ChevronDown, House, LogOut, LucideAngularModule, Menu, X } from 'lucide-angular';
 import { filter, finalize, map } from 'rxjs';
 import { iconoGrupo } from '../../modelo/iconos';
-import { IOpcionMenu, MENU_PRINCIPAL } from '../../modelo/menu';
+import { IOpcionMenu, MENU_PRINCIPAL, opcionVisible } from '../../modelo/menu';
 import { AutenticacionService } from '../../services/autenticacion.service';
 
 interface IGrupoMenu {
@@ -40,9 +40,7 @@ export class MainLayoutComponent {
   );
 
   readonly grupos = computed<IGrupoMenu[]>(() => {
-    const permitidas = MENU_PRINCIPAL.filter(opcion => {
-      return !opcion.permiso || this.autenticacion.tienePermiso(opcion.permiso);
-    });
+    const permitidas = MENU_PRINCIPAL.filter(opcion => opcionVisible(opcion, this.autenticacion));
     const nombres = [...new Set(permitidas.map(opcion => opcion.grupo))];
     return nombres.map(nombre => ({
       nombre,

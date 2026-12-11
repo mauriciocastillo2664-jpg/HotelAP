@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">OPERACIÓN</p>
       <h1 id="habitaciones-titulo">Habitaciones</h1>
-      <p>Consultá la disponibilidad de cada habitación, sus amenidades y el historial de sus estados.</p>
+      <p>Consulte la disponibilidad de cada habitación, sus amenidades y el historial de sus estados.</p>
     </div>
     @if (puedeEditar) {
       <button type="button" class="button button-primary" (click)="nuevaHabitacion()"
@@ -39,6 +39,15 @@
       }
     </form>
 
+    <div class="filtros" role="group" aria-label="Filtrar por edificio">
+      <button type="button" class="filtro" [class.filtro-activo]="filtroEdificio === ''"
+              [attr.aria-pressed]="filtroEdificio === ''" (click)="filtrarEdificio('')" [disabled]="cargando">Todos los edificios</button>
+      @for (edificio of edificios; track edificio) {
+        <button type="button" class="filtro" [class.filtro-activo]="filtroEdificio === edificio"
+                [attr.aria-pressed]="filtroEdificio === edificio" (click)="filtrarEdificio(edificio)" [disabled]="cargando">Edificio {{ edificio }}</button>
+      }
+    </div>
+
     @if (estados.length) {
       <div class="filtros" role="group" aria-label="Filtrar la página por estado">
         <button type="button" class="filtro" [class.filtro-activo]="filtroEstado === null"
@@ -62,15 +71,16 @@
     }
     <div class="table-scroll">
       <table>
-        <caption class="sr-only">Habitaciones registradas{{ textoActual ? ' que coinciden con “' + textoActual + '”' : '' }}.</caption>
+        <caption class="sr-only">Habitaciones registradas{{ filtroEdificio ? ' del edificio ' + filtroEdificio : '' }}{{ textoActual ? ' que coinciden con “' + textoActual + '”' : '' }}.</caption>
         <thead>
-          <tr><th scope="col">Habitación</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Registro</th><th scope="col">Acciones</th></tr>
+          <tr><th scope="col">Habitación</th><th scope="col">Edificio</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Registro</th><th scope="col">Acciones</th></tr>
         </thead>
         <tbody>
           @for (habitacion of habitacionesVisibles; track habitacion.id) {
             <tr [class.selected]="seleccionado?.id === habitacion.id" [class.inactive]="!habitacion.activo">
               <td><strong>{{ habitacion.numero }}</strong><small>{{ habitacion.piso === 0 ? 'Planta baja' : 'Piso ' + habitacion.piso }}</small></td>
-              <td>{{ nombreTipo(habitacion.tipoHabitacionId) }}</td>
+              <td>{{ separarNumero(habitacion.numero).edificio || 'Sin asignar' }}</td>
+              <td>{{ nombreTipo(habitacion.tipoHabitacionId) }}<small>{{ textoCapacidad(habitacion.tipoHabitacionId) }}</small></td>
               <td><span [class]="claseEstado(habitacion.estadoHabitacionId)">{{ nombreEstado(habitacion.estadoHabitacionId) }}</span></td>
               <td><span class="badge" [class.badge-off]="!habitacion.activo">{{ habitacion.activo ? 'Activa' : 'Inactiva' }}</span></td>
               <td class="actions">
@@ -87,7 +97,7 @@
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="5">
+            <tr><td colspan="6">
               {{ cargando ? 'Cargando…' : textoActual ? 'No hay habitaciones que coincidan con la búsqueda.'
                 : filtroEstado !== null ? 'No hay habitaciones con ese estado en esta página.' : 'No hay habitaciones en esta página.' }}
             </td></tr>
@@ -123,24 +133,31 @@
   @if (cargandoDetalle) {
     <p role="status">Cargando los datos actuales de la habitación…</p>
   }
-  @if (error) {
+  @if (error && !editorAbierto) {
     <div class="message message-error" role="alert">{{ error }}</div>
   }
-  @if (mensaje) {
+  @if (mensaje && !editorAbierto) {
     <div class="message message-success" role="status">{{ mensaje }}</div>
   }
 
   @if (editorAbierto) {
-    <section class="panel" aria-labelledby="editor-titulo" [attr.aria-busy]="guardando || cargandoDetalle">
+    <dialog #ventana class="ventana" aria-labelledby="editor-titulo" (cancel)="$event.preventDefault(); cerrarEditor()">
+    <section class="panel ventana-panel" aria-labelledby="editor-titulo" [attr.aria-busy]="guardando || cargandoDetalle">
       <div class="section-heading">
         <h2 id="editor-titulo">
           {{ seleccionado ? (puedeEditar ? 'Editar habitación: ' : 'Habitación: ') + seleccionado.numero : 'Registrar una habitación' }}
         </h2>
         <button type="button" class="text-button" (click)="cerrarEditor()" [disabled]="ocupado">Cerrar</button>
       </div>
+      @if (error) {
+        <div class="message message-error" role="alert">{{ error }}</div>
+      }
+      @if (mensaje) {
+        <div class="message message-success" role="status">{{ mensaje }}</div>
+      }
       @if (conflicto && seleccionado) {
         <div class="message message-error" role="alert">
-          <p>Revisá el aviso y consultá la versión actual antes de volver a guardar. Recargar reemplaza los cambios sin guardar.</p>
+          <p>Revise el aviso y consulte la versión actual antes de volver a guardar. Recargar reemplaza los cambios sin guardar.</p>
           <button type="button" class="button button-secondary" (click)="seleccionar(seleccionado)" [disabled]="ocupado">Recargar datos actuales</button>
         </div>
       }
@@ -152,12 +169,31 @@
           <legend class="sr-only">Datos de la habitación</legend>
           <div class="form-grid">
             <div class="field">
+              <label for="habitacion-edificio">Edificio *</label>
+              <select id="habitacion-edificio" formControlName="edificio"
+                      aria-describedby="habitacion-edificio-ayuda" [attr.aria-invalid]="campoInvalido('edificio')">
+                <option value="">Seleccione un edificio</option>
+                @for (edificio of edificios; track edificio) {
+                  <option [value]="edificio" [disabled]="edificioLleno(edificio)">
+                    Edificio {{ edificio }}{{ ocupacionEdificios[edificio] !== undefined ? ' · ' + ocupacionEdificios[edificio] + ' de ' + maximoPorEdificio : '' }}{{ edificioLleno(edificio) ? ' (lleno)' : '' }}
+                  </option>
+                }
+              </select>
+              <small id="habitacion-edificio-ayuda">
+                @if (campoInvalido('edificio')) {
+                  <span class="field-error">Seleccione el edificio.</span>
+                } @else {
+                  Cada edificio admite hasta {{ maximoPorEdificio }} habitaciones.
+                }
+              </small>
+            </div>
+            <div class="field">
               <label for="habitacion-numero">Número *</label>
-              <input id="habitacion-numero" formControlName="numero" maxlength="10" autocomplete="off" placeholder="Por ejemplo: 305"
+              <input id="habitacion-numero" formControlName="numero" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="Por ejemplo: 305"
                      aria-describedby="habitacion-numero-error" [attr.aria-invalid]="campoInvalido('numero')">
               <span id="habitacion-numero-error" class="field-error">
                 @if (campoInvalido('numero')) {
-                  Ingresá el número de la habitación, hasta 10 caracteres.
+                  Ingrese solo números, hasta 4 dígitos.
                 }
               </span>
             </div>
@@ -167,7 +203,7 @@
                      aria-describedby="habitacion-piso-error" [attr.aria-invalid]="campoInvalido('piso')">
               <span id="habitacion-piso-error" class="field-error">
                 @if (campoInvalido('piso')) {
-                  Ingresá un número entero; 0 corresponde a la planta baja.
+                  Ingrese un número entero; 0 corresponde a la planta baja.
                 }
               </span>
             </div>
@@ -175,7 +211,7 @@
               <label for="habitacion-tipo">Tipo de habitación *</label>
               <select id="habitacion-tipo" formControlName="tipoHabitacionId"
                       aria-describedby="habitacion-tipo-error" [attr.aria-invalid]="campoInvalido('tipoHabitacionId')">
-                <option [ngValue]="0">Seleccioná un tipo</option>
+                <option [ngValue]="0">Seleccione un tipo</option>
                 @for (tipo of tipos; track tipo.id) {
                   @if (tipo.activo || tipo.id === seleccionado?.tipoHabitacionId) {
                     <option [ngValue]="tipo.id" [disabled]="!tipo.activo">{{ tipo.nombre }}{{ tipo.activo ? '' : ' (inactivo)' }}</option>
@@ -184,11 +220,29 @@
               </select>
               <span id="habitacion-tipo-error" class="field-error">
                 @if (campoInvalido('tipoHabitacionId')) {
-                  Seleccioná un tipo de habitación activo.
+                  Seleccione un tipo de habitación activo.
                 }
               </span>
+              @if (textoCapacidad(formulario.controls.tipoHabitacionId.value); as capacidad) {
+                <small>Capacidad del tipo: {{ capacidad }}.</small>
+              }
             </div>
           </div>
+          @if (formulario.controls.tipoHabitacionId.value) {
+            @let fotos = fotosTipo(formulario.controls.tipoHabitacionId.value);
+            <div class="fotos-habitacion">
+              <p class="help">
+                {{ fotos.length ? 'Fotografías según el tipo de habitación; se asignan solas al elegir el tipo.' : 'Este tipo de habitación todavía no tiene fotografías.' }}
+              </p>
+              @if (fotos.length) {
+                <ul class="galeria-habitacion" role="list">
+                  @for (foto of fotos; track foto.url) {
+                    <li><img class="foto-habitacion" [src]="foto.url" [alt]="foto.descripcion" loading="lazy"></li>
+                  }
+                </ul>
+              }
+            </div>
+          }
           @if (puedeEditar) {
             <div class="form-footer">
               <p class="help">
@@ -212,8 +266,8 @@
           } @else if (puedeEditar) {
             <p class="help">
               {{ seleccionado.activo
-                ? 'Marcá las amenidades que tiene la habitación. Cada cambio se guarda al instante.'
-                : 'Reactivá la habitación para modificar sus amenidades.' }}
+                ? 'Marque las amenidades que tiene la habitación. Cada cambio se guarda al instante.'
+                : 'Reactive la habitación para modificar sus amenidades.' }}
             </p>
             <ul class="amenidades">
               @for (amenidad of catalogoAmenidades; track amenidad.id) {
@@ -253,7 +307,7 @@
             @if (!seleccionado.activo) {
               <div class="message message-warning">La habitación está inactiva. Reactivala para cambiar su estado.</div>
             } @else if (hospedada) {
-              <div class="message message-warning">La habitación tiene un huésped hospedado. Registrá la salida antes de cambiar su estado.</div>
+              <div class="message message-warning">La habitación tiene un huésped hospedado. Registre la salida antes de cambiar su estado.</div>
             } @else {
               <form [formGroup]="formularioEstado" (ngSubmit)="cambiarEstado()">
                 <fieldset [disabled]="ocupado">
@@ -263,14 +317,14 @@
                       <label for="habitacion-estado">Nuevo estado *</label>
                       <select id="habitacion-estado" formControlName="estadoId"
                               aria-describedby="habitacion-estado-error" [attr.aria-invalid]="estadoInvalido">
-                        <option [ngValue]="0">Seleccioná un estado</option>
+                        <option [ngValue]="0">Seleccione un estado</option>
                         @for (estado of estadosAsignables; track estado.id) {
                           <option [ngValue]="estado.id">{{ nombreEstado(estado.id) }}</option>
                         }
                       </select>
                       <span id="habitacion-estado-error" class="field-error">
                         @if (estadoInvalido) {
-                          Seleccioná el nuevo estado.
+                          Seleccione el nuevo estado.
                         }
                       </span>
                     </div>
@@ -281,7 +335,7 @@
                              [attr.aria-invalid]="motivoInvalido">
                       <span id="habitacion-motivo-error" class="field-error">
                         @if (motivoInvalido) {
-                          Indicá el motivo del cambio de estado, hasta 200 caracteres.
+                          Indique el motivo del cambio de estado, hasta 200 caracteres.
                         }
                       </span>
                     </div>
@@ -322,5 +376,6 @@
         }
       }
     </section>
+    </dialog>
   }
 </section>

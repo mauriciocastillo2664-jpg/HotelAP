@@ -2,7 +2,7 @@
   <header class="page-header">
     <p class="eyebrow">FINANZAS</p>
     <h1 id="ajustes-titulo">Autorizar ajustes</h1>
-    <p>Corregí la cuenta de una reservación con una rebaja o un cargo extraordinario. Quedás registrado como quien lo autorizó.</p>
+    <p>Corrija la cuenta de una reservación con una rebaja o un cargo extraordinario. Queda registrado como quien lo autorizó.</p>
   </header>
 
   <app-selector-reservacion titulo="Reservaciones activas" accion="Ajustar" [estados]="estadosAjustables"
@@ -32,7 +32,7 @@
         </dl>
       } @else if (!cargando) {
         <div class="message message-warning">
-          {{ puedeVerPagos ? 'No se pudo consultar el saldo de la cuenta.' : 'Tu cuenta no puede consultar el saldo.' }}
+          {{ puedeVerPagos ? 'No se pudo consultar el saldo de la cuenta.' : 'Su cuenta no puede consultar el saldo.' }}
           El sistema rechaza una rebaja mayor que el saldo pendiente.
         </div>
       }
@@ -61,7 +61,7 @@
                      aria-describedby="ajuste-monto-error" [attr.aria-invalid]="montoInvalido">
               <span id="ajuste-monto-error" class="field-error">
                 @if (montoInvalido) {
-                  {{ superaSaldo ? 'La rebaja no puede superar el saldo pendiente.' : 'Ingresá un monto mayor que cero, con hasta dos decimales.' }}
+                  {{ superaSaldo ? 'La rebaja no puede superar el saldo pendiente.' : 'Ingrese un monto mayor que cero, con hasta dos decimales.' }}
                 }
               </span>
             </div>
@@ -73,7 +73,7 @@
               <small id="ajuste-motivo-contador">{{ formulario.controls.motivo.value.length }}/300 caracteres.</small>
               <span id="ajuste-motivo-error" class="field-error">
                 @if (motivoInvalido) {
-                  Explicá por qué se autoriza el ajuste, hasta 300 caracteres.
+                  Explique por qué se autoriza el ajuste, hasta 300 caracteres.
                 }
               </span>
             </div>

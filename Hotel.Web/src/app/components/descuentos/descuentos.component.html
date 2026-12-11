@@ -45,19 +45,26 @@
       </div>
     </div>
   }
-  @if (error) {
+  @if (error && !editorAbierto) {
     <div class="message message-error" role="alert">{{ error }}</div>
   }
-  @if (mensaje) {
+  @if (mensaje && !editorAbierto) {
     <div class="message message-success" role="status">{{ mensaje }}</div>
   }
 
   @if (editorAbierto) {
-    <section class="panel" aria-labelledby="descuento-editor-titulo" [attr.aria-busy]="guardando">
+    <dialog #ventana class="ventana" aria-labelledby="descuento-editor-titulo" (cancel)="$event.preventDefault(); cerrarEditor()">
+    <section class="panel ventana-panel" aria-labelledby="descuento-editor-titulo" [attr.aria-busy]="guardando">
       <div class="section-heading">
         <h2 id="descuento-editor-titulo">{{ seleccionado ? 'Editar: ' + seleccionado.nombre : 'Nuevo descuento' }}</h2>
         <button type="button" class="text-button" (click)="cerrarEditor()" [disabled]="guardando">Cerrar</button>
       </div>
+      @if (error) {
+        <div class="message message-error" role="alert">{{ error }}</div>
+      }
+      @if (mensaje) {
+        <div class="message message-success" role="status">{{ mensaje }}</div>
+      }
       <p class="help">Los campos marcados con * son obligatorios.</p>
       <form [formGroup]="formulario" (ngSubmit)="guardar()">
         <fieldset [disabled]="guardando">
@@ -69,7 +76,7 @@
                      placeholder="Por ejemplo: Promoción de verano" aria-describedby="descuento-nombre-error"
                      [attr.aria-invalid]="campoInvalido('nombre')">
               <span id="descuento-nombre-error" class="field-error">
-                @if (campoInvalido('nombre')) { Escribí un nombre de hasta 60 caracteres. }
+                @if (campoInvalido('nombre')) { Escriba un nombre de hasta 60 caracteres. }
               </span>
             </div>
             <div class="field">
@@ -79,7 +86,7 @@
                      aria-describedby="descuento-codigo-ayuda" [attr.aria-invalid]="campoInvalido('codigo')">
               <small id="descuento-codigo-ayuda" [class.field-error]="campoInvalido('codigo')">
                 {{ campoInvalido('codigo')
-                  ? 'Usá solo letras, números, guion o guion bajo (hasta 20).'
+                  ? 'Use solo letras, números, guion o guion bajo (hasta 20).'
                   : 'Dejalo vacío para asignarlo directamente a clientes.' }}
               </small>
             </div>
@@ -135,6 +142,7 @@
         </fieldset>
       </form>
     </section>
+    </dialog>
   }
 
   <section class="panel" aria-labelledby="lista-descuentos-titulo" [attr.aria-busy]="cargando">

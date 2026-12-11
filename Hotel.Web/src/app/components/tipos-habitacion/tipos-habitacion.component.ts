@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { finalize, switchMap } from 'rxjs';
@@ -100,6 +100,13 @@ export class TiposHabitacionComponent implements OnInit {
     this.mostrarDetalle(tipo);
   }
 
+  // showModal deja el formulario encima de todo y atrapa el foco mientras está abierto
+  @ViewChild('ventana') set ventana(ref: ElementRef<HTMLDialogElement> | undefined) {
+    if (ref && !ref.nativeElement.open) {
+      ref.nativeElement.showModal();
+    }
+  }
+
   cerrarEditor(): void {
     if (this.guardando) {
       return;
@@ -118,7 +125,7 @@ export class TiposHabitacionComponent implements OnInit {
     this.error = '';
     this.mensaje = '';
     if (this.formulario.invalid) {
-      this.error = 'Revisá los campos marcados antes de guardar.';
+      this.error = 'Revise los campos marcados antes de guardar.';
       return;
     }
     const valores = this.formulario.getRawValue();
@@ -179,7 +186,7 @@ export class TiposHabitacionComponent implements OnInit {
         }
         this.mensaje = activar
           ? `“${actualizado.nombre}” está activo otra vez y puede asignarse a habitaciones.`
-          : `“${actualizado.nombre}” quedó inactivo. No se borró y podés reactivarlo cuando quieras.`;
+          : `“${actualizado.nombre}” quedó inactivo. No se borró y puede reactivarlo cuando quiera.`;
       },
       error: error => {
         this.accion = null;

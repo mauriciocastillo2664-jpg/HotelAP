@@ -126,25 +126,10 @@
 
 .module-card p {
   flex: 1;
-  margin: 0 0 16px;
+  margin: 0;
   color: var(--color-muted);
   font-size: 13px;
   line-height: 1.6;
-}
-
-.module-status {
-  width: fit-content;
-  padding: 4px 10px;
-  border-radius: 999px;
-  color: var(--color-warning);
-  background: var(--color-warning-soft);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.module-status.is-ready {
-  color: var(--color-success);
-  background: var(--color-success-soft);
 }
 
 .empty-state {
@@ -163,23 +148,6 @@
 .empty-state p {
   color: var(--color-muted);
   font-size: 14px;
-  line-height: 1.6;
-}
-
-.development-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-top: 24px;
-  padding: 14px 16px;
-  border-radius: var(--radius);
-  color: var(--color-dark);
-  background: var(--color-primary-soft);
-}
-
-.development-note p {
-  margin: 0;
-  font-size: 13px;
   line-height: 1.6;
 }
 

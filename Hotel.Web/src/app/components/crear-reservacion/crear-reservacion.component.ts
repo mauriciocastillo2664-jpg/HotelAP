@@ -5,6 +5,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import { ICliente } from '../../modelo/cliente';
+import { fotoDelTipo } from '../../modelo/habitacion';
 import { IHabitacionDisponible, IReservacion, contarNoches, fechaIso, sumarDias } from '../../modelo/reservacion';
 import { ITipoHabitacion } from '../../modelo/tipo-habitacion';
 import { IEstadoUsuario } from '../../modelo/usuario';
@@ -183,7 +184,7 @@ export class CrearReservacionComponent implements OnInit {
     this.errorDisponibilidad = '';
     const valores = this.formularioBusqueda.getRawValue();
     if (this.formularioBusqueda.invalid || valores.fechaInicio < this.hoy) {
-      this.errorDisponibilidad = 'Revisá las fechas y la cantidad de huéspedes.';
+      this.errorDisponibilidad = 'Revise las fechas y la cantidad de huéspedes.';
       return;
     }
     const criterios: ICriterios = {
@@ -274,11 +275,11 @@ export class CrearReservacionComponent implements OnInit {
     this.formularioDatos.markAllAsTouched();
     this.error = '';
     if (this.formularioDatos.invalid) {
-      this.error = 'Revisá el código de descuento y las observaciones.';
+      this.error = 'Revise el código de descuento y las observaciones.';
       return;
     }
     if (criterios.fechaInicio < this.hoy) {
-      this.error = 'La fecha de entrada ya pasó. Buscá la disponibilidad de nuevo.';
+      this.error = 'La fecha de entrada ya pasó. Busque la disponibilidad de nuevo.';
       return;
     }
     const { codigoDescuento, observaciones } = this.formularioDatos.getRawValue();
@@ -334,6 +335,11 @@ export class CrearReservacionComponent implements OnInit {
     return ninos > 0 ? `${textoAdultos} · ${ninos} ${ninos === 1 ? 'niño' : 'niños'}` : textoAdultos;
   }
 
+  // la foto guardada manda; si no hay, la del tipo
+  foto(habitacion: IHabitacionDisponible): string | null {
+    return habitacion.fotoPrincipal ?? fotoDelTipo(habitacion.tipo);
+  }
+
   amenidades(habitacion: IHabitacionDisponible): string[] {
     return (habitacion.amenidades ?? '').split(',').map(nombre => nombre.trim()).filter(Boolean);
   }
@@ -356,10 +362,10 @@ export class CrearReservacionComponent implements OnInit {
       this.criterios = null;
       this.disponibles = [];
       this.habitacion = null;
-      return 'La habitación se reservó para esas fechas mientras completabas los datos. Buscá la disponibilidad de nuevo.';
+      return 'La habitación se reservó para esas fechas mientras completaba los datos. Busque la disponibilidad de nuevo.';
     }
     if (mensaje.startsWith('La operación no cumple las reglas del hospedaje')) {
-      return 'No se pudo crear la reservación. Revisá que el código de descuento sea válido y esté vigente, '
+      return 'No se pudo crear la reservación. Revise que el código de descuento sea válido y esté vigente, '
         + 'que el cliente esté activo y que la cantidad de huéspedes quepa en la habitación.';
     }
     return mensaje;

@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">MI CUENTA</p>
       <h1 id="mis-reservaciones-titulo">Mis reservaciones</h1>
-      <p>Consultá tus visitas al hotel, lo que llevás abonado y reservá tu próxima estadía.</p>
+      <p>Consulte sus visitas al hotel, lo que lleva abonado y reserve su próxima estadía.</p>
     </div>
     @if (clienteId !== null && !reservando) {
       <button type="button" class="button button-primary" (click)="abrirReserva()" [disabled]="ocupado">Reservar</button>
@@ -12,7 +12,7 @@
 
   @if (clienteId === null) {
     <div class="message message-warning" role="alert">
-      Tu cuenta no está vinculada a un cliente del hotel, así que no tiene reservaciones. Si sos huésped, pedí en la recepción que la vinculen.
+      Su cuenta no está vinculada a un cliente del hotel, así que no tiene reservaciones. Si es huésped, pida en la recepción que la vinculen.
     </div>
   } @else {
     @if (mensaje) {
@@ -24,7 +24,7 @@
       <section class="panel" aria-labelledby="reservar-titulo" [attr.aria-busy]="buscando || guardando">
         <div class="section-heading">
           <div>
-            <h2 id="reservar-titulo"><span class="paso" aria-hidden="true">1</span>¿Cuándo nos visitás?</h2>
+            <h2 id="reservar-titulo"><span class="paso" aria-hidden="true">1</span>¿Cuándo nos visita?</h2>
           </div>
           <button type="button" class="text-button" (click)="cerrarReserva()" [disabled]="guardando">Cancelar</button>
         </div>
@@ -37,7 +37,7 @@
                 <input id="reservar-inicio" type="date" formControlName="fechaInicio" [min]="hoy" (change)="ajustarSalida()"
                        aria-describedby="reservar-inicio-error" [attr.aria-invalid]="inicioBusquedaInvalido">
                 <span id="reservar-inicio-error" class="field-error">
-                  @if (inicioBusquedaInvalido) { Elegí hoy o una fecha posterior. }
+                  @if (inicioBusquedaInvalido) { Elija hoy o una fecha posterior. }
                 </span>
               </div>
               <div class="field">
@@ -70,7 +70,7 @@
             <div class="form-footer">
               <p class="help">
                 @if (nochesBusqueda > 0) { {{ nochesBusqueda }} {{ nochesBusqueda === 1 ? 'noche' : 'noches' }}. }
-                Te mostramos las habitaciones libres con espacio para todos.
+                Le mostramos las habitaciones libres con espacio para todos.
               </p>
               <button type="submit" class="button button-primary">{{ buscando ? 'Buscando…' : 'Ver habitaciones' }}</button>
             </div>
@@ -98,6 +98,9 @@
                   <li>
                     <button type="button" class="habitacion" [class.habitacion-elegida]="habitacion?.id === disponible.id"
                             [attr.aria-pressed]="habitacion?.id === disponible.id" (click)="elegirHabitacion(disponible)" [disabled]="ocupado">
+                      @if (foto(disponible); as url) {
+                        <img class="foto-habitacion" [src]="url" alt="" loading="lazy">
+                      }
                       <span class="habitacion-encabezado">
                         <strong>{{ disponible.tipo }}</strong>
                         <small>Habitación {{ disponible.numero }} · {{ disponible.piso === 0 ? 'Planta baja' : 'Piso ' + disponible.piso }}</small>
@@ -120,7 +123,7 @@
               </ul>
             } @else {
               <div class="message message-warning">
-                No hay habitaciones libres para esas fechas y esa cantidad de huéspedes. Probá con otras fechas.
+                No hay habitaciones libres para esas fechas y esa cantidad de huéspedes. Pruebe con otras fechas.
               </div>
             }
           </div>
@@ -128,7 +131,7 @@
 
         @if (habitacion && criterios) {
           <div class="detail-section">
-            <h3 id="confirmar-titulo"><span class="paso" aria-hidden="true">3</span>Confirmá tu reservación</h3>
+            <h3 id="confirmar-titulo"><span class="paso" aria-hidden="true">3</span>Confirme su reservación</h3>
             <div class="confirmar">
               <form [formGroup]="formularioDatos" (ngSubmit)="confirmarReserva()">
                 <fieldset [disabled]="guardando">
@@ -182,7 +185,7 @@
     <!-- lista -->
     <section class="panel" aria-labelledby="lista-titulo" [attr.aria-busy]="cargando">
       <div class="section-heading">
-        <h2 id="lista-titulo">Tus reservaciones</h2>
+        <h2 id="lista-titulo">Sus reservaciones</h2>
         <button type="button" class="button button-secondary" (click)="cargar()" [disabled]="cargando">
           {{ cargando ? 'Actualizando…' : 'Actualizar' }}
         </button>
@@ -205,7 +208,7 @@
       </div>
 
       @if (cargando && reservaciones.length === 0) {
-        <p class="help">Cargando tus reservaciones…</p>
+        <p class="help">Cargando sus reservaciones…</p>
       } @else {
         <ul class="tarjetas" role="list">
           @for (reservacion of visibles; track reservacion.id) {
@@ -274,7 +277,7 @@
         @if (reservacion.estadoReservacionId === ESTADO_RESERVACION.pendientePago && anticipoPendiente > 0) {
           <div class="message message-warning">
             Para confirmar la reservación falta abonar <strong>{{ anticipoPendiente | colones }}</strong> del anticipo.
-            Podés hacerlo en la recepción del hotel o comunicándote con nosotros.
+            Puede hacerlo en la recepción del hotel o comunicándose con nosotros.
           </div>
         }
         @if (reservacion.estadoReservacionId === ESTADO_RESERVACION.cancelada && reservacion.motivoCancelacion) {
@@ -313,7 +316,7 @@
             </div>
             @if (reservacion.observaciones) {
               <div class="dato-ancho">
-                <dt>Tus comentarios</dt>
+                <dt>Sus comentarios</dt>
                 <dd>{{ reservacion.observaciones }}</dd>
               </div>
             }
@@ -356,7 +359,7 @@
         @if (accion === 'modificar') {
           <div class="confirmation">
             <h3>Cambiar fechas o huéspedes</h3>
-            <p>Seguís en la misma habitación; si no está libre en las nuevas fechas te avisamos. El total se vuelve a calcular.</p>
+            <p>Sigue en la misma habitación; si no está libre en las nuevas fechas le avisamos. El total se vuelve a calcular.</p>
             <form [formGroup]="formularioModificar" (ngSubmit)="guardarModificacion()">
               <fieldset [disabled]="guardando">
                 <legend class="sr-only">Nuevos datos de la reservación</legend>
@@ -366,7 +369,7 @@
                     <input id="modificar-inicio" type="date" formControlName="fechaInicio" [min]="hoy"
                            aria-describedby="modificar-inicio-error" [attr.aria-invalid]="inicioModificarInvalido">
                     <span id="modificar-inicio-error" class="field-error">
-                      @if (inicioModificarInvalido) { Elegí hoy o una fecha posterior. }
+                      @if (inicioModificarInvalido) { Elija hoy o una fecha posterior. }
                     </span>
                   </div>
                   <div class="field">
@@ -417,7 +420,7 @@
             <p>
               La habitación se libera y no se puede deshacer.
               @if (detalle?.pago?.totalAbonado) {
-                Sobre lo que ya abonaste ({{ detalle?.pago?.totalAbonado | colones }}) aplica la política de cancelación del hotel.
+                Sobre lo que ya abonó ({{ detalle?.pago?.totalAbonado | colones }}) aplica la política de cancelación del hotel.
               }
             </p>
             <form [formGroup]="formularioCancelar" (ngSubmit)="confirmarCancelacion()">
@@ -428,7 +431,7 @@
                             placeholder="Por ejemplo: cambio de planes"
                             aria-describedby="cancelar-motivo-error" [attr.aria-invalid]="motivoInvalido"></textarea>
                   <span id="cancelar-motivo-error" class="field-error">
-                    @if (motivoInvalido) { Escribí el motivo. }
+                    @if (motivoInvalido) { Escriba el motivo. }
                   </span>
                 </div>
                 <div class="option-list">

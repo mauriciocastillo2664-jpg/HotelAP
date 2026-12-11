@@ -2,7 +2,7 @@
   <header class="page-header">
     <p class="eyebrow">FINANZAS</p>
     <h1 id="cargos-titulo">Cargos adicionales</h1>
-    <p>Cargá a la cuenta de un huésped los servicios que consumió durante la estadía. El IVA del {{ porcentajeIva }} % se suma solo.</p>
+    <p>Cargue a la cuenta de un huésped los servicios que consumió durante la estadía. El IVA del {{ porcentajeIva }} % se suma solo.</p>
   </header>
 
   <app-selector-reservacion titulo="Estadías en curso" accion="Cargar" [estados]="estadosConCargos"
@@ -44,7 +44,7 @@
                      aria-describedby="cargo-concepto-error" [attr.aria-invalid]="conceptoInvalido">
               <span id="cargo-concepto-error" class="field-error">
                 @if (conceptoInvalido) {
-                  Describí el servicio, hasta 150 caracteres.
+                  Describa el servicio, hasta 150 caracteres.
                 }
               </span>
             </div>
@@ -54,7 +54,7 @@
                      aria-describedby="cargo-monto-error cargo-estimado" [attr.aria-invalid]="montoInvalido">
               <span id="cargo-monto-error" class="field-error">
                 @if (montoInvalido) {
-                  Ingresá un monto mayor que cero, con hasta dos decimales.
+                  Ingrese un monto mayor que cero, con hasta dos decimales.
                 }
               </span>
             </div>

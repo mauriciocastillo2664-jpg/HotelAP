@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">MI CUENTA</p>
       <h1 id="mis-pedidos-titulo">Mis pedidos</h1>
-      <p>Seguí tus pedidos del restaurante, revisá lo que pediste y cancelá los que la cocina todavía no empezó.</p>
+      <p>Siga sus pedidos del restaurante, revise lo que pidió y cancele los que la cocina todavía no empezó.</p>
     </div>
     @if (clienteId !== null) {
       <button type="button" class="button button-secondary" (click)="cargar()" [disabled]="cargando">
@@ -14,7 +14,7 @@
 
   @if (clienteId === null) {
     <div class="message message-warning" role="alert">
-      Tu cuenta no está vinculada a un cliente del hotel, así que no tiene pedidos. Si sos huésped, pedí en la recepción que la vinculen.
+      Su cuenta no está vinculada a un cliente del hotel, así que no tiene pedidos. Si es huésped, pida en la recepción que la vinculen.
     </div>
   } @else {
     @if (mensaje) {
@@ -23,7 +23,7 @@
 
     <section class="panel" aria-labelledby="pedidos-lista-titulo" [attr.aria-busy]="cargando">
       <div class="section-heading">
-        <h2 id="pedidos-lista-titulo">Tus pedidos</h2>
+        <h2 id="pedidos-lista-titulo">Sus pedidos</h2>
         @if (actualizado) {
           <p class="help" role="status">Actualizado a las {{ actualizado | date: 'HH:mm' }}</p>
         }
@@ -46,7 +46,7 @@
       </div>
 
       @if (cargando && pedidos.length === 0) {
-        <p class="help">Cargando tus pedidos…</p>
+        <p class="help">Cargando sus pedidos…</p>
       } @else {
         <div class="table-scroll">
           <table>
@@ -160,7 +160,7 @@
         </div>
 
         <div class="detail-section">
-          <h3>Lo que pediste</h3>
+          <h3>Lo que pidió</h3>
           <div class="table-scroll">
             <table>
               <caption class="sr-only">Platillos del pedido {{ pedido.id }}</caption>
@@ -213,7 +213,7 @@
             </div>
           }
         } @else if (pedido.estadoPedidoId !== ESTADO_PEDIDO.cancelado && pedido.estadoPedidoId !== ESTADO_PEDIDO.entregado) {
-          <p class="help">La cocina ya está trabajando en tu pedido; para cambiarlo comunicate con el restaurante.</p>
+          <p class="help">La cocina ya está trabajando en su pedido; para cambiarlo comuníquese con el restaurante.</p>
         }
       </section>
     }

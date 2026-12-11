@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">FINANZAS</p>
       <h1 id="pagos-titulo">Pagos</h1>
-      <p>Consultá la cuenta de cada reservación: lo cobrado, el saldo y los abonos registrados.</p>
+      <p>Consulte la cuenta de cada reservación: lo cobrado, el saldo y los abonos registrados.</p>
     </div>
     @if (puedeRegistrar) {
       <a class="button button-primary" routerLink="/modulos/registrar-pago">Registrar pago</a>
@@ -11,7 +11,7 @@
   </header>
 
   <app-selector-reservacion titulo="Reservaciones" accion="Ver pagos"
-                            descripcion="Elegí una reservación para ver su cuenta."
+                            descripcion="Elija una reservación para ver su cuenta."
                             [seleccionadaId]="seleccionada?.id ?? null" [inicialId]="inicialId"
                             [deshabilitado]="ocupado" (seleccion)="seleccionar($event)" />
 
@@ -81,7 +81,7 @@
                             [attr.aria-invalid]="motivoInvalido"></textarea>
                   <span id="reverso-motivo-error" class="field-error">
                     @if (motivoInvalido) {
-                      Indicá el motivo del reverso, hasta 300 caracteres.
+                      Indique el motivo del reverso, hasta 300 caracteres.
                     }
                   </span>
                 </div>

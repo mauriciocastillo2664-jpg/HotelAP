@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">OPERACIÓN</p>
       <h1 id="clientes-titulo">Clientes</h1>
-      <p>Consultá y mantené al día la información de los clientes y huéspedes del hotel.</p>
+      <p>Consulte y mantenga al día la información de los clientes y huéspedes del hotel.</p>
     </div>
     @if (puedeEditar) {
       <button type="button" class="button button-primary" (click)="nuevoCliente()"
@@ -79,24 +79,29 @@
   @if (cargandoDetalle) {
     <p role="status">Cargando los datos actuales del cliente…</p>
   }
-  @if (error) {
+  @if (error && !editorAbierto) {
     <div class="message message-error" role="alert">{{ error }}</div>
   }
-  @if (mensaje) {
+  @if (mensaje && !editorAbierto) {
     <div class="message message-success" role="status">{{ mensaje }}</div>
   }
 
   @if (editorAbierto) {
-    <section class="panel" aria-labelledby="editor-titulo" [attr.aria-busy]="guardando || cargandoDetalle">
+    <dialog #ventana class="ventana" aria-labelledby="editor-titulo" [attr.aria-busy]="guardando || cargandoDetalle"
+            (cancel)="cancelarVentana($event)">
+    <section class="panel ventana-panel">
       <div class="section-heading">
         <h2 id="editor-titulo">
           {{ seleccionado ? (puedeEditar ? 'Editar cliente: ' : 'Cliente: ') + seleccionado.nombres + ' ' + seleccionado.apellidos : 'Registrar un cliente' }}
         </h2>
         <button type="button" class="text-button" (click)="cerrarEditor()" [disabled]="ocupado">Cerrar</button>
       </div>
+      @if (error) {
+        <div class="message message-error" role="alert">{{ error }}</div>
+      }
       @if (conflicto && seleccionado) {
         <div class="message message-error" role="alert">
-          <p>Revisá el aviso y consultá la versión actual antes de volver a guardar. Recargar reemplaza los cambios sin guardar.</p>
+          <p>Revise el aviso y consulte la versión actual antes de volver a guardar. Recargar reemplaza los cambios sin guardar.</p>
           <button type="button" class="button button-secondary" (click)="seleccionar(seleccionado)" [disabled]="ocupado">Recargar datos actuales</button>
         </div>
       }
@@ -110,7 +115,7 @@
             <div class="field">
               <label for="cliente-tipo">Tipo de identificación *</label>
               <select id="cliente-tipo" formControlName="tipoIdentificacionId" [attr.aria-invalid]="campoInvalido('tipoIdentificacionId')">
-                <option [ngValue]="0">Seleccioná un tipo</option>
+                <option [ngValue]="0">Seleccione un tipo</option>
                 @for (tipo of tiposIdentificacion; track tipo.id) {
                   @if (tipo.activo || tipo.id === seleccionado?.tipoIdentificacionId) {
                     <option [ngValue]="tipo.id" [disabled]="!tipo.activo">{{ tipo.nombre }}{{ tipo.activo ? '' : ' (inactivo)' }}</option>
@@ -139,7 +144,7 @@
                      aria-describedby="cliente-correo-error" [attr.aria-invalid]="campoInvalido('email')">
               <span id="cliente-correo-error" class="field-error">
                 @if (campoInvalido('email')) {
-                  Ingresá un correo electrónico válido.
+                  Ingrese un correo electrónico válido.
                 }
               </span>
             </div>
@@ -185,5 +190,6 @@
         </fieldset>
       </form>
     </section>
+    </dialog>
   }
 </section>

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Observable, finalize } from 'rxjs';
@@ -102,7 +102,7 @@ export class DescuentosComponent implements OnInit {
       return '';
     }
     if (control.hasError('required')) {
-      return 'Indicá el valor del descuento.';
+      return 'Indique el valor del descuento.';
     }
     if (this.formulario.hasError('porcentaje')) {
       return 'Un porcentaje no puede pasar de 100.';
@@ -177,6 +177,13 @@ export class DescuentosComponent implements OnInit {
     this.enfocar();
   }
 
+  // showModal deja el formulario encima de todo y atrapa el foco mientras está abierto
+  @ViewChild('ventana') set ventana(ref: ElementRef<HTMLDialogElement> | undefined) {
+    if (ref && !ref.nativeElement.open) {
+      ref.nativeElement.showModal();
+    }
+  }
+
   cerrarEditor(): void {
     if (!this.guardando) {
       this.editorAbierto = false;
@@ -205,7 +212,7 @@ export class DescuentosComponent implements OnInit {
     this.formulario.markAllAsTouched();
     this.limpiarMensajes();
     if (this.formulario.invalid) {
-      this.error = 'Revisá los datos del descuento.';
+      this.error = 'Revise los datos del descuento.';
       return;
     }
     const valores = this.formulario.getRawValue();

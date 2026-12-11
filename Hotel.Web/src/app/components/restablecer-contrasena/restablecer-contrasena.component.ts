@@ -48,7 +48,7 @@ export class RestablecerContrasenaComponent implements OnInit, OnDestroy {
     this.ubicacion.replaceState(direccionSinFragmento);
     const tokens = new URLSearchParams(fragmento).getAll('token');
     if (tokens.length !== 1 || !/^[A-Za-z0-9_-]{43,512}$/.test(tokens[0])) {
-      this.error = 'El enlace no es válido o está incompleto. Solicitá uno nuevo.';
+      this.error = 'El enlace no es válido o está incompleto. Solicite uno nuevo.';
       return;
     }
     this.token = tokens[0];
@@ -87,7 +87,7 @@ export class RestablecerContrasenaComponent implements OnInit, OnDestroy {
       },
       error: respuesta => {
         this.formulario.reset();
-        this.error = mensajeErrorApi(respuesta, 'No pudimos cambiar tu contraseña. Revisá el enlace o solicitá uno nuevo.');
+        this.error = mensajeErrorApi(respuesta, 'No pudimos cambiar su contraseña. Revise el enlace o solicite uno nuevo.');
       }
     });
   }

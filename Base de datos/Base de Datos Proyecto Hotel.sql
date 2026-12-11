@@ -2259,19 +2259,20 @@ INSERT INTO Amenidades (Nombre) VALUES
 ('Aire acondicionado'), ('Smart TV'), ('WiFi'), ('Minibar'), ('Balcón'), ('Vista al mar'), ('Cama king'), ('Jacuzzi'), ('Cocineta');
 
 -- el trigger guarda el estado inicial de cada habitación en la bitácora
+-- el edificio va como prefijo del número; tipos: 1 simple, 2 doble, 3 suite ejecutiva, 4 presidencial, 5 familiar
 INSERT INTO Habitaciones (Numero, Piso, TipoHabitacionId, EstadoHabitacionId) VALUES
-('101', 1, 1, 1),
-('102', 1, 1, 1),
-('103', 1, 1, 5),             -- en mantenimiento
-('201', 2, 2, 1),
-('202', 2, 2, 1),
-('203', 2, 2, 1),
-('204', 2, 2, 6),             -- bloqueada
-('301', 3, 5, 1),
-('302', 3, 5, 4),             -- en limpieza
-('401', 4, 3, 1),
-('402', 4, 3, 1),
-('501', 5, 4, 1);
+('A-101', 1, 1, 1),
+('A-102', 1, 1, 4),             -- en limpieza
+('A-201', 2, 2, 1),
+('A-202', 2, 2, 1),
+('B-101', 1, 5, 1),
+('B-102', 1, 5, 5),             -- en mantenimiento
+('B-201', 2, 2, 1),
+('B-202', 2, 3, 1),
+('C-101', 1, 3, 1),
+('C-201', 2, 3, 1),
+('C-301', 3, 4, 1),
+('C-302', 3, 4, 1);
 
 -- fotos según el tipo: la principal (habitación) y la del baño
 INSERT INTO HabitacionFotos (HabitacionId, Url, Descripcion, EsPrincipal, Orden)

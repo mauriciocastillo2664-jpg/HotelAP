@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">OPERACIÓN</p>
       <h1 id="entradas-titulo">Registrar entrada</h1>
-      <p>Recibí a los huéspedes con reservación confirmada y entregales su código de acceso.</p>
+      <p>Reciba a los huéspedes con reservación confirmada y entrégueles su código de acceso.</p>
     </div>
     <button type="button" class="button button-secondary" (click)="cargar()" [disabled]="cargando || ocupado">Actualizar</button>
   </header>
@@ -112,7 +112,7 @@
         }
       </div>
       <p class="help">
-        Entregá el código al huésped. La reservación quedó En curso y la habitación, Ocupada.
+        Entregue el código al huésped. La reservación quedó En curso y la habitación, Ocupada.
         La salida se registra en «Registrar salida».
       </p>
     </section>
@@ -182,7 +182,7 @@
 
         @if (reservacion.estadoReservacionId !== 2) {
           <div class="message message-warning">
-            La reservación ya no está confirmada (cambió su estado). Actualizá la lista.
+            La reservación ya no está confirmada (cambió su estado). Actualice la lista.
           </div>
         } @else if (detalle && !habitacionLista) {
           <div class="message message-warning">

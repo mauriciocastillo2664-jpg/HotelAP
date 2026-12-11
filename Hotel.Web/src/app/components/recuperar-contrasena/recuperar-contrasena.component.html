@@ -8,17 +8,17 @@
       </span>
     </a>
     @if (enviada) {
-      <p class="eyebrow">REVISA TU CORREO</p>
+      <p class="eyebrow">REVISE SU CORREO</p>
       <h1 id="recuperar-titulo">Solicitud recibida</h1>
       <div class="message message-success" role="status">
-        Si la cuenta existe, te enviamos un correo con un enlace para crear una nueva contraseña.
+        Si la cuenta existe, le enviamos un correo con un enlace para crear una nueva contraseña.
       </div>
-      <p class="help">El enlace vence en unos minutos y solo puede usarse una vez. Si no lo ves, revisá la carpeta de correo no deseado.</p>
+      <p class="help">El enlace vence en unos minutos y solo puede usarse una vez. Si no lo ve, revise la carpeta de correo no deseado.</p>
       <a class="button button-primary" routerLink="/login">Volver al inicio de sesión</a>
     } @else {
       <p class="eyebrow">RECUPERAR ACCESO</p>
-      <h1 id="recuperar-titulo">¿Olvidaste tu contraseña?</h1>
-      <p>Ingresá tu usuario o correo y te enviaremos un enlace para crear una nueva.</p>
+      <h1 id="recuperar-titulo">¿Olvidó su contraseña?</h1>
+      <p>Ingrese su usuario o correo y le enviaremos un enlace para crear una nueva.</p>
       @if (error) {
         <div class="message message-error" role="alert">{{ error }}</div>
       }
@@ -29,12 +29,12 @@
             <label for="recuperar-identificador">Usuario o correo electrónico</label>
             <input id="recuperar-identificador" type="text" formControlName="identificador"
                    autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="150"
-                   placeholder="Ingresá tu usuario o correo"
+                   placeholder="Ingrese su usuario o correo"
                    aria-describedby="recuperar-identificador-error"
                    [attr.aria-invalid]="formulario.controls.identificador.touched && formulario.controls.identificador.invalid">
             <span id="recuperar-identificador-error" class="field-error">
               @if (formulario.controls.identificador.touched && formulario.controls.identificador.invalid) {
-                Ingresá tu usuario o correo electrónico.
+                Ingrese su usuario o correo electrónico.
               }
             </span>
           </div>

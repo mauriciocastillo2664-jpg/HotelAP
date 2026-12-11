@@ -2,11 +2,11 @@
   <header class="page-header">
     <p class="eyebrow">ADMINISTRACIÓN</p>
     <h1 id="reportes-titulo">Reportes</h1>
-    <p>Consultá la información del hotel, buscá dentro de cada reporte y descargalo para trabajarlo en una hoja de cálculo.</p>
+    <p>Consulte la información del hotel, busque dentro de cada reporte y descárguelo para trabajarlo en una hoja de cálculo.</p>
   </header>
 
   @if (disponibles.length === 0) {
-    <div class="message message-error" role="alert">Tu cuenta no tiene permiso para consultar ningún reporte.</div>
+    <div class="message message-error" role="alert">Su cuenta no tiene permiso para consultar ningún reporte.</div>
   } @else {
     <div class="reportes-layout">
       <nav class="panel lista-reportes" aria-label="Reportes disponibles">
@@ -84,7 +84,7 @@
 
           <div class="table-scroll">
             <table>
-              <caption class="sr-only">{{ actual.titulo }}. Usá los encabezados para ordenar.</caption>
+              <caption class="sr-only">{{ actual.titulo }}. Use los encabezados para ordenar.</caption>
               <thead>
                 <tr>
                   @for (columna of actual.columnas; track columna.campo) {

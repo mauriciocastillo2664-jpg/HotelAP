@@ -15,7 +15,7 @@
   <section class="hero">
     <div class="inner hero-grid">
       <div class="presentation" aria-labelledby="presentation-title">
-        <h1 id="presentation-title">Donde cada uno de tus momentos se convierte en un recuerdo inolvidable</h1>
+        <h1 id="presentation-title">Donde cada uno de sus momentos se convierte en un recuerdo inolvidable</h1>
         <p class="presentation-description">El espacio que andabas buscando al alcance de un click</p>
         <ul class="features">
           <li>
@@ -34,20 +34,20 @@
       </div>
 
       <section class="access-card" aria-labelledby="login-title">
-        <h2 id="login-title">Iniciá sesión</h2>
-        <p class="access-description">Ingresá con tu cuenta para acceder a tus opciones del hotel.</p>
+        <h2 id="login-title">Inicie sesión</h2>
+        <p class="access-description">Ingrese con su cuenta para acceder a sus opciones del hotel.</p>
 
         <form [formGroup]="formulario" (ngSubmit)="iniciarSesion()" [attr.aria-busy]="cargando">
           <div class="field">
             <label for="identificador">Usuario o correo electrónico</label>
             <input id="identificador" type="text" formControlName="identificador"
                    autocomplete="username" autocapitalize="none" spellcheck="false"
-                   placeholder="Ingresá tu usuario o correo" maxlength="254"
+                   placeholder="Ingrese su usuario o correo" maxlength="254"
                    [attr.aria-invalid]="formulario.controls.identificador.touched && formulario.controls.identificador.invalid"
                    aria-describedby="identificador-error">
             <span id="identificador-error" class="field-error">
               @if (formulario.controls.identificador.touched && formulario.controls.identificador.invalid) {
-                Ingresá tu usuario o correo electrónico.
+                Ingrese su usuario o correo electrónico.
               }
             </span>
           </div>
@@ -57,7 +57,7 @@
             <div class="password-field">
               <input id="contrasena" [type]="mostrarContrasena ? 'text' : 'password'"
                      formControlName="contrasena" autocomplete="current-password"
-                     placeholder="Ingresá tu contraseña" maxlength="128"
+                     placeholder="Ingrese su contraseña" maxlength="128"
                      [attr.aria-invalid]="formulario.controls.contrasena.touched && formulario.controls.contrasena.invalid"
                      aria-describedby="contrasena-error">
               <button type="button" class="password-toggle" (click)="mostrarContrasena = !mostrarContrasena"
@@ -68,10 +68,10 @@
             </div>
             <span id="contrasena-error" class="field-error">
               @if (formulario.controls.contrasena.touched && formulario.controls.contrasena.invalid) {
-                Ingresá tu contraseña.
+                Ingrese su contraseña.
               }
             </span>
-            <a class="forgot-link" routerLink="/recuperar-contrasena">¿Olvidaste tu contraseña?</a>
+            <a class="forgot-link" routerLink="/recuperar-contrasena">¿Olvidó su contraseña?</a>
           </div>
 
           @if (error) {
