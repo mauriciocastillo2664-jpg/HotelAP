@@ -14,7 +14,7 @@ import { mensajeErrorApi } from '../../services/respuesta-api';
   templateUrl: './login.component.html'
 })
 export class LoginComponent {
-  private readonly autenticacion = inject(AutenticacionService);
+  readonly autenticacion = inject(AutenticacionService);
   private readonly router = inject(Router);
   private readonly destruir = inject(DestroyRef);
   readonly formulario = inject(FormBuilder).nonNullable.group({

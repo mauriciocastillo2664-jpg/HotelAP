@@ -1,7 +1,12 @@
 import { Routes } from '@angular/router';
-import { huespedGuard, permisoHuespedGuard } from './guards/huesped.guard';
+import { accesoHuespedGuard, huespedGuard, permisoHuespedGuard } from './guards/huesped.guard';
 
 export const routes: Routes = [
+  {
+    path: 'reanudar-sesion',
+    loadComponent: () => import('./pages/reanudar-sesion/reanudar-sesion.component')
+      .then(modulo => modulo.ReanudarSesionComponent)
+  },
   {
     path: 'registro',
     title: 'Registro de clientes | Palmera Dorada',
@@ -14,6 +19,7 @@ export const routes: Routes = [
   },
   {
     path: 'login',
+    canActivate: [accesoHuespedGuard],
     loadComponent: () => import('./pages/login/login.component').then(m => m.LoginComponent)
   },
   {

@@ -6,7 +6,12 @@
 </ion-header>
 <ion-content>
   <div style="display:flex;justify-content:flex-end;padding:12px 20px"><app-avisos /></div>
-  <main class="contenido"><router-outlet /></main>
+  <main class="contenido">
+    @if (autenticacion.avisoSesion()) {
+      <p role="status">{{ autenticacion.avisoSesion() }}</p>
+    }
+    <router-outlet />
+  </main>
 </ion-content>
 <ion-footer>
   <nav aria-label="Navegación principal" class="navegacion">

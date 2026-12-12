@@ -10,6 +10,9 @@
       <h2 id="titulo-login">Ingresá a tu cuenta</h2>
       <p>Acceso para huéspedes del hotel.</p>
       @if (error) { <p role="alert" class="error">{{ error }}</p> }
+      @if (autenticacion.avisoSesion()) {
+        <p role="status">{{ autenticacion.avisoSesion() }}</p>
+      }
       <form [formGroup]="formulario" (ngSubmit)="ingresar()">
         <label for="identificador">Usuario o correo</label>
         <input id="identificador" formControlName="identificador" autocomplete="username" maxlength="254" required>

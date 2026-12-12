@@ -1,0 +1,40 @@
+<ion-content>
+  <main class="acceso">
+    <section class="presentacion">
+      <p class="eyebrow">HOTEL PALMERA DORADA · RESORT & SPA</p>
+      <h1>Continuá tu visita.</h1>
+      <p>Tu sesión está guardada en este dispositivo.</p>
+    </section>
+    <section
+      class="tarjeta formulario-acceso"
+      aria-labelledby="titulo-reanudar"
+    >
+      <h2 id="titulo-reanudar">Recuperar mi sesión</h2>
+      <p>
+        Necesitamos comunicarnos con el hotel para confirmar tu acceso. Revisá
+        tu conexión y volvé a intentar.
+      </p>
+      @if (autenticacion.avisoSesion()) {
+        <p role="status">{{ autenticacion.avisoSesion() }}</p>
+      }
+      <button
+        type="button"
+        (click)="reintentar()"
+        [disabled]="autenticacion.recuperando() || saliendo"
+      >
+        {{
+          autenticacion.recuperando()
+            ? 'Recuperando sesión…'
+            : 'Volver a intentar'
+        }}
+      </button>
+      <button
+        type="button"
+        (click)="usarOtraCuenta()"
+        [disabled]="autenticacion.recuperando() || saliendo"
+      >
+        {{ saliendo ? 'Cerrando sesión…' : 'Usar otra cuenta' }}
+      </button>
+    </section>
+  </main>
+</ion-content>
