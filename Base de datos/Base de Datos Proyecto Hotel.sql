@@ -1,4 +1,4 @@
-SET QUOTED_IDENTIFIER ON;   -- necesario para los Ìndices filtrados
+ÔªøSET QUOTED_IDENTIFIER ON;   -- necesario para los √≠ndices filtrados
 GO
 
 CREATE DATABASE HotelBD;
@@ -7,15 +7,15 @@ GO
 USE HotelBD;
 GO
 
--- 1. CAT¡LOGOS
+-- 1. CAT√ÅLOGOS
 -- Los estados tienen Id fijo (no IDENTITY) porque los
--- procedimientos los usan. Las columnas BIT dicen quÈ
+-- procedimientos los usan. Las columnas BIT dicen qu√©
 -- se permite en cada estado.
 
 
 CREATE TABLE TiposIdentificacion (
     Id INT IDENTITY PRIMARY KEY,
-    Nombre NVARCHAR(50) NOT NULL UNIQUE,         -- CÈdula, DNI, Pasaporte...
+    Nombre NVARCHAR(50) NOT NULL UNIQUE,         -- C√©dula, DNI, Pasaporte...
     Formato NVARCHAR(50) NULL,                   -- ayuda para validar en la API, ej: 0-0000-0000
     Activo BIT NOT NULL DEFAULT 1
 );
@@ -24,7 +24,7 @@ CREATE TABLE EstadosUsuario (
     Id INT PRIMARY KEY,
     Nombre NVARCHAR(30) NOT NULL UNIQUE,
     Descripcion NVARCHAR(200) NULL,
-    PermiteAcceso BIT NOT NULL                   -- 1 = puede iniciar sesiÛn / hacer reservas
+    PermiteAcceso BIT NOT NULL                   -- 1 = puede iniciar sesi√≥n / hacer reservas
 );
 
 CREATE TABLE EstadosHabitacion (
@@ -51,7 +51,7 @@ CREATE TABLE EstadosPedido (
 CREATE TABLE MetodosPago (
     Id INT IDENTITY PRIMARY KEY,
     Nombre NVARCHAR(30) NOT NULL UNIQUE,
-    RequiereReferencia BIT NOT NULL,             -- tarjeta y transferencia piden n∫ de autorizaciÛn
+    RequiereReferencia BIT NOT NULL,             -- tarjeta y transferencia piden n¬∫ de autorizaci√≥n
     Activo BIT NOT NULL DEFAULT 1
 );
 
@@ -60,7 +60,7 @@ CREATE TABLE EstadosPago (
     Nombre NVARCHAR(30) NOT NULL UNIQUE          -- Pendiente, Parcial, Pagado
 );
 
--- Para quÈ es cada correo (confirmaciÛn, factura, recuperar contraseÒa...)
+-- Para qu√© es cada correo (confirmaci√≥n, factura, recuperar contrase√±a...)
 CREATE TABLE TiposCorreo (
     Id INT PRIMARY KEY,
     Nombre NVARCHAR(40) NOT NULL UNIQUE,
@@ -72,9 +72,9 @@ CREATE TABLE EstadosCorreo (
     Nombre NVARCHAR(30) NOT NULL UNIQUE          -- Pendiente, Enviado, Fallido, Recibido, Respondido
 );
 
--- PAR¡METROS, TEMPORADAS Y DESCUENTOS
+-- PAR√ÅMETROS, TEMPORADAS Y DESCUENTOS
 
--- Valores del negocio que pueden cambiar sin tocar el cÛdigo (IVA, horas, recargos...)
+-- Valores del negocio que pueden cambiar sin tocar el c√≥digo (IVA, horas, recargos...)
 CREATE TABLE Parametros (
     Id INT IDENTITY PRIMARY KEY,
     Clave NVARCHAR(50) NOT NULL UNIQUE,
@@ -98,11 +98,11 @@ CREATE TABLE Temporadas (
 CREATE TABLE Descuentos (
     Id INT IDENTITY PRIMARY KEY,
     Nombre NVARCHAR(60) NOT NULL,
-    Codigo NVARCHAR(20) NULL,                    -- cÛdigo promocional; NULL si se asigna directo al cliente
+    Codigo NVARCHAR(20) NULL,                    -- c√≥digo promocional; NULL si se asigna directo al cliente
     Tipo NVARCHAR(15) NOT NULL CHECK (Tipo IN ('Porcentaje', 'MontoFijo')),
     Valor DECIMAL(10,2) NOT NULL CHECK (Valor > 0),
     AplicaA NVARCHAR(15) NOT NULL CHECK (AplicaA IN ('Hospedaje', 'Restaurante', 'Ambos')),
-    FechaInicio DATE NULL,                       -- NULL = sin fecha lÌmite
+    FechaInicio DATE NULL,                       -- NULL = sin fecha l√≠mite
     FechaFin DATE NULL,
     Activo BIT NOT NULL DEFAULT 1,
     CONSTRAINT CK_Descuentos_Porcentaje CHECK (Tipo <> 'Porcentaje' OR Valor <= 100)
@@ -110,8 +110,8 @@ CREATE TABLE Descuentos (
 CREATE UNIQUE INDEX UX_Descuentos_Codigo ON Descuentos (Codigo) WHERE Codigo IS NOT NULL;
 
 -- 3. CLIENTES, USUARIOS Y SEGURIDAD
--- Cliente = huÈsped del hotel (puede no tener cuenta).
--- Usuario = cuenta para entrar al sistema (empleados y huÈspedes que usan la app).
+-- Cliente = hu√©sped del hotel (puede no tener cuenta).
+-- Usuario = cuenta para entrar al sistema (empleados y hu√©spedes que usan la app).
 
 
 CREATE TABLE Clientes (
@@ -138,14 +138,14 @@ CREATE TABLE Usuarios (
     NumeroIdentificacion NVARCHAR(30) NOT NULL,
     NombreUsuario NVARCHAR(50) NOT NULL UNIQUE,
     Email NVARCHAR(150) NOT NULL UNIQUE,
-    PasswordHash NVARCHAR(256) NOT NULL,         -- nunca la contraseÒa en texto plano
+    PasswordHash NVARCHAR(256) NOT NULL,         -- nunca la contrase√±a en texto plano
     Nombres NVARCHAR(100) NOT NULL,
     Apellidos NVARCHAR(100) NOT NULL,
     Telefono NVARCHAR(20) NULL,
     EstadoUsuarioId INT NOT NULL DEFAULT 1 FOREIGN KEY REFERENCES EstadosUsuario(Id),
     IntentosFallidos INT NOT NULL DEFAULT 0,     -- para bloquear tras varios intentos
     UltimoAcceso DATETIME NULL,
-    ClienteId INT NULL FOREIGN KEY REFERENCES Clientes(Id),  -- solo si el usuario es un huÈsped
+    ClienteId INT NULL FOREIGN KEY REFERENCES Clientes(Id),  -- solo si el usuario es un hu√©sped
     FechaCreacion DATETIME NOT NULL DEFAULT GETDATE(),
     RowVersion ROWVERSION,
     CONSTRAINT UQ_Usuarios_Identificacion UNIQUE (TipoIdentificacionId, NumeroIdentificacion)
@@ -184,11 +184,11 @@ CREATE TABLE RefreshTokens (
     FechaCreacion DATETIME NOT NULL DEFAULT GETDATE(),
     FechaExpiracion DATETIME NOT NULL,
     FechaRevocacion DATETIME NULL,               -- NULL = sigue vigente
-    TokenReemplazoId INT NULL FOREIGN KEY REFERENCES RefreshTokens(Id)  -- rotaciÛn de tokens
+    TokenReemplazoId INT NULL FOREIGN KEY REFERENCES RefreshTokens(Id)  -- rotaci√≥n de tokens
 );
 
--- CÛdigos de un solo uso que se mandan por correo: verificar la cuenta y recuperar la contraseÒa.
--- Igual que los refresh tokens, se guarda el hash y no el cÛdigo.
+-- C√≥digos de un solo uso que se mandan por correo: verificar la cuenta y recuperar la contrase√±a.
+-- Igual que los refresh tokens, se guarda el hash y no el c√≥digo.
 CREATE TABLE TokensUsuario (
     Id INT IDENTITY PRIMARY KEY,
     UsuarioId INT NOT NULL FOREIGN KEY REFERENCES Usuarios(Id),
@@ -196,7 +196,7 @@ CREATE TABLE TokensUsuario (
     TokenHash NVARCHAR(256) NOT NULL UNIQUE,
     FechaCreacion DATETIME NOT NULL DEFAULT GETDATE(),
     FechaExpiracion DATETIME NOT NULL,
-    FechaUso DATETIME NULL                       -- NULL = todavÌa no se ha usado
+    FechaUso DATETIME NULL                       -- NULL = todav√≠a no se ha usado
 );
 
 CREATE TABLE Auditoria (
@@ -205,7 +205,7 @@ CREATE TABLE Auditoria (
     Accion NVARCHAR(100) NOT NULL,
     Entidad NVARCHAR(100) NOT NULL,
     EntidadId INT NULL,
-    Datos NVARCHAR(500) NULL,                    -- sin contraseÒas ni tokens
+    Datos NVARCHAR(500) NULL,                    -- sin contrase√±as ni tokens
     Resultado NVARCHAR(10) NOT NULL DEFAULT 'Exito'
         CHECK (Resultado IN ('Exito', 'Fallido', 'Denegado')),   -- Fallido = login incorrecto, Denegado = 403
     DireccionIP NVARCHAR(45) NULL,               -- la llena la API (IPv4 o IPv6)
@@ -230,7 +230,7 @@ CREATE TABLE TiposHabitacion (
 
 CREATE TABLE Amenidades (
     Id INT IDENTITY PRIMARY KEY,
-    Nombre NVARCHAR(50) NOT NULL UNIQUE          -- Jacuzzi, Vista al mar, BalcÛn...
+    Nombre NVARCHAR(50) NOT NULL UNIQUE          -- Jacuzzi, Vista al mar, Balc√≥n...
 );
 
 CREATE TABLE Habitaciones (
@@ -239,7 +239,7 @@ CREATE TABLE Habitaciones (
     Piso INT NOT NULL,
     TipoHabitacionId INT NOT NULL FOREIGN KEY REFERENCES TiposHabitacion(Id),
     EstadoHabitacionId INT NOT NULL DEFAULT 1 FOREIGN KEY REFERENCES EstadosHabitacion(Id),
-    Activo BIT NOT NULL DEFAULT 1,               -- borrado lÛgico
+    Activo BIT NOT NULL DEFAULT 1,               -- borrado l√≥gico
     RowVersion ROWVERSION
 );
 
@@ -249,19 +249,19 @@ CREATE TABLE HabitacionAmenidades (
     PRIMARY KEY (HabitacionId, AmenidadId)
 );
 
--- Varias fotografÌas por habitaciÛn; una se marca como principal
+-- Varias fotograf√≠as por habitaci√≥n; una se marca como principal
 CREATE TABLE HabitacionFotos (
     Id INT IDENTITY PRIMARY KEY,
     HabitacionId INT NOT NULL FOREIGN KEY REFERENCES Habitaciones(Id),
     Url NVARCHAR(300) NOT NULL,
-    Descripcion NVARCHAR(100) NULL,              -- ej: vista desde el balcÛn
+    Descripcion NVARCHAR(100) NULL,              -- ej: vista desde el balc√≥n
     EsPrincipal BIT NOT NULL DEFAULT 0,
     Orden INT NOT NULL DEFAULT 1
 );
--- solo una foto principal por habitaciÛn
+-- solo una foto principal por habitaci√≥n
 CREATE UNIQUE INDEX UX_HabitacionFotos_Principal ON HabitacionFotos (HabitacionId) WHERE EsPrincipal = 1;
 
--- Bit·cora de cambios de estado (la llena el trigger trg_Habitaciones_Estado)
+-- Bit√°cora de cambios de estado (la llena el trigger trg_Habitaciones_Estado)
 CREATE TABLE HistorialEstadoHabitacion (
     Id INT IDENTITY PRIMARY KEY,
     HabitacionId INT NOT NULL FOREIGN KEY REFERENCES Habitaciones(Id),
@@ -273,9 +273,9 @@ CREATE TABLE HistorialEstadoHabitacion (
 );
 
 
--- 5. RESERVACIONES Y ESTADÕAS
+-- 5. RESERVACIONES Y ESTAD√çAS
 
-CREATE SEQUENCE SeqReservacion START WITH 1;    -- correlativo del cÛdigo HOT-2026-11-00001
+CREATE SEQUENCE SeqReservacion START WITH 1;    -- correlativo del c√≥digo HOT-2026-11-00001
 
 CREATE TABLE Reservaciones (
     Id INT IDENTITY PRIMARY KEY,
@@ -319,7 +319,7 @@ CREATE TABLE HuespedesReservacion (
     EsTitular BIT NOT NULL DEFAULT 0
 );
 
--- Historial de cambios de la reservaciÛn (quiÈn, cu·ndo y por quÈ)
+-- Historial de cambios de la reservaci√≥n (qui√©n, cu√°ndo y por qu√©)
 CREATE TABLE HistorialReservacion (
     Id INT IDENTITY PRIMARY KEY,
     ReservacionId INT NOT NULL FOREIGN KEY REFERENCES Reservaciones(Id),
@@ -332,15 +332,15 @@ CREATE TABLE HistorialReservacion (
 
 CREATE TABLE Estadias (
     Id INT IDENTITY PRIMARY KEY,
-    ReservacionId INT NOT NULL UNIQUE FOREIGN KEY REFERENCES Reservaciones(Id),  -- una estadÌa por reserva
+    ReservacionId INT NOT NULL UNIQUE FOREIGN KEY REFERENCES Reservaciones(Id),  -- una estad√≠a por reserva
     CheckInReal DATETIME NOT NULL,
-    CheckOutReal DATETIME NULL,                  -- NULL = el huÈsped sigue en el hotel
+    CheckOutReal DATETIME NULL,                  -- NULL = el hu√©sped sigue en el hotel
     UsuarioCheckInId INT NOT NULL FOREIGN KEY REFERENCES Usuarios(Id),
     UsuarioCheckOutId INT NULL FOREIGN KEY REFERENCES Usuarios(Id),
-    CodigoAcceso NVARCHAR(20) NULL               -- cÛdigo de la cerradura o n∫ de tarjeta
+    CodigoAcceso NVARCHAR(20) NULL               -- c√≥digo de la cerradura o n¬∫ de tarjeta
 );
 
--- Cargos durante la estadÌa: late check-out, lavanderÌa, minibar, daÒos...
+-- Cargos durante la estad√≠a: late check-out, lavander√≠a, minibar, da√±os...
 CREATE TABLE CargosAdicionales (
     Id INT IDENTITY PRIMARY KEY,
     ReservacionId INT NOT NULL FOREIGN KEY REFERENCES Reservaciones(Id),
@@ -372,13 +372,13 @@ CREATE TABLE Platillos (
     TiempoPreparacion INT NOT NULL DEFAULT 15,   -- minutos estimados
     EsBebida BIT NOT NULL DEFAULT 0,
     Disponible BIT NOT NULL DEFAULT 1,           -- 0 = agotado por hoy
-    Activo BIT NOT NULL DEFAULT 1                -- 0 = ya no est· en el men˙ (borrado lÛgico)
+    Activo BIT NOT NULL DEFAULT 1                -- 0 = ya no est√° en el men√∫ (borrado l√≥gico)
 );
 
 CREATE TABLE PedidosRestaurante (
     Id INT IDENTITY PRIMARY KEY,
     ClienteId INT NOT NULL FOREIGN KEY REFERENCES Clientes(Id),
-    ReservacionId INT NULL FOREIGN KEY REFERENCES Reservaciones(Id),  -- se llena si se carga a la habitaciÛn
+    ReservacionId INT NULL FOREIGN KEY REFERENCES Reservaciones(Id),  -- se llena si se carga a la habitaci√≥n
     HabitacionId INT NULL FOREIGN KEY REFERENCES Habitaciones(Id),    -- destino del room service
     Modalidad NVARCHAR(20) NOT NULL CHECK (Modalidad IN ('RoomService', 'Mesa', 'Piscina')),
     CargoAHabitacion BIT NOT NULL DEFAULT 0,
@@ -435,11 +435,11 @@ CREATE TABLE Facturas (
     UsuarioId INT NULL FOREIGN KEY REFERENCES Usuarios(Id),
     CONSTRAINT CK_Facturas_Origen CHECK (ReservacionId IS NOT NULL OR PedidoId IS NOT NULL)
 );
--- una sola factura por reservaciÛn y por pedido
+-- una sola factura por reservaci√≥n y por pedido
 CREATE UNIQUE INDEX UX_Facturas_Reservacion ON Facturas (ReservacionId) WHERE ReservacionId IS NOT NULL;
 CREATE UNIQUE INDEX UX_Facturas_Pedido ON Facturas (PedidoId) WHERE PedidoId IS NOT NULL;
 
--- Cada lÌnea de la factura: hospedaje, cargos, platillos, recargos
+-- Cada l√≠nea de la factura: hospedaje, cargos, platillos, recargos
 CREATE TABLE FacturaDetalles (
     Id INT IDENTITY PRIMARY KEY,
     FacturaId INT NOT NULL FOREIGN KEY REFERENCES Facturas(Id),
@@ -450,9 +450,9 @@ CREATE TABLE FacturaDetalles (
     Subtotal DECIMAL(10,2) NOT NULL
 );
 
--- Cuenta por cobrar: UNA fila por reservaciÛn o por pedido pagado aparte.
--- Resume cu·nto hay que pagar, cu·nto se ha abonado y cu·nto falta.
--- La mantiene al dÌa el procedimiento sp_ActualizarPago.
+-- Cuenta por cobrar: UNA fila por reservaci√≥n o por pedido pagado aparte.
+-- Resume cu√°nto hay que pagar, cu√°nto se ha abonado y cu√°nto falta.
+-- La mantiene al d√≠a el procedimiento sp_ActualizarPago.
 CREATE TABLE Pagos (
     Id INT IDENTITY PRIMARY KEY,
     ClienteId INT NOT NULL FOREIGN KEY REFERENCES Clientes(Id),
@@ -468,43 +468,43 @@ CREATE TABLE Pagos (
     RowVersion ROWVERSION,
     CONSTRAINT CK_Pagos_Destino CHECK (ReservacionId IS NOT NULL OR PedidoId IS NOT NULL)
 );
--- una sola cuenta por reservaciÛn y por pedido
+-- una sola cuenta por reservaci√≥n y por pedido
 CREATE UNIQUE INDEX UX_Pagos_Reservacion ON Pagos (ReservacionId) WHERE ReservacionId IS NOT NULL;
 CREATE UNIQUE INDEX UX_Pagos_Pedido ON Pagos (PedidoId) WHERE PedidoId IS NOT NULL;
 
--- Cada pago parcial (anticipo, pago a mitad de la estadÌa, saldo final...)
+-- Cada pago parcial (anticipo, pago a mitad de la estad√≠a, saldo final...)
 CREATE TABLE Abonos (
     Id INT IDENTITY PRIMARY KEY,
     PagoId INT NOT NULL FOREIGN KEY REFERENCES Pagos(Id),
     MetodoPagoId INT NOT NULL FOREIGN KEY REFERENCES MetodosPago(Id),
     Monto DECIMAL(10,2) NOT NULL CHECK (Monto > 0),
     Referencia NVARCHAR(100) NULL,
-    UltimosDigitosTarjeta CHAR(4) NULL,          -- nunca el n˙mero completo ni el CVV
+    UltimosDigitosTarjeta CHAR(4) NULL,          -- nunca el n√∫mero completo ni el CVV
     -- Confirmado = cuenta como pagado | Reversado = error corregido | Reembolsado = devuelto al cancelar
     Estado NVARCHAR(15) NOT NULL DEFAULT 'Confirmado' CHECK (Estado IN ('Confirmado', 'Reversado', 'Reembolsado')),
     MotivoReverso NVARCHAR(300) NULL,
     FechaAbono DATETIME NOT NULL DEFAULT GETDATE(),
     UsuarioId INT NULL FOREIGN KEY REFERENCES Usuarios(Id)
 );
--- evita registrar dos veces la misma transacciÛn
+-- evita registrar dos veces la misma transacci√≥n
 CREATE UNIQUE INDEX UX_Abonos_Referencia ON Abonos (Referencia) WHERE Referencia IS NOT NULL;
 
--- Ajustes autorizados por un supervisor sobre la cuenta de una reservaciÛn.
--- Monto positivo = cargo extra; negativo = rebaja (ej: compensaciÛn por una queja).
+-- Ajustes autorizados por un supervisor sobre la cuenta de una reservaci√≥n.
+-- Monto positivo = cargo extra; negativo = rebaja (ej: compensaci√≥n por una queja).
 CREATE TABLE AjustesCuenta (
     Id INT IDENTITY PRIMARY KEY,
     ReservacionId INT NOT NULL FOREIGN KEY REFERENCES Reservaciones(Id),
     Monto DECIMAL(10,2) NOT NULL CHECK (Monto <> 0),
-    Motivo NVARCHAR(300) NOT NULL,               -- justificaciÛn obligatoria
+    Motivo NVARCHAR(300) NOT NULL,               -- justificaci√≥n obligatoria
     UsuarioId INT NOT NULL FOREIGN KEY REFERENCES Usuarios(Id),        -- quien lo registra
     AutorizadoPorId INT NOT NULL FOREIGN KEY REFERENCES Usuarios(Id),  -- supervisor que lo aprueba
     Fecha DATETIME NOT NULL DEFAULT GETDATE()
 );
 
 -- ---------- Historial de correos ----------
--- Guarda TODOS los correos: los que el hotel envÌa (confirmaciones, facturas...)
+-- Guarda TODOS los correos: los que el hotel env√≠a (confirmaciones, facturas...)
 -- y los que recibe de los clientes (consultas). La API registra el correo,
--- lo envÌa por SMTP y luego actualiza su estado con sp_ActualizarEstadoCorreo.
+-- lo env√≠a por SMTP y luego actualiza su estado con sp_ActualizarEstadoCorreo.
 CREATE TABLE Correos (
     Id INT IDENTITY PRIMARY KEY,
     Direccion NVARCHAR(10) NOT NULL CHECK (Direccion IN ('Enviado', 'Recibido')),
@@ -514,24 +514,24 @@ CREATE TABLE Correos (
     Destinatario NVARCHAR(150) NOT NULL,
     Asunto NVARCHAR(200) NOT NULL,
     Cuerpo NVARCHAR(MAX) NOT NULL,
-    ClienteId INT NULL FOREIGN KEY REFERENCES Clientes(Id),            -- a quiÈn se le enviÛ / quiÈn escribiÛ
+    ClienteId INT NULL FOREIGN KEY REFERENCES Clientes(Id),            -- a qui√©n se le envi√≥ / qui√©n escribi√≥
     ReservacionId INT NULL FOREIGN KEY REFERENCES Reservaciones(Id),   -- si el correo es de una reserva
-    FacturaId INT NULL FOREIGN KEY REFERENCES Facturas(Id),            -- si se enviÛ una factura
+    FacturaId INT NULL FOREIGN KEY REFERENCES Facturas(Id),            -- si se envi√≥ una factura
     CorreoRespuestaId INT NULL FOREIGN KEY REFERENCES Correos(Id),     -- respuesta a un correo recibido
-    Intentos INT NOT NULL DEFAULT 0,                                   -- intentos de envÌo por SMTP
-    MensajeError NVARCHAR(500) NULL,                                   -- ˙ltimo error del servidor de correo
-    UsuarioId INT NULL FOREIGN KEY REFERENCES Usuarios(Id),            -- NULL = lo enviÛ el sistema
+    Intentos INT NOT NULL DEFAULT 0,                                   -- intentos de env√≠o por SMTP
+    MensajeError NVARCHAR(500) NULL,                                   -- √∫ltimo error del servidor de correo
+    UsuarioId INT NULL FOREIGN KEY REFERENCES Usuarios(Id),            -- NULL = lo envi√≥ el sistema
     FechaRegistro DATETIME NOT NULL DEFAULT GETDATE(),
-    FechaEnvio DATETIME NULL                                           -- cu·ndo saliÛ o cu·ndo llegÛ
+    FechaEnvio DATETIME NULL                                           -- cu√°ndo sali√≥ o cu√°ndo lleg√≥
 );
 GO
 
--- 8. ÕNDICES
+-- 8. √çNDICES
 
 CREATE INDEX IX_Clientes_Apellidos ON Clientes (Apellidos, Nombres);
 CREATE INDEX IX_Reservaciones_Cliente ON Reservaciones (ClienteId, EstadoReservacionId);
 CREATE INDEX IX_Reservaciones_Fechas ON Reservaciones (FechaInicio, FechaFin);
-CREATE INDEX IX_ResHab_Disponibilidad ON ReservacionHabitaciones (HabitacionId, FechaInicio, FechaFin);  -- b˙squeda de traslapes
+CREATE INDEX IX_ResHab_Disponibilidad ON ReservacionHabitaciones (HabitacionId, FechaInicio, FechaFin);  -- b√∫squeda de traslapes
 CREATE INDEX IX_Pagos_Estado ON Pagos (EstadoPagoId);
 CREATE INDEX IX_Abonos_Pago ON Abonos (PagoId);
 CREATE INDEX IX_Abonos_Fecha ON Abonos (FechaAbono);
@@ -569,7 +569,7 @@ BEGIN
                                                WHERE Activo = 1 AND @Fecha BETWEEN FechaInicio AND FechaFin), 0);
     DECLARE @FinDeSemana DECIMAL(10,2) = 0;
 
-    -- viernes o s·bado (el 05/01/1900 fue viernes; asÌ no depende del idioma del servidor)
+    -- viernes o s√°bado (el 05/01/1900 fue viernes; as√≠ no depende del idioma del servidor)
     IF DATEDIFF(DAY, '19000105', @Fecha) % 7 IN (0, 1)
         SET @FinDeSemana = CAST(dbo.fn_Parametro('RecargoFinDeSemana') AS DECIMAL(10,2));
 
@@ -584,7 +584,7 @@ AS
 BEGIN
     DECLARE @Total DECIMAL(10,2) = 0, @Dia DATE = @Inicio;
 
-    WHILE @Dia < @Fin                            -- la noche del dÌa de salida no se cobra
+    WHILE @Dia < @Fin                            -- la noche del d√≠a de salida no se cobra
     BEGIN
         SET @Total = @Total + dbo.fn_TarifaNoche(@TipoHabitacionId, @Dia);
         SET @Dia = DATEADD(DAY, 1, @Dia);
@@ -601,8 +601,8 @@ BEGIN
 END
 GO
 
--- Cu·nto se descuenta de un monto. Devuelve 0 si el descuento no aplica
--- (inactivo, vencido o es para otra ·rea: Hospedaje / Restaurante)
+-- Cu√°nto se descuenta de un monto. Devuelve 0 si el descuento no aplica
+-- (inactivo, vencido o es para otra √°rea: Hospedaje / Restaurante)
 CREATE FUNCTION fn_MontoDescuento (@DescuentoId INT, @Monto DECIMAL(10,2), @Area NVARCHAR(15))
 RETURNS DECIMAL(10,2)
 AS
@@ -622,7 +622,7 @@ BEGIN
 END
 GO
 
--- Id del descuento de un cÛdigo promocional, o NULL si no existe, est· vencido o es de otra ·rea
+-- Id del descuento de un c√≥digo promocional, o NULL si no existe, est√° vencido o es de otra √°rea
 CREATE FUNCTION fn_DescuentoValido (@Codigo NVARCHAR(20), @Area NVARCHAR(15))
 RETURNS INT
 AS
@@ -636,7 +636,7 @@ BEGIN
 END
 GO
 
--- 1 si la habitaciÛn est· libre en esas fechas.
+-- 1 si la habitaci√≥n est√° libre en esas fechas.
 -- Hay traslape cuando: nuevaEntrada < salidaExistente Y nuevaSalida > entradaExistente
 -- @ExcluirReservacionId: al modificar una reserva, no choca consigo misma (NULL si es nueva)
 CREATE FUNCTION fn_HabitacionDisponible (@HabitacionId INT, @Inicio DATE, @Fin DATE, @ExcluirReservacionId INT)
@@ -663,8 +663,8 @@ BEGIN
 END
 GO
 
--- Total a pagar de una reservaciÛn = hospedaje + cargos + pedidos cargados a la habitaciÛn + ajustes.
--- Si est· cancelada, el total es lo que el hotel se quedÛ como penalizaciÛn (los abonos no reembolsados).
+-- Total a pagar de una reservaci√≥n = hospedaje + cargos + pedidos cargados a la habitaci√≥n + ajustes.
+-- Si est√° cancelada, el total es lo que el hotel se qued√≥ como penalizaci√≥n (los abonos no reembolsados).
 CREATE FUNCTION fn_TotalReservacion (@ReservacionId INT)
 RETURNS DECIMAL(10,2)
 AS
@@ -690,7 +690,7 @@ BEGIN
 END
 GO
 
--- 1 si el pedido ya est· en una factura (la suya o la de la reservaciÛn): ya no se puede tocar
+-- 1 si el pedido ya est√° en una factura (la suya o la de la reservaci√≥n): ya no se puede tocar
 CREATE FUNCTION fn_PedidoFacturado (@PedidoId INT)
 RETURNS BIT
 AS
@@ -788,11 +788,11 @@ GROUP BY YEAR(a.FechaAbono), MONTH(a.FechaAbono), m.Nombre,
          CASE WHEN p.PedidoId IS NOT NULL THEN 'Restaurante' ELSE 'Hospedaje' END;
 GO
 
--- Estado de cuenta de cada reservaciÛn o pedido: total, abonado, saldo y estado del pago
+-- Estado de cuenta de cada reservaci√≥n o pedido: total, abonado, saldo y estado del pago
 CREATE VIEW vw_EstadoCuentas
 AS
 SELECT p.Id AS PagoId, c.Nombres + ' ' + c.Apellidos AS Cliente,
-       CASE WHEN p.ReservacionId IS NOT NULL THEN 'ReservaciÛn ' + r.Codigo
+       CASE WHEN p.ReservacionId IS NOT NULL THEN 'Reservaci√≥n ' + r.Codigo
             ELSE 'Pedido #' + CAST(p.PedidoId AS VARCHAR) END AS Concepto,
        p.MontoTotal, p.TotalAbonado, p.Saldo, e.Nombre AS EstadoPago,
        (SELECT COUNT(*) FROM Abonos WHERE PagoId = p.Id AND Estado = 'Confirmado') AS CantidadAbonos,
@@ -815,7 +815,7 @@ WHERE e.Nombre <> 'Cancelado'
 GROUP BY pl.Id, pl.Nombre, c.Nombre;
 GO
 
--- Minutos reales entre "En PreparaciÛn" y "Listo" de cada pedido
+-- Minutos reales entre "En Preparaci√≥n" y "Listo" de cada pedido
 CREATE VIEW vw_TiemposPreparacion
 AS
 SELECT p.Id AS PedidoId, ini.Fecha AS InicioPreparacion, fin.Fecha AS Listo,
@@ -829,7 +829,7 @@ INNER JOIN HistorialEstadoPedido fin ON fin.PedidoId = p.Id
 INNER JOIN EstadosPedido eFin ON eFin.Id = fin.EstadoPedidoId AND eFin.Nombre = 'Listo';
 GO
 
--- Encabezado y lÌneas de cada factura
+-- Encabezado y l√≠neas de cada factura
 CREATE VIEW vw_FacturaConceptos
 AS
 SELECT f.Id AS FacturaId, f.NumeroFactura, f.FechaEmision,
@@ -842,7 +842,7 @@ LEFT JOIN Reservaciones r ON r.Id = f.ReservacionId
 INNER JOIN FacturaDetalles d ON d.FacturaId = f.Id;
 GO
 
--- Abonos con los que se cancelÛ cada factura (anticipo, saldo final, etc.)
+-- Abonos con los que se cancel√≥ cada factura (anticipo, saldo final, etc.)
 CREATE VIEW vw_FacturaAbonos
 AS
 SELECT f.Id AS FacturaId, f.NumeroFactura, a.Id AS AbonoId, a.FechaAbono, m.Nombre AS MetodoPago,
@@ -874,7 +874,7 @@ LEFT JOIN Usuarios u ON u.Id = co.UsuarioId;
 GO
 
 
--- 11. TRIGGER: bit·cora de estados de habitaciÛn
+-- 11. TRIGGER: bit√°cora de estados de habitaci√≥n
 -- El usuario responsable se toma de SESSION_CONTEXT,
 -- que lo fijan los procedimientos (o la API).
 
@@ -895,9 +895,9 @@ GO
 
 
 -- 12. PROCEDIMIENTOS ALMACENADOS
--- Errores: 50001 = validaciÛn (400), 50002 = conflicto (409),
+-- Errores: 50001 = validaci√≥n (400), 50002 = conflicto (409),
 --          50003 = saldo pendiente (400), 50004 = no existe (404)
--- XACT_ABORT ON: si algo falla dentro de una transacciÛn, se deshace completa.
+-- XACT_ABORT ON: si algo falla dentro de una transacci√≥n, se deshace completa.
 
 
 --  Usuarios 
@@ -971,7 +971,7 @@ GO
 --Pagos y abonos
 
 -- Recalcula la cuenta (Pagos): total a pagar, total abonado y estado del pago.
--- Se llama cada vez que cambia algo que afecta lo que se debe o lo que se pagÛ.
+-- Se llama cada vez que cambia algo que afecta lo que se debe o lo que se pag√≥.
 CREATE PROCEDURE sp_ActualizarPago
     @ReservacionId INT = NULL,
     @PedidoId INT = NULL
@@ -1021,7 +1021,7 @@ CREATE PROCEDURE sp_CrearReservacion
     @Fin DATE,
     @Adultos INT,
     @Ninos INT = 0,
-    @CodigoDescuento NVARCHAR(20) = NULL,       -- cÛdigo promocional opcional
+    @CodigoDescuento NVARCHAR(20) = NULL,       -- c√≥digo promocional opcional
     @Observaciones NVARCHAR(300) = NULL,
     @UsuarioId INT = NULL
 AS
@@ -1035,10 +1035,10 @@ BEGIN
     IF @Inicio < CAST(GETDATE() AS DATE)
         THROW 50001, 'No se puede reservar en fechas pasadas.', 1;
     IF DATEDIFF(DAY, @Inicio, @Fin) > CAST(dbo.fn_Parametro('MaxNochesPorReserva') AS INT)
-        THROW 50001, 'La reservaciÛn supera el m·ximo de noches permitido.', 1;
+        THROW 50001, 'La reservaci√≥n supera el m√°ximo de noches permitido.', 1;
     IF NOT EXISTS (SELECT 1 FROM Clientes c INNER JOIN EstadosUsuario e ON e.Id = c.EstadoUsuarioId
                    WHERE c.Id = @ClienteId AND e.PermiteAcceso = 1)
-        THROW 50001, 'El cliente no existe o no est· activo.', 1;
+        THROW 50001, 'El cliente no existe o no est√° activo.', 1;
 
     DECLARE @TipoId INT, @CapAdultos INT, @CapTotal INT;
     SELECT @TipoId = t.Id, @CapAdultos = t.CapacidadAdultos, @CapTotal = t.CapacidadAdultos + t.CapacidadNinos
@@ -1046,30 +1046,30 @@ BEGIN
     WHERE h.Id = @HabitacionId;
 
     IF @TipoId IS NULL
-        THROW 50004, 'La habitaciÛn no existe.', 1;
+        THROW 50004, 'La habitaci√≥n no existe.', 1;
     IF @Adultos > @CapAdultos OR @Adultos + @Ninos > @CapTotal
-        THROW 50001, 'La cantidad de personas supera la capacidad de la habitaciÛn.', 1;
+        THROW 50001, 'La cantidad de personas supera la capacidad de la habitaci√≥n.', 1;
 
-    -- el cÛdigo promocional tiene prioridad sobre el descuento fijo del cliente
+    -- el c√≥digo promocional tiene prioridad sobre el descuento fijo del cliente
     DECLARE @DescuentoId INT;
     IF @CodigoDescuento IS NOT NULL
     BEGIN
         SET @DescuentoId = dbo.fn_DescuentoValido(@CodigoDescuento, 'Hospedaje');
         IF @DescuentoId IS NULL
-            THROW 50001, 'El cÛdigo de descuento no existe, est· vencido o no aplica a hospedaje.', 1;
+            THROW 50001, 'El c√≥digo de descuento no existe, est√° vencido o no aplica a hospedaje.', 1;
     END
     ELSE
         SELECT @DescuentoId = DescuentoId FROM Clientes WHERE Id = @ClienteId;
 
     BEGIN TRANSACTION;
     BEGIN TRY
-        -- bloquea la habitaciÛn: si dos usuarios reservan a la vez, el segundo espera
+        -- bloquea la habitaci√≥n: si dos usuarios reservan a la vez, el segundo espera
         DECLARE @Bloqueo INT;
         SELECT @Bloqueo = Id FROM Habitaciones WITH (UPDLOCK, HOLDLOCK) WHERE Id = @HabitacionId;
 
-        -- la disponibilidad se revisa DENTRO de la transacciÛn
+        -- la disponibilidad se revisa DENTRO de la transacci√≥n
         IF dbo.fn_HabitacionDisponible(@HabitacionId, @Inicio, @Fin, NULL) = 0
-            THROW 50002, 'La habitaciÛn no est· disponible en esas fechas.', 1;
+            THROW 50002, 'La habitaci√≥n no est√° disponible en esas fechas.', 1;
 
         DECLARE @Subtotal DECIMAL(10,2) = dbo.fn_CostoHospedaje(@TipoId, @Inicio, @Fin, @Adultos + @Ninos);
         DECLARE @Descuento DECIMAL(10,2) = dbo.fn_MontoDescuento(@DescuentoId, @Subtotal, 'Hospedaje');
@@ -1077,7 +1077,7 @@ BEGIN
         DECLARE @Total DECIMAL(10,2) = @Subtotal - @Descuento + @Impuestos;
         DECLARE @Anticipo DECIMAL(10,2) = ROUND(@Total * CAST(dbo.fn_Parametro('PorcentajeAnticipo') AS DECIMAL(10,2)) / 100, 2);
 
-        -- cÛdigo ˙nico: HOT-AAAA-MM-00001
+        -- c√≥digo √∫nico: HOT-AAAA-MM-00001
         DECLARE @Codigo NVARCHAR(25) = dbo.fn_Parametro('PrefijoReservacion') + '-' + FORMAT(GETDATE(), 'yyyy-MM') + '-'
                                      + RIGHT('00000' + CAST(NEXT VALUE FOR SeqReservacion AS VARCHAR), 5);
         DECLARE @Id INT;
@@ -1091,15 +1091,15 @@ BEGIN
         INSERT INTO ReservacionHabitaciones (ReservacionId, HabitacionId, FechaInicio, FechaFin, Subtotal)
         VALUES (@Id, @HabitacionId, @Inicio, @Fin, @Subtotal);
 
-        -- el titular queda como primer huÈsped
+        -- el titular queda como primer hu√©sped
         INSERT INTO HuespedesReservacion (ReservacionId, NombreCompleto, TipoIdentificacionId, NumeroIdentificacion, EsTitular)
         SELECT @Id, Nombres + ' ' + Apellidos, TipoIdentificacionId, NumeroIdentificacion, 1 FROM Clientes WHERE Id = @ClienteId;
 
-        -- se abre la cuenta de la reservaciÛn, todavÌa sin abonos
+        -- se abre la cuenta de la reservaci√≥n, todav√≠a sin abonos
         INSERT INTO Pagos (ClienteId, ReservacionId, MontoTotal) VALUES (@ClienteId, @Id, @Total);
 
         INSERT INTO HistorialReservacion (ReservacionId, EstadoAnteriorId, EstadoNuevoId, UsuarioId, Motivo)
-        VALUES (@Id, NULL, 1, @UsuarioId, 'ReservaciÛn creada');
+        VALUES (@Id, NULL, 1, @UsuarioId, 'Reservaci√≥n creada');
 
         INSERT INTO Auditoria (UsuarioId, Accion, Entidad, EntidadId, Datos)
         VALUES (@UsuarioId, 'CrearReservacion', 'Reservacion', @Id, @Codigo);
@@ -1114,8 +1114,8 @@ BEGIN
 END
 GO
 
--- Registra un abono a la cuenta de la reservaciÛn.
--- Cuando lo abonado cubre el anticipo, la reservaciÛn pasa a Confirmada
+-- Registra un abono a la cuenta de la reservaci√≥n.
+-- Cuando lo abonado cubre el anticipo, la reservaci√≥n pasa a Confirmada
 CREATE PROCEDURE sp_RegistrarAbono
     @ReservacionId INT,
     @Monto DECIMAL(10,2),
@@ -1133,15 +1133,15 @@ BEGIN
     SELECT @PagoId = Id FROM Pagos WHERE ReservacionId = @ReservacionId;
 
     IF @Estado IS NULL
-        THROW 50004, 'La reservaciÛn no existe.', 1;
+        THROW 50004, 'La reservaci√≥n no existe.', 1;
     IF @Estado NOT IN (1, 2, 3)                  -- PendientePago, Confirmada, EnCurso
-        THROW 50001, 'No se pueden registrar abonos en una reservaciÛn cancelada o completada.', 1;
+        THROW 50001, 'No se pueden registrar abonos en una reservaci√≥n cancelada o completada.', 1;
     IF @Monto <= 0
         THROW 50001, 'El monto debe ser mayor que cero.', 1;
     IF NOT EXISTS (SELECT 1 FROM MetodosPago WHERE Id = @MetodoPagoId AND Activo = 1)
-        THROW 50001, 'MÈtodo de pago no v·lido.', 1;
+        THROW 50001, 'M√©todo de pago no v√°lido.', 1;
     IF @Referencia IS NULL AND (SELECT RequiereReferencia FROM MetodosPago WHERE Id = @MetodoPagoId) = 1
-        THROW 50001, 'Este mÈtodo de pago requiere n˙mero de referencia.', 1;
+        THROW 50001, 'Este m√©todo de pago requiere n√∫mero de referencia.', 1;
     IF @Referencia IS NOT NULL AND EXISTS (SELECT 1 FROM Abonos WHERE Referencia = @Referencia)
         THROW 50002, 'Ya existe un abono con esa referencia.', 1;
 
@@ -1150,6 +1150,11 @@ BEGIN
         -- bloquea la cuenta: si llegan dos abonos a la vez, el segundo espera y ve el saldo ya actualizado
         DECLARE @Bloqueo INT;
         SELECT @Bloqueo = Id FROM Pagos WITH (UPDLOCK, HOLDLOCK) WHERE Id = @PagoId;
+        SELECT @Estado = EstadoReservacionId, @Anticipo = AnticipoRequerido
+        FROM Reservaciones WITH (UPDLOCK, HOLDLOCK) WHERE Id = @ReservacionId;
+        IF @Estado NOT IN (1, 2, 3)
+            THROW 50001, 'La reservaci√≥n ya no admite abonos.', 1;
+
 
         IF @Monto > dbo.fn_SaldoReservacion(@ReservacionId)
             THROW 50001, 'El abono es mayor que el saldo pendiente.', 1;
@@ -1159,7 +1164,7 @@ BEGIN
 
         EXEC sp_ActualizarPago @ReservacionId = @ReservacionId;
 
-        -- polÌtica de anticipo (las reservas pendientes ya apartan la habitaciÛn, no hay traslape posible)
+        -- pol√≠tica de anticipo (las reservas pendientes ya apartan la habitaci√≥n, no hay traslape posible)
         IF @Estado = 1 AND (SELECT TotalAbonado FROM Pagos WHERE Id = @PagoId) >= @Anticipo
         BEGIN
             UPDATE Reservaciones SET EstadoReservacionId = 2 WHERE Id = @ReservacionId;   -- 2 = Confirmada
@@ -1216,7 +1221,7 @@ BEGIN
         BEGIN
             UPDATE Reservaciones SET EstadoReservacionId = 1 WHERE Id = @ReservacionId;
             INSERT INTO HistorialReservacion (ReservacionId, EstadoAnteriorId, EstadoNuevoId, UsuarioId, Motivo)
-            VALUES (@ReservacionId, 2, 1, @UsuarioId, 'Abono reversado: el anticipo ya no est· cubierto');
+            VALUES (@ReservacionId, 2, 1, @UsuarioId, 'Abono reversado: el anticipo ya no est√° cubierto');
         END
 
         INSERT INTO Auditoria (UsuarioId, Accion, Entidad, EntidadId, Datos)
@@ -1230,15 +1235,15 @@ BEGIN
 END
 GO
 
--- PolÌtica de cancelaciÛn (par·metro HorasCancelacionSinCargo):
---   * con suficiente anticipaciÛn: se reembolsa todo lo abonado
---   * tarde (o el mismo dÌa): lo abonado se queda como penalizaciÛn
+-- Pol√≠tica de cancelaci√≥n (par√°metro HorasCancelacionSinCargo):
+--   * con suficiente anticipaci√≥n: se reembolsa todo lo abonado
+--   * tarde (o el mismo d√≠a): lo abonado se queda como penalizaci√≥n
 -- La cuenta queda en estado Anulada con saldo cero.
 CREATE PROCEDURE sp_CancelarReservacion
     @ReservacionId INT,
     @Motivo NVARCHAR(300),
     @UsuarioId INT = NULL,
-    @ClienteId INT = NULL                        -- si lo pide un huÈsped: solo su propia reserva
+    @ClienteId INT = NULL                        -- si lo pide un hu√©sped: solo su propia reserva
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1249,15 +1254,15 @@ BEGIN
     FROM Reservaciones WHERE Id = @ReservacionId;
 
     IF @Estado IS NULL
-        THROW 50004, 'La reservaciÛn no existe.', 1;
+        THROW 50004, 'La reservaci√≥n no existe.', 1;
     IF @ClienteId IS NOT NULL AND @ClienteId <> @Dueno
         THROW 50001, 'No puede cancelar reservaciones de otro cliente.', 1;
     IF @Estado NOT IN (1, 2)
         THROW 50001, 'Solo se pueden cancelar reservaciones pendientes o confirmadas.', 1;
     IF @Motivo IS NULL OR @Motivo = ''
-        THROW 50001, 'Debe indicar el motivo de la cancelaciÛn.', 1;
+        THROW 50001, 'Debe indicar el motivo de la cancelaci√≥n.', 1;
 
-    -- fecha y hora lÌmite para cancelar sin cargo = llegada (dÌa + hora de check-in) menos X horas
+    -- fecha y hora l√≠mite para cancelar sin cargo = llegada (d√≠a + hora de check-in) menos X horas
     DECLARE @Llegada DATETIME = CAST(@Inicio AS DATETIME) + CAST(CAST(dbo.fn_Parametro('HoraCheckIn') AS TIME) AS DATETIME);
     DECLARE @Limite DATETIME = DATEADD(HOUR, -CAST(dbo.fn_Parametro('HorasCancelacionSinCargo') AS INT), @Llegada);
     DECLARE @Reembolsa BIT = CASE WHEN GETDATE() <= @Limite THEN 1 ELSE 0 END;
@@ -1273,7 +1278,7 @@ BEGIN
             FROM Abonos a INNER JOIN Pagos p ON p.Id = a.PagoId
             WHERE p.ReservacionId = @ReservacionId AND a.Estado = 'Confirmado';
 
-            UPDATE a SET Estado = 'Reembolsado', MotivoReverso = 'CancelaciÛn sin cargo: ' + @Motivo
+            UPDATE a SET Estado = 'Reembolsado', MotivoReverso = 'Cancelaci√≥n sin cargo: ' + @Motivo
             FROM Abonos a INNER JOIN Pagos p ON p.Id = a.PagoId
             WHERE p.ReservacionId = @ReservacionId AND a.Estado = 'Confirmado';
         END
@@ -1285,7 +1290,7 @@ BEGIN
 
         INSERT INTO Auditoria (UsuarioId, Accion, Entidad, EntidadId, Datos)
         VALUES (@UsuarioId, 'CancelarReservacion', 'Reservacion', @ReservacionId,
-                @Motivo + CASE WHEN @Reembolsa = 1 THEN ' (con reembolso)' ELSE ' (con penalizaciÛn)' END);
+                @Motivo + CASE WHEN @Reembolsa = 1 THEN ' (con reembolso)' ELSE ' (con penalizaci√≥n)' END);
         COMMIT;
 
         SELECT @Reembolsa AS ConReembolso, @MontoReembolso AS MontoReembolsado,
@@ -1307,7 +1312,7 @@ CREATE PROCEDURE sp_ModificarReservacion
     @Adultos INT,
     @Ninos INT = 0,
     @UsuarioId INT = NULL,
-    @ClienteId INT = NULL                        -- si lo pide un huÈsped: solo su propia reserva
+    @ClienteId INT = NULL                        -- si lo pide un hu√©sped: solo su propia reserva
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1318,7 +1323,7 @@ BEGIN
     FROM Reservaciones WHERE Id = @ReservacionId;
 
     IF @Estado IS NULL
-        THROW 50004, 'La reservaciÛn no existe.', 1;
+        THROW 50004, 'La reservaci√≥n no existe.', 1;
     IF @ClienteId IS NOT NULL AND @ClienteId <> @Dueno
         THROW 50001, 'No puede modificar reservaciones de otro cliente.', 1;
     IF @Estado NOT IN (1, 2)
@@ -1328,7 +1333,7 @@ BEGIN
     IF @Inicio < CAST(GETDATE() AS DATE)
         THROW 50001, 'No se puede reservar en fechas pasadas.', 1;
     IF DATEDIFF(DAY, @Inicio, @Fin) > CAST(dbo.fn_Parametro('MaxNochesPorReserva') AS INT)
-        THROW 50001, 'La reservaciÛn supera el m·ximo de noches permitido.', 1;
+        THROW 50001, 'La reservaci√≥n supera el m√°ximo de noches permitido.', 1;
 
     DECLARE @HabitacionId INT, @TipoId INT, @CapAdultos INT, @CapTotal INT;
     SELECT TOP 1 @HabitacionId = rh.HabitacionId, @TipoId = t.Id,
@@ -1339,9 +1344,9 @@ BEGIN
     WHERE rh.ReservacionId = @ReservacionId;
 
     IF @Adultos <= 0 OR @Ninos < 0 OR @Adultos > @CapAdultos OR @Adultos + @Ninos > @CapTotal
-        THROW 50001, 'La cantidad de personas no es v·lida para la capacidad de la habitaciÛn.', 1;
+        THROW 50001, 'La cantidad de personas no es v√°lida para la capacidad de la habitaci√≥n.', 1;
 
-    -- conserva el descuento que ya tenÌa; si no tenÌa, usa el del cliente
+    -- conserva el descuento que ya ten√≠a; si no ten√≠a, usa el del cliente
     IF @DescuentoId IS NULL
         SELECT @DescuentoId = DescuentoId FROM Clientes WHERE Id = @Dueno;
 
@@ -1351,7 +1356,7 @@ BEGIN
         SELECT @Bloqueo = Id FROM Habitaciones WITH (UPDLOCK, HOLDLOCK) WHERE Id = @HabitacionId;
 
         IF dbo.fn_HabitacionDisponible(@HabitacionId, @Inicio, @Fin, @ReservacionId) = 0
-            THROW 50002, 'La habitaciÛn no est· disponible en las nuevas fechas.', 1;
+            THROW 50002, 'La habitaci√≥n no est√° disponible en las nuevas fechas.', 1;
 
         DECLARE @Subtotal DECIMAL(10,2) = dbo.fn_CostoHospedaje(@TipoId, @Inicio, @Fin, @Adultos + @Ninos);
         DECLARE @Descuento DECIMAL(10,2) = dbo.fn_MontoDescuento(@DescuentoId, @Subtotal, 'Hospedaje');
@@ -1381,7 +1386,7 @@ BEGIN
         INSERT INTO HistorialReservacion (ReservacionId, EstadoAnteriorId, EstadoNuevoId, UsuarioId, Motivo)
         VALUES (@ReservacionId, @Estado, @NuevoEstado, @UsuarioId,
                 'Modificada: ' + CONVERT(VARCHAR(10), @Inicio, 23) + ' a ' + CONVERT(VARCHAR(10), @Fin, 23)
-                + ', ' + CAST(@Adultos AS VARCHAR) + ' adultos y ' + CAST(@Ninos AS VARCHAR) + ' niÒos');
+                + ', ' + CAST(@Adultos AS VARCHAR) + ' adultos y ' + CAST(@Ninos AS VARCHAR) + ' ni√±os');
 
         INSERT INTO Auditoria (UsuarioId, Accion, Entidad, EntidadId, Datos)
         VALUES (@UsuarioId, 'ModificarReservacion', 'Reservacion', @ReservacionId, CAST(@Total AS VARCHAR(20)));
@@ -1400,7 +1405,7 @@ BEGIN
 END
 GO
 
--- Ajuste autorizado sobre la cuenta (cargo extra o rebaja), con justificaciÛn y supervisor que lo aprueba
+-- Ajuste autorizado sobre la cuenta (cargo extra o rebaja), con justificaci√≥n y supervisor que lo aprueba
 CREATE PROCEDURE sp_RegistrarAjuste
     @ReservacionId INT,
     @Monto DECIMAL(10,2),                        -- positivo = cargo, negativo = rebaja
@@ -1417,7 +1422,7 @@ BEGIN
     IF @Monto = 0
         THROW 50001, 'El monto del ajuste no puede ser cero.', 1;
     IF @Motivo IS NULL OR @Motivo = ''
-        THROW 50001, 'Debe indicar la justificaciÛn del ajuste.', 1;
+        THROW 50001, 'Debe indicar la justificaci√≥n del ajuste.', 1;
     IF NOT EXISTS (SELECT 1 FROM vw_UsuarioPermisos WHERE UsuarioId = @AutorizadoPorId AND Permiso = 'Ajustes.Autorizar')
         THROW 50001, 'El usuario que autoriza no tiene permiso para autorizar ajustes.', 1;
 
@@ -1450,7 +1455,7 @@ GO
 
 --  Check-in / Check-out 
 
--- Cambia el estado de una habitaciÛn a mano (limpieza terminada, mantenimiento, bloqueo).
+-- Cambia el estado de una habitaci√≥n a mano (limpieza terminada, mantenimiento, bloqueo).
 -- Reservada y Ocupada no se ponen a mano: las asigna el sistema.
 CREATE PROCEDURE sp_CambiarEstadoHabitacion
     @HabitacionId INT,
@@ -1463,17 +1468,17 @@ BEGIN
     SET XACT_ABORT ON;
 
     IF NOT EXISTS (SELECT 1 FROM Habitaciones WHERE Id = @HabitacionId AND Activo = 1)
-        THROW 50004, 'La habitaciÛn no existe o est· desactivada.', 1;
+        THROW 50004, 'La habitaci√≥n no existe o est√° desactivada.', 1;
     IF @EstadoHabitacionId NOT IN (1, 4, 5, 6)   -- Disponible, EnLimpieza, EnMantenimiento, Bloqueada
         THROW 50001, 'Los estados Reservada y Ocupada los asigna el sistema.', 1;
     IF EXISTS (SELECT 1 FROM ReservacionHabitaciones rh INNER JOIN Reservaciones r ON r.Id = rh.ReservacionId
                WHERE rh.HabitacionId = @HabitacionId AND r.EstadoReservacionId = 3)   -- 3 = EnCurso
-        THROW 50002, 'La habitaciÛn tiene un huÈsped hospedado; primero debe hacerse el check-out.', 1;
+        THROW 50002, 'La habitaci√≥n tiene un hu√©sped hospedado; primero debe hacerse el check-out.', 1;
     IF @EstadoHabitacionId IN (5, 6) AND (@Motivo IS NULL OR @Motivo = '')
         THROW 50001, 'Debe indicar el motivo del mantenimiento o bloqueo.', 1;
 
     BEGIN TRANSACTION;
-        EXEC sp_set_session_context N'UsuarioId', @UsuarioId;   -- los usa el trigger de la bit·cora
+        EXEC sp_set_session_context N'UsuarioId', @UsuarioId;   -- los usa el trigger de la bit√°cora
         EXEC sp_set_session_context N'Motivo', @Motivo;
 
         UPDATE Habitaciones SET EstadoHabitacionId = @EstadoHabitacionId WHERE Id = @HabitacionId;
@@ -1485,7 +1490,7 @@ BEGIN
                 (SELECT Nombre FROM EstadosHabitacion WHERE Id = @EstadoHabitacionId));
     COMMIT;
 
-    -- si queda fuera de servicio, devuelve las reservas futuras afectadas para que recepciÛn las reubique
+    -- si queda fuera de servicio, devuelve las reservas futuras afectadas para que recepci√≥n las reubique
     IF @EstadoHabitacionId IN (5, 6)
         SELECT r.Id AS ReservacionId, r.Codigo, r.FechaInicio, r.FechaFin
         FROM ReservacionHabitaciones rh
@@ -1509,15 +1514,15 @@ BEGIN
     SELECT @Estado = EstadoReservacionId, @Inicio = FechaInicio, @Fin = FechaFin FROM Reservaciones WHERE Id = @ReservacionId;
 
     IF @Estado IS NULL
-        THROW 50004, 'La reservaciÛn no existe.', 1;
+        THROW 50004, 'La reservaci√≥n no existe.', 1;
     IF @Estado IN (4, 5)
-        THROW 50001, 'No se puede hacer check-in de una reservaciÛn completada o cancelada.', 1;
+        THROW 50001, 'No se puede hacer check-in de una reservaci√≥n completada o cancelada.', 1;
     IF @Estado = 3
-        THROW 50002, 'La reservaciÛn ya tiene check-in.', 1;
+        THROW 50002, 'La reservaci√≥n ya tiene check-in.', 1;
     IF @Estado = 1
-        THROW 50001, 'La reservaciÛn no est· confirmada: falta el anticipo.', 1;
+        THROW 50001, 'La reservaci√≥n no est√° confirmada: falta el anticipo.', 1;
     IF @Hoy < @Inicio OR @Hoy >= @Fin
-        THROW 50001, 'El check-in solo se puede hacer dentro de las fechas de la reservaciÛn.', 1;
+        THROW 50001, 'El check-in solo se puede hacer dentro de las fechas de la reservaci√≥n.', 1;
 
     DECLARE @HoraCheckIn TIME = CAST(dbo.fn_Parametro('HoraCheckIn') AS TIME);
     IF @Hoy = @Inicio AND CAST(GETDATE() AS TIME) < @HoraCheckIn AND @AutorizarAnticipado = 0
@@ -1529,16 +1534,16 @@ BEGIN
 
     IF EXISTS (SELECT 1 FROM ReservacionHabitaciones rh INNER JOIN Habitaciones h ON h.Id = rh.HabitacionId
                WHERE rh.ReservacionId = @ReservacionId AND h.EstadoHabitacionId NOT IN (1, 2))  -- Disponible o Reservada
-        THROW 50002, 'La habitaciÛn todavÌa no est· lista (ocupada, en limpieza o fuera de servicio).', 1;
+        THROW 50002, 'La habitaci√≥n todav√≠a no est√° lista (ocupada, en limpieza o fuera de servicio).', 1;
 
     BEGIN TRANSACTION;
     BEGIN TRY
-        EXEC sp_set_session_context N'UsuarioId', @UsuarioId;   -- para la bit·cora de la habitaciÛn
+        EXEC sp_set_session_context N'UsuarioId', @UsuarioId;   -- para la bit√°cora de la habitaci√≥n
         EXEC sp_set_session_context N'Motivo', N'Check-in';
 
         INSERT INTO Estadias (ReservacionId, CheckInReal, UsuarioCheckInId, CodigoAcceso)
         VALUES (@ReservacionId, GETDATE(), @UsuarioId,
-                RIGHT('000000' + CAST(ABS(CHECKSUM(NEWID())) % 1000000 AS VARCHAR), 6));  -- cÛdigo de 6 dÌgitos
+                RIGHT('000000' + CAST(ABS(CHECKSUM(NEWID())) % 1000000 AS VARCHAR), 6));  -- c√≥digo de 6 d√≠gitos
 
         UPDATE Reservaciones SET EstadoReservacionId = 3 WHERE Id = @ReservacionId;   -- 3 = EnCurso
 
@@ -1575,7 +1580,7 @@ BEGIN
     SET XACT_ABORT ON;
 
     IF NOT EXISTS (SELECT 1 FROM Reservaciones WHERE Id = @ReservacionId AND EstadoReservacionId = 3)
-        THROW 50001, 'Solo se registran cargos a huÈspedes con estadÌa en curso.', 1;
+        THROW 50001, 'Solo se registran cargos a hu√©spedes con estad√≠a en curso.', 1;
     IF @Monto <= 0
         THROW 50001, 'El monto debe ser mayor que cero.', 1;
 
@@ -1590,7 +1595,7 @@ END
 GO
 
 -- 1) cobra late check-out si sale tarde  2) exige saldo en cero
--- 3) cierra la estadÌa, la habitaciÛn pasa a En Limpieza y se emite la factura
+-- 3) cierra la estad√≠a, la habitaci√≥n pasa a En Limpieza y se emite la factura
 CREATE PROCEDURE sp_CheckOut
     @ReservacionId INT,
     @UsuarioId INT
@@ -1604,14 +1609,14 @@ BEGIN
     WHERE Id = @ReservacionId AND EstadoReservacionId = 3;
 
     IF @FechaFin IS NULL
-        THROW 50001, 'No se puede hacer check-out: la reservaciÛn no est· En Curso (no tiene check-in).', 1;
+        THROW 50001, 'No se puede hacer check-out: la reservaci√≥n no est√° En Curso (no tiene check-in).', 1;
 
-    -- todos los pedidos cargados a la habitaciÛn deben estar entregados o cancelados
+    -- todos los pedidos cargados a la habitaci√≥n deben estar entregados o cancelados
     IF EXISTS (SELECT 1 FROM PedidosRestaurante p INNER JOIN EstadosPedido e ON e.Id = p.EstadoPedidoId
                WHERE p.ReservacionId = @ReservacionId AND p.CargoAHabitacion = 1 AND e.EsFinal = 0)
-        THROW 50001, 'El huÈsped tiene pedidos cargados a la habitaciÛn sin entregar o cancelar.', 1;
+        THROW 50001, 'El hu√©sped tiene pedidos cargados a la habitaci√≥n sin entregar o cancelar.', 1;
 
-    -- late check-out: despuÈs de la hora lÌmite se cobra un % de una noche (una sola vez)
+    -- late check-out: despu√©s de la hora l√≠mite se cobra un % de una noche (una sola vez)
     DECLARE @Ahora DATETIME = GETDATE();
     IF (CAST(@Ahora AS DATE) > @FechaFin
         OR (CAST(@Ahora AS DATE) = @FechaFin AND CAST(@Ahora AS TIME) > CAST(dbo.fn_Parametro('HoraCheckOut') AS TIME)))
@@ -1620,23 +1625,23 @@ BEGIN
         DECLARE @MontoLate DECIMAL(10,2) = ROUND(@Subtotal / (SELECT DATEDIFF(DAY, FechaInicio, FechaFin) FROM Reservaciones WHERE Id = @ReservacionId)
                                                  * CAST(dbo.fn_Parametro('PorcentajeLateCheckout') AS DECIMAL(10,2)) / 100, 2);
         INSERT INTO CargosAdicionales (ReservacionId, Concepto, Monto, Impuesto, EsLateCheckout, UsuarioId)
-        VALUES (@ReservacionId, 'Salida tardÌa (late check-out)', @MontoLate,
+        VALUES (@ReservacionId, 'Salida tard√≠a (late check-out)', @MontoLate,
                 ROUND(@MontoLate * CAST(dbo.fn_Parametro('IVA') AS DECIMAL(10,2)) / 100, 2), 1, @UsuarioId);
 
         EXEC sp_ActualizarPago @ReservacionId = @ReservacionId;
     END
 
-    -- si queda saldo no se libera la cuenta (el cargo de late check-out sÌ queda guardado)
+    -- si queda saldo no se libera la cuenta (el cargo de late check-out s√≠ queda guardado)
     DECLARE @Saldo DECIMAL(10,2) = dbo.fn_SaldoReservacion(@ReservacionId);
     IF @Saldo > 0
     BEGIN
-        DECLARE @Msg NVARCHAR(200) = 'El huÈsped tiene un saldo pendiente de ' + CAST(@Saldo AS VARCHAR(20)) + '. Debe pagarlo antes del check-out.';
+        DECLARE @Msg NVARCHAR(200) = 'El hu√©sped tiene un saldo pendiente de ' + CAST(@Saldo AS VARCHAR(20)) + '. Debe pagarlo antes del check-out.';
         THROW 50003, @Msg, 1;
     END
-    -- saldo a favor (ej: se cancelÛ un pedido ya pagado): hay que reversar el abono sobrante primero
+    -- saldo a favor (ej: se cancel√≥ un pedido ya pagado): hay que reversar el abono sobrante primero
     IF @Saldo < 0
     BEGIN
-        DECLARE @MsgFavor NVARCHAR(200) = 'El huÈsped tiene un saldo a favor de ' + CAST(-@Saldo AS VARCHAR(20)) + '. Reverse el abono sobrante antes del check-out.';
+        DECLARE @MsgFavor NVARCHAR(200) = 'El hu√©sped tiene un saldo a favor de ' + CAST(-@Saldo AS VARCHAR(20)) + '. Reverse el abono sobrante antes del check-out.';
         THROW 50003, @MsgFavor, 1;
     END
 
@@ -1687,7 +1692,7 @@ BEGIN
         --  Factura: detalle 
         -- hospedaje
         INSERT INTO FacturaDetalles (FacturaId, TipoConcepto, Descripcion, Cantidad, PrecioUnitario, Subtotal)
-        SELECT @FacturaId, 'Hospedaje', 'HabitaciÛn ' + h.Numero + ' - ' + t.Nombre,
+        SELECT @FacturaId, 'Hospedaje', 'Habitaci√≥n ' + h.Numero + ' - ' + t.Nombre,
                DATEDIFF(DAY, rh.FechaInicio, rh.FechaFin),
                ROUND(rh.Subtotal / DATEDIFF(DAY, rh.FechaInicio, rh.FechaFin), 2), rh.Subtotal
         FROM ReservacionHabitaciones rh
@@ -1700,7 +1705,7 @@ BEGIN
         SELECT @FacturaId, 'CargoAdicional', Concepto, 1, Monto, Monto
         FROM CargosAdicionales WHERE ReservacionId = @ReservacionId;
 
-        -- cada platillo consumido y cargado a la habitaciÛn
+        -- cada platillo consumido y cargado a la habitaci√≥n
         INSERT INTO FacturaDetalles (FacturaId, TipoConcepto, Descripcion, Cantidad, PrecioUnitario, Subtotal)
         SELECT @FacturaId, 'Restaurante', pl.Nombre + ' (pedido #' + CAST(p.Id AS VARCHAR) + ', ' + p.Modalidad + ')',
                d.Cantidad, d.PrecioUnitario, d.Subtotal
@@ -1764,7 +1769,7 @@ BEGIN
         Total = @Subtotal - @Descuento + @Recargo + @Impuestos
     WHERE Id = @PedidoId;
 
-    -- actualiza la cuenta donde se cobra el pedido: la de la reservaciÛn o la del propio pedido
+    -- actualiza la cuenta donde se cobra el pedido: la de la reservaci√≥n o la del propio pedido
     DECLARE @ReservacionId INT = (SELECT ReservacionId FROM PedidosRestaurante WHERE Id = @PedidoId AND CargoAHabitacion = 1);
     IF @ReservacionId IS NOT NULL
         EXEC sp_ActualizarPago @ReservacionId = @ReservacionId;
@@ -1773,7 +1778,7 @@ BEGIN
 END
 GO
 
--- Crea el pedido (vacÌo). Room service o cargo a habitaciÛn exigen estadÌa activa
+-- Crea el pedido (vac√≠o). Room service o cargo a habitaci√≥n exigen estad√≠a activa
 CREATE PROCEDURE sp_CrearPedido
     @ClienteId INT,
     @Modalidad NVARCHAR(20),
@@ -1781,7 +1786,7 @@ CREATE PROCEDURE sp_CrearPedido
     @FechaHoraDeseada DATETIME = NULL,
     @Instrucciones NVARCHAR(300) = NULL,
     @UsuarioId INT = NULL,
-    @CodigoDescuento NVARCHAR(20) = NULL         -- cÛdigo promocional opcional (ej: HAPPY20)
+    @CodigoDescuento NVARCHAR(20) = NULL         -- c√≥digo promocional opcional (ej: HAPPY20)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1789,17 +1794,17 @@ BEGIN
 
     IF NOT EXISTS (SELECT 1 FROM Clientes c INNER JOIN EstadosUsuario e ON e.Id = c.EstadoUsuarioId
                    WHERE c.Id = @ClienteId AND e.PermiteAcceso = 1)
-        THROW 50001, 'El cliente no existe o no est· activo.', 1;
+        THROW 50001, 'El cliente no existe o no est√° activo.', 1;
     IF @Modalidad NOT IN ('RoomService', 'Mesa', 'Piscina')
-        THROW 50001, 'Modalidad no v·lida (RoomService, Mesa o Piscina).', 1;
+        THROW 50001, 'Modalidad no v√°lida (RoomService, Mesa o Piscina).', 1;
 
-    -- el cÛdigo promocional tiene prioridad sobre el descuento fijo del cliente
+    -- el c√≥digo promocional tiene prioridad sobre el descuento fijo del cliente
     DECLARE @DescuentoId INT;
     IF @CodigoDescuento IS NOT NULL
     BEGIN
         SET @DescuentoId = dbo.fn_DescuentoValido(@CodigoDescuento, 'Restaurante');
         IF @DescuentoId IS NULL
-            THROW 50001, 'El cÛdigo de descuento no existe, est· vencido o no aplica al restaurante.', 1;
+            THROW 50001, 'El c√≥digo de descuento no existe, est√° vencido o no aplica al restaurante.', 1;
     END
     ELSE
         SELECT @DescuentoId = DescuentoId FROM Clientes WHERE Id = @ClienteId;
@@ -1814,7 +1819,7 @@ BEGIN
         WHERE r.ClienteId = @ClienteId AND r.EstadoReservacionId = 3;   -- 3 = EnCurso
 
         IF @ReservacionId IS NULL
-            THROW 50001, 'El cliente no tiene una estadÌa activa: no se puede cargar a la habitaciÛn ni pedir room service.', 1;
+            THROW 50001, 'El cliente no tiene una estad√≠a activa: no se puede cargar a la habitaci√≥n ni pedir room service.', 1;
     END
 
     BEGIN TRANSACTION;
@@ -1827,7 +1832,7 @@ BEGIN
 
         INSERT INTO HistorialEstadoPedido (PedidoId, EstadoPedidoId, UsuarioId) VALUES (@PedidoId, 1, @UsuarioId);
 
-        -- si no se carga a la habitaciÛn, el pedido tiene su propia cuenta
+        -- si no se carga a la habitaci√≥n, el pedido tiene su propia cuenta
         IF @CargarAHabitacion = 0
             INSERT INTO Pagos (ClienteId, PedidoId) VALUES (@ClienteId, @PedidoId);
     COMMIT;
@@ -1855,7 +1860,7 @@ BEGIN
         THROW 50001, 'La cantidad debe ser mayor que cero.', 1;
     IF NOT EXISTS (SELECT 1 FROM Platillos pl INNER JOIN CategoriasPlatillo c ON c.Id = pl.CategoriaId
                    WHERE pl.Id = @PlatilloId AND pl.Activo = 1 AND pl.Disponible = 1 AND c.Activo = 1)
-        THROW 50001, 'El platillo no est· disponible.', 1;
+        THROW 50001, 'El platillo no est√° disponible.', 1;
 
     BEGIN TRANSACTION;
         -- si el platillo ya estaba en el pedido se suma la cantidad
@@ -1870,7 +1875,7 @@ BEGIN
 END
 GO
 
--- El pedido solo avanza (seg˙n el Orden de EstadosPedido).
+-- El pedido solo avanza (seg√∫n el Orden de EstadosPedido).
 -- Solo se cancela en los estados con PermiteCancelar = 1 (Pendiente, Confirmado)
 CREATE PROCEDURE sp_CambiarEstadoPedido
     @PedidoId INT,
@@ -1896,7 +1901,7 @@ BEGIN
     IF @EsFinal = 1
         THROW 50001, 'El pedido ya fue entregado o cancelado.', 1;
     IF @NuevoNombre = 'Cancelado' AND @PermiteCancelar = 0
-        THROW 50001, 'El pedido ya est· en preparaciÛn y no se puede cancelar.', 1;
+        THROW 50001, 'El pedido ya est√° en preparaci√≥n y no se puede cancelar.', 1;
     IF @NuevoNombre = 'Cancelado' AND dbo.fn_PedidoFacturado(@PedidoId) = 1
         THROW 50001, 'El pedido ya fue pagado o facturado y no se puede cancelar.', 1;
     IF @NuevoNombre <> 'Cancelado' AND @NuevoOrden <= @OrdenActual
@@ -1916,7 +1921,7 @@ BEGIN
 END
 GO
 
--- Pago de un pedido que NO se cargÛ a la habitaciÛn: registra el abono por el total y emite su factura
+-- Pago de un pedido que NO se carg√≥ a la habitaci√≥n: registra el abono por el total y emite su factura
 CREATE PROCEDURE sp_PagarPedido
     @PedidoId INT,
     @MetodoPagoId INT,
@@ -1935,17 +1940,17 @@ BEGIN
     IF @Total IS NULL
         THROW 50004, 'El pedido no existe.', 1;
     IF @CargoHab = 1
-        THROW 50001, 'Este pedido se cargÛ a la habitaciÛn; se paga en el check-out.', 1;
+        THROW 50001, 'Este pedido se carg√≥ a la habitaci√≥n; se paga en el check-out.', 1;
     IF @Estado = 7
-        THROW 50001, 'El pedido est· cancelado.', 1;
+        THROW 50001, 'El pedido est√° cancelado.', 1;
     IF @Total = 0
         THROW 50001, 'El pedido no tiene platillos.', 1;
     IF EXISTS (SELECT 1 FROM Facturas WHERE PedidoId = @PedidoId)
         THROW 50002, 'El pedido ya fue pagado.', 1;
     IF NOT EXISTS (SELECT 1 FROM MetodosPago WHERE Id = @MetodoPagoId AND Activo = 1)
-        THROW 50001, 'MÈtodo de pago no v·lido.', 1;
+        THROW 50001, 'M√©todo de pago no v√°lido.', 1;
     IF @Referencia IS NULL AND (SELECT RequiereReferencia FROM MetodosPago WHERE Id = @MetodoPagoId) = 1
-        THROW 50001, 'Este mÈtodo de pago requiere n˙mero de referencia.', 1;
+        THROW 50001, 'Este m√©todo de pago requiere n√∫mero de referencia.', 1;
     IF @Referencia IS NOT NULL AND EXISTS (SELECT 1 FROM Abonos WHERE Referencia = @Referencia)
         THROW 50002, 'Ya existe un abono con esa referencia.', 1;
 
@@ -2026,7 +2031,7 @@ BEGIN
         IF @ClienteId IS NULL SELECT @ClienteId = Id FROM Clientes WHERE Email = @Remitente;
     END
     ELSE
-        THROW 50001, 'La direcciÛn debe ser Enviado o Recibido.', 1;
+        THROW 50001, 'La direcci√≥n debe ser Enviado o Recibido.', 1;
 
     IF @CorreoRespuestaId IS NOT NULL
        AND NOT EXISTS (SELECT 1 FROM Correos WHERE Id = @CorreoRespuestaId AND Direccion = 'Recibido')
@@ -2051,8 +2056,8 @@ BEGIN
 END
 GO
 
--- La API lo llama despuÈs de intentar enviar por SMTP.
--- Si falla se queda Pendiente para reintentar; al llegar al m·ximo de intentos pasa a Fallido.
+-- La API lo llama despu√©s de intentar enviar por SMTP.
+-- Si falla se queda Pendiente para reintentar; al llegar al m√°ximo de intentos pasa a Fallido.
 CREATE PROCEDURE sp_ActualizarEstadoCorreo
     @CorreoId INT,
     @Exito BIT,
@@ -2062,7 +2067,7 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     IF NOT EXISTS (SELECT 1 FROM Correos WHERE Id = @CorreoId AND Direccion = 'Enviado' AND EstadoCorreoId = 1)
-        THROW 50001, 'El correo no existe o no est· pendiente de envÌo.', 1;
+        THROW 50001, 'El correo no existe o no est√° pendiente de env√≠o.', 1;
 
     DECLARE @MaxIntentos INT = CAST(dbo.fn_Parametro('MaxIntentosCorreo') AS INT);
 
@@ -2086,16 +2091,16 @@ GO
 
 
 INSERT INTO TiposIdentificacion (Nombre, Formato) VALUES
-('CÈdula de identidad', '0-0000-0000'),
+('C√©dula de identidad', '0-0000-0000'),
 ('DNI', '00000000'),
 ('Pasaporte', NULL);
 
 INSERT INTO EstadosUsuario (Id, Nombre, Descripcion, PermiteAcceso) VALUES
 (1, 'Activo', 'Puede usar el sistema con normalidad', 1),
-(2, 'Inactivo', 'Dado de baja (borrado lÛgico)', 0),
+(2, 'Inactivo', 'Dado de baja (borrado l√≥gico)', 0),
 (3, 'Bloqueado', 'Bloqueado por intentos fallidos o por seguridad', 0),
 (4, 'Suspendido', 'Suspendido temporalmente por un administrador', 0),
-(5, 'PendienteVerificacion', 'A˙n no confirma su correo', 0);
+(5, 'PendienteVerificacion', 'A√∫n no confirma su correo', 0);
 
 INSERT INTO EstadosHabitacion (Id, Nombre, PermiteReservar) VALUES
 (1, 'Disponible', 1),
@@ -2131,12 +2136,12 @@ INSERT INTO EstadosPago (Id, Nombre) VALUES
 (4, 'Anulada');          -- reserva o pedido cancelado (cuenta cerrada)
 
 INSERT INTO TiposCorreo (Id, Nombre, Descripcion) VALUES
-(1, 'ConfirmacionReservacion', 'Se envÌa al crear o confirmar una reservaciÛn'),
-(2, 'CancelacionReservacion', 'Aviso de reservaciÛn cancelada'),
-(3, 'Factura', 'Factura electrÛnica despuÈs del check-out o del pago'),
-(4, 'RecuperarContrasena', 'Enlace para cambiar la contraseÒa'),
+(1, 'ConfirmacionReservacion', 'Se env√≠a al crear o confirmar una reservaci√≥n'),
+(2, 'CancelacionReservacion', 'Aviso de reservaci√≥n cancelada'),
+(3, 'Factura', 'Factura electr√≥nica despu√©s del check-out o del pago'),
+(4, 'RecuperarContrasena', 'Enlace para cambiar la contrase√±a'),
 (5, 'VerificacionCuenta', 'Enlace para confirmar el correo de una cuenta nueva'),
-(6, 'RecordatorioLlegada', 'Recordatorio un dÌa antes del check-in'),
+(6, 'RecordatorioLlegada', 'Recordatorio un d√≠a antes del check-in'),
 (7, 'ConsultaCliente', 'Correo que escribe un cliente al hotel'),
 (8, 'RespuestaConsulta', 'Respuesta del hotel a una consulta');
 
@@ -2144,45 +2149,45 @@ INSERT INTO EstadosCorreo (Id, Nombre) VALUES
 (1, 'Pendiente'),        -- registrado, falta enviarlo
 (2, 'Enviado'),
 (3, 'Fallido'),          -- se agotaron los intentos
-(4, 'Recibido'),         -- correo que llegÛ al hotel
-(5, 'Respondido');       -- correo recibido que ya se contestÛ
+(4, 'Recibido'),         -- correo que lleg√≥ al hotel
+(5, 'Respondido');       -- correo recibido que ya se contest√≥
 
 INSERT INTO Parametros (Clave, Valor, TipoDato, Descripcion) VALUES
 ('NombreHotel', 'Hotel BD', 'Texto', 'Nombre comercial del hotel'),
 ('IVA', '16', 'Decimal', 'Porcentaje de impuesto (16 o 21)'),
-('PorcentajeAnticipo', '30', 'Decimal', '% mÌnimo pagado para confirmar una reservaciÛn'),
+('PorcentajeAnticipo', '30', 'Decimal', '% m√≠nimo pagado para confirmar una reservaci√≥n'),
 ('HoraCheckIn', '15:00', 'Hora', 'Hora desde la que se puede hacer check-in'),
-('HoraCheckOut', '12:00', 'Hora', 'Hora lÌmite de salida'),
+('HoraCheckOut', '12:00', 'Hora', 'Hora l√≠mite de salida'),
 ('PorcentajeLateCheckout', '50', 'Decimal', '% de una noche que se cobra por salir tarde'),
-('RecargoFinDeSemana', '15', 'Decimal', '% extra en las noches de viernes y s·bado'),
-('RecargoRoomService', '10', 'Decimal', '% extra por llevar el pedido a la habitaciÛn'),
-('MaxNochesPorReserva', '30', 'Entero', 'M·ximo de noches en una sola reservaciÛn'),
-('PrefijoReservacion', 'HOT', 'Texto', 'Prefijo del cÛdigo de reservaciÛn'),
-('CorreoHotel', 'reservas@hotelbd.com', 'Texto', 'Correo desde el que se envÌan y reciben los mensajes'),
-('MaxIntentosCorreo', '3', 'Entero', 'Intentos de envÌo antes de marcar un correo como Fallido'),
-('HorasCancelacionSinCargo', '48', 'Entero', 'Cancelando con m·s horas de anticipaciÛn se reembolsa lo abonado'),
-('MinutosTokenRecuperacion', '30', 'Entero', 'Vigencia del cÛdigo para recuperar la contraseÒa'),
+('RecargoFinDeSemana', '15', 'Decimal', '% extra en las noches de viernes y s√°bado'),
+('RecargoRoomService', '10', 'Decimal', '% extra por llevar el pedido a la habitaci√≥n'),
+('MaxNochesPorReserva', '30', 'Entero', 'M√°ximo de noches en una sola reservaci√≥n'),
+('PrefijoReservacion', 'HOT', 'Texto', 'Prefijo del c√≥digo de reservaci√≥n'),
+('CorreoHotel', 'reservas@hotelbd.com', 'Texto', 'Correo desde el que se env√≠an y reciben los mensajes'),
+('MaxIntentosCorreo', '3', 'Entero', 'Intentos de env√≠o antes de marcar un correo como Fallido'),
+('HorasCancelacionSinCargo', '48', 'Entero', 'Cancelando con m√°s horas de anticipaci√≥n se reembolsa lo abonado'),
+('MinutosTokenRecuperacion', '30', 'Entero', 'Vigencia del c√≥digo para recuperar la contrase√±a'),
 ('HorasTokenVerificacion', '24', 'Entero', 'Vigencia del enlace para verificar el correo');
 
 INSERT INTO Temporadas (Nombre, FechaInicio, FechaFin, PorcentajeRecargo) VALUES
-('Navidad y AÒo Nuevo', '2026-12-15', '2027-01-06', 25),
+('Navidad y A√±o Nuevo', '2026-12-15', '2027-01-06', 25),
 ('Semana Santa', '2027-03-21', '2027-03-28', 20),
 ('Verano', '2027-06-15', '2027-08-31', 15);
 
 INSERT INTO Descuentos (Nombre, Codigo, Tipo, Valor, AplicaA, FechaInicio, FechaFin) VALUES
 ('Cliente frecuente', NULL, 'Porcentaje', 10, 'Ambos', NULL, NULL),
 ('Convenio empresarial', NULL, 'Porcentaje', 15, 'Hospedaje', NULL, NULL),
-('PromociÛn de bienvenida', 'BIENVENIDA', 'MontoFijo', 20, 'Hospedaje', '2026-01-01', '2027-12-31'),
+('Promoci√≥n de bienvenida', 'BIENVENIDA', 'MontoFijo', 20, 'Hospedaje', '2026-01-01', '2027-12-31'),
 ('Happy hour restaurante', 'HAPPY20', 'Porcentaje', 20, 'Restaurante', '2026-01-01', '2027-12-31');
 
 -- ---------- Roles y permisos ----------
 INSERT INTO Roles (Nombre, Descripcion) VALUES
-('Admin', 'Usuarios, roles, cat·logos, par·metros, reportes y auditorÌa'),
+('Admin', 'Usuarios, roles, cat√°logos, par√°metros, reportes y auditor√≠a'),
 ('Recepcionista', 'Clientes, habitaciones, reservaciones, check-in/out y pagos'),
 ('Cajero', 'Pagos, saldos y facturas'),
-('PersonalCocina', 'Men˙ y estados de los pedidos'),
+('PersonalCocina', 'Men√∫ y estados de los pedidos'),
 ('Supervisor', 'Reportes operativos y reversos de pagos'),
-('Auditor', 'Consulta de auditorÌa y reportes'),
+('Auditor', 'Consulta de auditor√≠a y reportes'),
 ('Huesped', 'Su perfil, sus reservaciones y sus pedidos');
 
 INSERT INTO Permisos (Codigo) VALUES
@@ -2223,22 +2228,22 @@ INNER JOIN Permisos p ON p.Codigo = m.Permiso;
 
 --  Clientes 
 INSERT INTO Clientes (TipoIdentificacionId, NumeroIdentificacion, Nombres, Apellidos, Nacionalidad, Email, Telefono, FechaNacimiento, Preferencias, DescuentoId) VALUES
-(1, '1-1234-0567', 'MarÌa', 'LÛpez Rivas', 'Costarricense', 'maria.lopez@correo.com', '8888-1111', '1992-04-18', 'Piso alto', NULL),
+(1, '1-1234-0567', 'Mar√≠a', 'L√≥pez Rivas', 'Costarricense', 'maria.lopez@correo.com', '8888-1111', '1992-04-18', 'Piso alto', NULL),
 (3, 'X1234567', 'John', 'Smith', 'Estadounidense', 'john.smith@correo.com', '305-555-0101', '1985-11-11', NULL, NULL),
 (2, '45879632', 'Ana', 'Herrera Castro', 'Peruana', 'ana.herrera@correo.com', '987-654-321', '1995-01-30', 'Cliente frecuente', 1);
 
 --  Usuarios (uno por rol) 
--- ContraseÒa de todos: Hotel2026*  (hash BCrypt, se verifica con BCrypt.Net-Next)
+-- Contrase√±a de todos: Hotel2026*  (hash BCrypt, se verifica con BCrypt.Net-Next)
 DECLARE @Hash NVARCHAR(256) = '$2a$11$q6byd8XF0gGrri5HBQjUluPgzwiHKyySjijjxVhEjV.bk81J55g9C';
 
 INSERT INTO Usuarios (TipoIdentificacionId, NumeroIdentificacion, NombreUsuario, Email, PasswordHash, Nombres, Apellidos, Telefono, ClienteId) VALUES
 (1, '1-0901-0001', 'admin',       'admin@hotelbd.com',       @Hash, 'Administrador', 'General',   '2222-0001', NULL),
-(1, '1-0901-0002', 'recepcion',   'recepcion@hotelbd.com',   @Hash, 'Laura',         'MartÌnez',  '2222-0002', NULL),
-(1, '1-0901-0003', 'cajero',      'cajero@hotelbd.com',      @Hash, 'Pedro',         'GÛmez',     '2222-0003', NULL),
-(1, '1-0901-0004', 'cocina',      'cocina@hotelbd.com',      @Hash, 'Rosa',          'Hern·ndez', '2222-0004', NULL),
+(1, '1-0901-0002', 'recepcion',   'recepcion@hotelbd.com',   @Hash, 'Laura',         'Mart√≠nez',  '2222-0002', NULL),
+(1, '1-0901-0003', 'cajero',      'cajero@hotelbd.com',      @Hash, 'Pedro',         'G√≥mez',     '2222-0003', NULL),
+(1, '1-0901-0004', 'cocina',      'cocina@hotelbd.com',      @Hash, 'Rosa',          'Hern√°ndez', '2222-0004', NULL),
 (1, '1-0901-0005', 'supervisor',  'supervisor@hotelbd.com',  @Hash, 'Juan',         'Castillo',  '2222-0005', NULL),
-(1, '1-0901-0006', 'auditor',    'auditor@hotelbd.com',     @Hash, 'Elena',         'RamÌrez',   '2222-0006', NULL),
-(1, '1-1234-0567', 'maria.lopez', 'maria.lopez@correo.com',  @Hash, 'MarÌa',         'LÛpez Rivas', '8888-1111', 1);
+(1, '1-0901-0006', 'auditor',    'auditor@hotelbd.com',     @Hash, 'Elena',         'Ram√≠rez',   '2222-0006', NULL),
+(1, '1-1234-0567', 'maria.lopez', 'maria.lopez@correo.com',  @Hash, 'Mar√≠a',         'L√≥pez Rivas', '8888-1111', 1);
 
 INSERT INTO UsuarioRoles (UsuarioId, RolId)
 SELECT u.Id, r.Id
@@ -2250,15 +2255,15 @@ INNER JOIN Roles r ON r.Nombre = m.Rol;
 --  Habitaciones 
 INSERT INTO TiposHabitacion (Nombre, Descripcion, CapacidadAdultos, CapacidadNinos, PrecioBasePorNoche, PersonasIncluidas, CargoPersonaAdicional) VALUES
 ('Simple', 'Una cama matrimonial', 1, 1, 55.00, 1, 15.00),
-('Doble Est·ndar', 'Dos camas dobles', 2, 2, 85.00, 2, 20.00),
+('Doble Est√°ndar', 'Dos camas dobles', 2, 2, 85.00, 2, 20.00),
 ('Suite Ejecutiva', 'Sala de estar y cama king', 2, 1, 160.00, 2, 30.00),
 ('Suite Presidencial', 'Jacuzzi, comedor y vista al mar', 4, 2, 350.00, 2, 40.00),
 ('Familiar', 'Dos ambientes con cocineta', 4, 3, 140.00, 4, 18.00);
 
 INSERT INTO Amenidades (Nombre) VALUES
-('Aire acondicionado'), ('Smart TV'), ('WiFi'), ('Minibar'), ('BalcÛn'), ('Vista al mar'), ('Cama king'), ('Jacuzzi'), ('Cocineta');
+('Aire acondicionado'), ('Smart TV'), ('WiFi'), ('Minibar'), ('Balc√≥n'), ('Vista al mar'), ('Cama king'), ('Jacuzzi'), ('Cocineta');
 
--- el trigger guarda el estado inicial de cada habitaciÛn en la bit·cora
+-- el trigger guarda el estado inicial de cada habitaci√≥n en la bit√°cora
 INSERT INTO Habitaciones (Numero, Piso, TipoHabitacionId, EstadoHabitacionId) VALUES
 ('101', 1, 1, 1),
 ('102', 1, 1, 1),
@@ -2273,33 +2278,33 @@ INSERT INTO Habitaciones (Numero, Piso, TipoHabitacionId, EstadoHabitacionId) VA
 ('402', 4, 3, 1),
 ('501', 5, 4, 1);
 
--- fotos seg˙n el tipo: la principal (habitaciÛn) y la del baÒo
+-- fotos seg√∫n el tipo: la principal (habitaci√≥n) y la del ba√±o
 INSERT INTO HabitacionFotos (HabitacionId, Url, Descripcion, EsPrincipal, Orden)
-SELECT h.Id, '/assets/habitaciones/' + f.Archivo + '.jpg', 'HabitaciÛn', 1, 1
+SELECT h.Id, '/assets/habitaciones/referenciales/' + f.Archivo + '.png', 'Imagen referencial de habitaci√≥n', 1, 1
 FROM Habitaciones h
 INNER JOIN TiposHabitacion t ON t.Id = h.TipoHabitacionId
-INNER JOIN (VALUES ('Simple', 'simple'), ('Doble Est·ndar', 'doble'), ('Familiar', 'familiar'),
+INNER JOIN (VALUES ('Simple', 'simple'), ('Doble Est√°ndar', 'doble'), ('Familiar', 'familiar'),
                    ('Suite Ejecutiva', 'suite-ejecutiva'), ('Suite Presidencial', 'suite-presidencial')) f(Tipo, Archivo)
         ON f.Tipo = t.Nombre
 UNION ALL
-SELECT h.Id, '/assets/habitaciones/' + f.Archivo + '-bano.jpg', 'BaÒo', 0, 2
+SELECT h.Id, '/assets/habitaciones/referenciales/bano.png', 'Imagen referencial de ba√±o', 0, 2
 FROM Habitaciones h
 INNER JOIN TiposHabitacion t ON t.Id = h.TipoHabitacionId
-INNER JOIN (VALUES ('Simple', 'simple'), ('Doble Est·ndar', 'doble'), ('Familiar', 'familiar'),
+INNER JOIN (VALUES ('Simple', 'simple'), ('Doble Est√°ndar', 'doble'), ('Familiar', 'familiar'),
                    ('Suite Ejecutiva', 'suite-ejecutiva'), ('Suite Presidencial', 'suite-presidencial')) f(Tipo, Archivo)
         ON f.Tipo = t.Nombre;
 
--- amenidades seg˙n el tipo de habitaciÛn
+-- amenidades seg√∫n el tipo de habitaci√≥n
 INSERT INTO HabitacionAmenidades (HabitacionId, AmenidadId)
 SELECT h.Id, a.Id
 FROM (VALUES
     ('Simple', 'Aire acondicionado'), ('Simple', 'Smart TV'), ('Simple', 'WiFi'),
-    ('Doble Est·ndar', 'Aire acondicionado'), ('Doble Est·ndar', 'Smart TV'), ('Doble Est·ndar', 'WiFi'), ('Doble Est·ndar', 'Minibar'),
+    ('Doble Est√°ndar', 'Aire acondicionado'), ('Doble Est√°ndar', 'Smart TV'), ('Doble Est√°ndar', 'WiFi'), ('Doble Est√°ndar', 'Minibar'),
     ('Familiar', 'Aire acondicionado'), ('Familiar', 'Smart TV'), ('Familiar', 'WiFi'), ('Familiar', 'Minibar'), ('Familiar', 'Cocineta'),
     ('Suite Ejecutiva', 'Aire acondicionado'), ('Suite Ejecutiva', 'Smart TV'), ('Suite Ejecutiva', 'WiFi'), ('Suite Ejecutiva', 'Minibar'),
-    ('Suite Ejecutiva', 'BalcÛn'), ('Suite Ejecutiva', 'Vista al mar'), ('Suite Ejecutiva', 'Cama king'),
+    ('Suite Ejecutiva', 'Balc√≥n'), ('Suite Ejecutiva', 'Vista al mar'), ('Suite Ejecutiva', 'Cama king'),
     ('Suite Presidencial', 'Aire acondicionado'), ('Suite Presidencial', 'Smart TV'), ('Suite Presidencial', 'WiFi'), ('Suite Presidencial', 'Minibar'),
-    ('Suite Presidencial', 'BalcÛn'), ('Suite Presidencial', 'Vista al mar'), ('Suite Presidencial', 'Cama king'), ('Suite Presidencial', 'Jacuzzi')
+    ('Suite Presidencial', 'Balc√≥n'), ('Suite Presidencial', 'Vista al mar'), ('Suite Presidencial', 'Cama king'), ('Suite Presidencial', 'Jacuzzi')
 ) m(Tipo, Amenidad)
 INNER JOIN TiposHabitacion t ON t.Nombre = m.Tipo
 INNER JOIN Habitaciones h ON h.TipoHabitacionId = t.Id
@@ -2309,17 +2314,22 @@ INNER JOIN Amenidades a ON a.Nombre = m.Amenidad;
 INSERT INTO CategoriasPlatillo (Nombre) VALUES ('Desayunos'), ('Entradas'), ('Platos Fuertes'), ('Postres'), ('Bebidas'), ('Bar');
 
 INSERT INTO Platillos (CategoriaId, Nombre, Descripcion, Precio, ImagenUrl, TiempoPreparacion, EsBebida) VALUES
-(1, 'Desayuno TÌpico', 'Huevos, frijoles, pl·tano maduro y queso', 9.50, '/assets/menu/desayuno.jpg', 15, 0),
+(1, 'Desayuno T√≠pico', 'Huevos, frijoles, pl√°tano maduro y queso', 9.50, '/assets/menu/desayuno.jpg', 15, 0),
 (1, 'Pancakes con Frutas', 'Con miel de maple y fruta fresca', 8.00, '/assets/menu/pancakes.jpg', 12, 0),
-(2, 'Ceviche de Pescado', 'Pescado marinado en limÛn', 11.00, '/assets/menu/ceviche.jpg', 10, 0),
+(2, 'Ceviche de Pescado', 'Pescado marinado en lim√≥n', 11.00, '/assets/menu/ceviche.jpg', 10, 0),
 (2, 'Nachos Supremos', 'Con queso, carne y guacamole', 10.00, '/assets/menu/nachos.jpg', 12, 0),
 (3, 'Filete a la Parrilla', 'Con papas y vegetales', 24.00, '/assets/menu/filete.jpg', 25, 0),
 (3, 'Pasta Alfredo', 'Con pollo a la plancha', 15.00, '/assets/menu/pasta.jpg', 18, 0),
 (3, 'Hamburguesa de la Casa', 'Con papas fritas', 13.00, '/assets/menu/hamburguesa.jpg', 15, 0),
 (4, 'Tres Leches', 'Postre de la casa', 6.00, '/assets/menu/tres-leches.jpg', 5, 0),
 (4, 'Brownie con Helado', 'Brownie tibio con vainilla', 6.50, '/assets/menu/brownie.jpg', 7, 0),
-(5, 'Jugo Natural', 'Naranja, piÒa o sandÌa', 3.50, '/assets/menu/jugo.jpg', 5, 1),
-(5, 'CafÈ Americano', 'CafÈ reciÈn hecho', 2.50, '/assets/menu/cafe.jpg', 3, 1),
-(6, 'PiÒa Colada', 'Ron, coco y piÒa', 8.00, '/assets/menu/pina-colada.jpg', 5, 1),
+(5, 'Jugo Natural', 'Naranja, pi√±a o sand√≠a', 3.50, '/assets/menu/jugo.jpg', 5, 1),
+(5, 'Caf√© Americano', 'Caf√© reci√©n hecho', 2.50, '/assets/menu/cafe.jpg', 3, 1),
+(6, 'Pi√±a Colada', 'Ron, coco y pi√±a', 8.00, '/assets/menu/pina-colada.jpg', 5, 1),
 (6, 'Cerveza Nacional', 'Botella 355 ml', 3.00, '/assets/menu/cerveza.jpg', 1, 1);
+GO
+GO
+IF NOT EXISTS (SELECT 1 FROM dbo.MetodosPago WHERE Nombre=N'Pago simulado')
+    INSERT INTO dbo.MetodosPago (Nombre, RequiereReferencia, Activo)
+    VALUES (N'Pago simulado', 1, 1);
 GO

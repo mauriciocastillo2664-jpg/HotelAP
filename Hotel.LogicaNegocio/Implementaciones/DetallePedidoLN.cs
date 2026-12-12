@@ -56,6 +56,7 @@ public class DetallePedidoLN : BaseLN<DetallePedidoLN>, IDetallePedidoLN
                 Id = registro.Id,
                 PedidoId = registro.PedidoId,
                 PlatilloId = registro.PlatilloId,
+                NombrePlatillo = registro.Platillo.Nombre,
                 Cantidad = registro.Cantidad,
                 PrecioUnitario = registro.PrecioUnitario,
                 Subtotal = registro.Subtotal
@@ -100,6 +101,7 @@ public class DetallePedidoLN : BaseLN<DetallePedidoLN>, IDetallePedidoLN
                 Id = registro.Id,
                 PedidoId = registro.PedidoId,
                 PlatilloId = registro.PlatilloId,
+                NombrePlatillo = registro.Platillo.Nombre,
                 Cantidad = registro.Cantidad,
                 PrecioUnitario = registro.PrecioUnitario,
                 Subtotal = registro.Subtotal

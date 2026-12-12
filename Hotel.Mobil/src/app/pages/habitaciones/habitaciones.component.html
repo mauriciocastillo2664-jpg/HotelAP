@@ -1,0 +1,75 @@
+<header class="catalogo-cabecera">
+  <div><p class="eyebrow">ENCONTRÁ TU ESPACIO</p><h1>Habitaciones</h1><p>Elegí tu próxima estadía en Palmera Dorada.</p></div>
+  <button type="button" class="button button-primary" (click)="filtrosAbiertos = !filtrosAbiertos" [attr.aria-expanded]="filtrosAbiertos" aria-controls="filtros-catalogo">{{ filtrosAbiertos ? 'Ocultar filtros' : 'Filtrar habitaciones' }}</button>
+</header>
+@if (!conectividad.enLinea()) { <p class="message message-warning" role="status">Sin conexión. Podés revisar los resultados cargados, pero necesitás internet para actualizar la disponibilidad o reservar.</p> }
+@if (cargandoFiltros) { <p role="status">Cargando los filtros del hotel…</p> }
+@if (error) {
+  <div class="message message-error" role="alert"><p>{{ error }}</p>
+    <button type="button" (click)="filtros ? buscar() : cargarFiltros()" [disabled]="cargando || cargandoFiltros || !conectividad.enLinea()">Volver a intentar</button>
+  </div>
+}
+<section id="filtros-catalogo" class="panel-filtros" [hidden]="!filtrosAbiertos" aria-label="Filtros de habitaciones">
+  <form [formGroup]="formulario" (ngSubmit)="buscar()">
+    <fieldset [disabled]="cargando || cargandoFiltros">
+      <legend>Tu visita</legend>
+      <div class="campos-filtros">
+        <div class="field"><label for="catalogo-entrada">Entrada</label><input id="catalogo-entrada" type="date" formControlName="fechaInicio" [min]="hoy" required></div>
+        <div class="field"><label for="catalogo-salida">Salida</label><input id="catalogo-salida" type="date" formControlName="fechaFin" [min]="formulario.controls.fechaInicio.value || hoy" required></div>
+        <div class="field"><label for="catalogo-adultos">Adultos</label><input id="catalogo-adultos" type="number" min="1" max="20" step="1" formControlName="cantidadAdultos" required></div>
+        <div class="field"><label for="catalogo-ninos">Niños</label><input id="catalogo-ninos" type="number" min="0" max="20" step="1" formControlName="cantidadNinos" required></div>
+        <div class="field"><label for="catalogo-tipo">Tipo de habitación</label><select id="catalogo-tipo" formControlName="tipoHabitacionId"><option [ngValue]="null">Todos los tipos</option>@for (tipo of filtros?.tipos || []; track tipo.id) { <option [ngValue]="tipo.id">{{ tipo.nombre }}</option> }</select></div>
+        <div class="field"><label for="catalogo-minimo">Precio mínimo por noche</label><input id="catalogo-minimo" type="number" min="0" step="0.01" formControlName="precioMinimo"></div>
+        <div class="field"><label for="catalogo-maximo">Precio máximo por noche</label><input id="catalogo-maximo" type="number" min="0" step="0.01" formControlName="precioMaximo"></div>
+        <div class="field"><label for="catalogo-orden">Ordenar por</label><select id="catalogo-orden" formControlName="orden"><option value="tarifa-asc">Menor precio</option><option value="tarifa-desc">Mayor precio</option><option value="capacidad">Menor capacidad</option></select></div>
+      </div>
+      <p class="ayuda">El precio corresponde al promedio por noche para las fechas y huéspedes elegidos, antes de descuentos e impuestos.</p>
+      <fieldset class="amenidades-filtro"><legend>Amenidades</legend><p class="ayuda">La habitación debe incluir todas las que seleccionés.</p>
+        <div class="opciones-amenidades">@for (amenidad of filtros?.amenidades || []; track amenidad.id) {
+          <label><input type="checkbox" [checked]="amenidadesSeleccionadas.includes(amenidad.id)" (change)="cambiarAmenidad(amenidad.id, $event)">{{ amenidad.nombre }}</label>
+        }</div>
+      </fieldset>
+      <div class="acciones-filtros"><button type="submit" [disabled]="!filtros || !conectividad.enLinea()">Buscar habitaciones</button><button type="button" class="button button-secondary" (click)="limpiarFiltros()" [disabled]="!conectividad.enLinea()">Limpiar filtros</button></div>
+    </fieldset>
+  </form>
+</section>
+@if (consultaAplicada; as consulta) {
+  <div class="resumen-busqueda"><p>Del {{ consulta.fechaInicio + 'T12:00:00' | date:'dd/MM/yyyy' }} al {{ consulta.fechaFin + 'T12:00:00' | date:'dd/MM/yyyy' }} · {{ consulta.cantidadAdultos }} {{ consulta.cantidadAdultos === 1 ? 'adulto' : 'adultos' }} · {{ consulta.cantidadNinos }} {{ consulta.cantidadNinos === 1 ? 'niño' : 'niños' }}</p>
+    @if (resultado) { <strong>{{ resultado.totalRegistros }} {{ resultado.totalRegistros === 1 ? 'habitación disponible' : 'habitaciones disponibles' }}</strong> }
+  </div>
+}
+@if (cargando) { <p role="status" class="cargando">Buscando habitaciones para tu visita…</p> }
+@if (resultado; as pagina) {
+  @if (pagina.habitaciones.length === 0) {
+    <section class="sin-resultados" role="status"><h2>No encontramos habitaciones con esos filtros</h2><p>Probá otras fechas o quitá alguna amenidad. No se creó ninguna reservación.</p><button type="button" class="button button-secondary" (click)="filtrosAbiertos = true">Revisar filtros</button></section>
+  }
+  <section class="habitaciones-grid" aria-label="Habitaciones disponibles">
+    @for (habitacion of pagina.habitaciones; track habitacion.id) {
+      <article class="ficha-habitacion">
+        <div class="portada"><app-foto-habitacion [ruta]="habitacion.fotoPrincipal" [descripcion]="habitacion.tipo + ', habitación ' + habitacion.numero" />
+          @if (fotos.esReferencial(habitacion.fotoPrincipal)) { <span class="referencia">Imagen referencial</span> }
+        </div>
+        <div class="ficha-contenido"><p class="eyebrow">HABITACIÓN {{ habitacion.numero }} · PISO {{ habitacion.piso }}</p><h2>{{ habitacion.tipo }}</h2><p>{{ habitacion.descripcion }}</p>
+          <p class="capacidad">Capacidad: {{ habitacion.capacidadAdultos }} adultos y {{ habitacion.capacidadNinos }} niños.</p>
+          <ul class="etiquetas" aria-label="Amenidades de la habitación">@for (amenidad of habitacion.amenidades; track amenidad.id) { <li>{{ amenidad.nombre }}</li> }</ul>
+          <div class="precio"><strong>{{ habitacion.tarifaPorNoche | colones }}</strong><span>promedio por noche</span></div>
+          <p class="costo-estadia">{{ habitacion.costoSinImpuestos | colones }} por {{ habitacion.noches }} {{ habitacion.noches === 1 ? 'noche' : 'noches' }}, antes de descuentos e impuestos.</p>
+          <div class="acciones-habitacion"><button type="button" class="button button-secondary" (click)="abrirDetalle(habitacion)" [disabled]="!conectividad.enLinea()" [attr.aria-label]="'Ver fotos de la habitación ' + habitacion.numero">Ver fotos</button><button type="button" (click)="reservar(habitacion)" [disabled]="!conectividad.enLinea()" [attr.aria-label]="'Reservar habitación ' + habitacion.numero">Reservar</button></div>
+        </div>
+      </article>
+    }
+  </section>
+  @if (pagina.totalRegistros > 0) {
+    <nav class="paginacion" aria-label="Páginas del catálogo"><button type="button" (click)="cargarPagina(pagina.pagina - 1)" [disabled]="pagina.pagina === 1 || cargando || !conectividad.enLinea()">Anterior</button><span>Página {{ pagina.pagina }} de {{ totalPaginas }}</span><button type="button" (click)="cargarPagina(pagina.pagina + 1)" [disabled]="pagina.pagina >= totalPaginas || cargando || !conectividad.enLinea()">Siguiente</button></nav>
+  }
+}
+<dialog #dialogoDetalle class="dialogo-habitacion" aria-labelledby="titulo-detalle" (close)="alCerrarDetalle()">
+  <div class="detalle-cabecera"><h2 id="titulo-detalle">{{ seleccionada?.tipo }} · {{ seleccionada?.numero }}</h2><button type="button" class="button button-secondary" (click)="cerrarDetalle()" aria-label="Cerrar fotografías">Cerrar</button></div>
+  @if (cargandoDetalle) { <p role="status">Cargando las fotografías…</p> }
+  @if (errorDetalle) { <p class="message message-error" role="alert">{{ errorDetalle }}</p> }
+  @if (detalle; as datos) {
+    <app-galeria-habitacion [fotos]="datos.fotos" /><p>{{ datos.descripcion }}</p><p>Capacidad: {{ datos.capacidadAdultos }} adultos y {{ datos.capacidadNinos }} niños.</p>
+    <ul class="etiquetas">@for (amenidad of datos.amenidades; track amenidad.id) { <li>{{ amenidad.nombre }}</li> }</ul>
+    @if (seleccionada; as habitacion) { <button type="button" (click)="reservar(habitacion)" [disabled]="!conectividad.enLinea()">Reservar esta habitación</button> }
+  }
+</dialog>

@@ -1,0 +1,218 @@
+.catalogo-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 26px;
+}
+h1 {
+  font-size: clamp(32px, 5vw, 46px);
+  margin: 12px 0;
+}
+.panel-filtros {
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  padding: 26px;
+  background: var(--color-surface);
+}
+.panel-filtros[hidden] {
+  display: none;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+legend {
+  margin-bottom: 20px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.campos-filtros {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+.ayuda {
+  font-size: 13px;
+  color: var(--color-muted);
+  line-height: 1.7;
+}
+.amenidades-filtro {
+  margin: 22px 0;
+}
+.amenidades-filtro legend {
+  margin-bottom: 0;
+}
+.opciones-amenidades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+.opciones-amenidades label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.acciones-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.resumen-busqueda {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  margin: 26px 0;
+  font-size: 14px;
+}
+.habitaciones-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+.ficha-habitacion {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.portada {
+  position: relative;
+}
+.referencia {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  background: #163f3ae6;
+  color: white;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+.ficha-contenido {
+  padding: 22px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.ficha-contenido h2 {
+  margin: 14px 0 0;
+  font-size: 23px;
+}
+.ficha-contenido p {
+  line-height: 1.7;
+  color: var(--color-muted);
+}
+.capacidad {
+  font-size: 13px;
+}
+.etiquetas {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  margin: 8px 0 20px;
+}
+.etiquetas li {
+  font-size: 12px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #eaf1e9;
+  color: #1d6055;
+}
+.precio {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.precio strong {
+  font-size: 25px;
+}
+.precio span {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.costo-estadia {
+  font-size: 12px;
+  margin-bottom: 20px;
+}
+.acciones-habitacion {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.acciones-habitacion button {
+  flex: 1;
+  white-space: nowrap;
+}
+.sin-resultados {
+  padding: 40px 24px;
+  text-align: center;
+  background: #fffef9;
+  border-radius: 16px;
+}
+.cargando {
+  padding: 30px;
+  text-align: center;
+}
+.dialogo-habitacion {
+  width: min(740px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  padding: 24px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.dialogo-habitacion::backdrop {
+  background: #0b231dcc;
+}
+.detalle-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.detalle-cabecera h2 {
+  margin: 0;
+  font-size: 23px;
+}
+@media (max-width: 1050px) {
+  .habitaciones-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .catalogo-cabecera, .resumen-busqueda {
+    align-items: start;
+    flex-direction: column;
+  }
+  .campos-filtros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .panel-filtros {
+    padding: 20px;
+  }
+}
+@media (max-width: 480px) {
+  .habitaciones-grid, .campos-filtros {
+    grid-template-columns: 1fr;
+  }
+  .dialogo-habitacion {
+    padding: 16px;
+  }
+  .detalle-cabecera h2 {
+    font-size: 19px;
+  }
+}

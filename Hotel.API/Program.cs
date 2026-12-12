@@ -30,6 +30,15 @@ builder.Services.AddDbContext<HotelContext>(options =>
 builder.Services.AddAutoMapper(cfg => { }, typeof(AutoMapperProfile).Assembly);
 
 builder.Services.AddScoped<IUnidadTrabajoEF, UnidadTrabajoEF>();
+builder.Services.AddScoped<IMenuHuespedLN, MenuHuespedLN>();
+builder.Services.AddSingleton(new PagosSimuladosConfiguracion
+{
+    Habilitado = builder.Configuration.GetValue<bool>("PagosSimulados:Habilitado")
+});
+builder.Services.AddScoped<IPagoSimuladoAD, PagoSimuladoAD>();
+builder.Services.AddScoped<IPagoSimuladoLN, PagoSimuladoLN>();
+builder.Services.AddScoped<ICatalogoHabitacionesAD, CatalogoHabitacionesAD>();
+builder.Services.AddScoped<ICatalogoHabitacionesLN, CatalogoHabitacionesLN>();
 builder.Services.AddScoped<ITipoHabitacionLN, TipoHabitacionLN>();
 builder.Services.AddScoped<ICategoriaPlatilloLN, CategoriaPlatilloLN>();
 builder.Services.AgregarCatalogosLN();
@@ -51,9 +60,13 @@ builder.Services.AddScoped<IContrasenaCuentaAD, ContrasenaCuentaAD>();
 builder.Services.AddScoped<IContrasenaCuentaLN, ContrasenaCuentaLN>();
 builder.Services.AddScoped<IInvitacionCuentaAD, InvitacionCuentaAD>();
 builder.Services.AddScoped<IInvitacionCuentaLN, InvitacionCuentaLN>();
+builder.Services.AddScoped<IRegistroClienteAD, RegistroClienteAD>();
+builder.Services.AddScoped<IRegistroClienteLN, RegistroClienteLN>();
 builder.Services.AddHostedService<EnvioCorreosService>();
 builder.Services.AgregarCorsWeb(builder.Configuration);
 builder.Services.AddScoped<IRestauranteFinanzasAD, RestauranteFinanzasAD>();
+builder.Services.AddScoped<IPedidoHuespedAD, PedidoHuespedAD>();
+builder.Services.AddScoped<IPedidoHuespedLN, PedidoHuespedLN>();
 
 var issuer = builder.Configuration["Jwt:Issuer"];
 var audience = builder.Configuration["Jwt:Audience"];
@@ -200,6 +213,17 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("cors", builder =>
+    {
+        builder.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+
+    });
+});
+
+
 var app = builder.Build();
 
 app.UseMiddleware<ExcepcionesMiddleware>();
@@ -213,7 +237,9 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseCors(CorsConfiguracion.NombrePolitica);
+//app.UseCors(CorsConfiguracion.NombrePolitica);
+
+app.UseCors("cors");
 app.UseHttpsRedirection();
 app.UseRateLimiter();
 app.UseAuthentication();
@@ -229,5 +255,6 @@ if (args.Length == 2 && args[0] == "--configurar-contrasena")
     await ConfigurarContrasenaDesarrollo.EjecutarAsync(app.Services, args[1]);
     return;
 }
+
 
 app.Run();

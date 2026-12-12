@@ -1,0 +1,42 @@
+.encabezado-restaurante { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+.encabezado-restaurante h1 { margin: 12px 0; font-size: clamp(28px, 4vw, 38px); }
+.restaurante-distribucion { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: 24px; align-items: start; }
+.menu-platillos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.platillo { padding: 22px; display: flex; flex-direction: column; }
+.platillo h3 { margin: 14px 0 4px; font-size: 21px; }
+.platillo p { margin: 10px 0; }
+.platillo .preparacion { font-size: 13px; }
+.platillo-acciones { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 12px; }
+.carrito { padding: 24px; min-width: 0; }
+.carrito h2 { display: flex; justify-content: space-between; gap: 12px; margin-top: 0; }
+.unidades { background: #eaf1e9; border-radius: 20px; padding: 3px 12px; font-size: 18px; }
+.lineas-carrito { list-style: none; padding: 0; }
+.lineas-carrito li { padding: 18px 0; border-bottom: 1px solid var(--color-border); }
+.lineas-carrito p, .lineas-carrito label { font-size: 13px; }
+.cantidad-acciones { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.cantidad-acciones input { width: 80px; min-height: 44px; border: 1px solid var(--color-border); border-radius: 8px; padding: 10px; background: white; }
+.subtotal { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.ayuda { font-size: 13px; line-height: 1.7; }
+fieldset { padding: 0; border: 0; min-width: 0; margin: 22px 0; }
+legend { font-weight: 600; margin-bottom: 18px; }
+.field { margin-bottom: 16px; }
+.confirmar { width: 100%; }
+.comprobante { margin: 22px 0; max-width: 650px; }
+.totales { margin: 20px 0; }
+.totales div { display: flex; justify-content: space-between; gap: 16px; margin: 12px 0; }
+.totales dd { margin: 0; }
+.totales .total { border-top: 1px solid var(--color-border); padding-top: 16px; font-weight: 700; }
+@media (max-width: 900px) {
+  .restaurante-distribucion { grid-template-columns: 1fr; }
+  .carrito { max-width: none; }
+}
+@media (max-width: 560px) {
+  .encabezado-restaurante { align-items: start; flex-direction: column; }
+  .menu-platillos { grid-template-columns: 1fr; }
+}
+
+.encabezado-acciones { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.carrito { scroll-margin-top: 18px; }
+@media (max-width: 900px) {
+  .ir-carrito { position: fixed; right: 18px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 5; box-shadow: 0 4px 18px #163f3a35; }
+}

@@ -6,6 +6,10 @@ public interface IInvitacionCuentaAD
 {
     bool EstaConfigurada { get; }
 
+    bool RegistroEstaConfigurado { get; }
+
+    Task PrepararRegistroAsync(int usuarioId, CancellationToken cancellationToken = default);
+
     string CrearHashInicial();
 
     // La cuenta y el envío se preparan dentro de la misma transacción del alta.

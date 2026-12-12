@@ -361,3 +361,13 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Private deployment configuration and credentials
+appsettings.Production.json
+secrets.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.keystore

@@ -1,0 +1,101 @@
+@import '@ionic/angular/css/core.css';
+@import '@ionic/angular/css/normalize.css';
+@import '@ionic/angular/css/structure.css';
+@import '@ionic/angular/css/typography.css';
+@import './formularios.css';
+
+:root {
+  --ion-font-family: 'Segoe UI', sans-serif;
+  --ion-background-color: #f6f3eb;
+  --ion-text-color: #183c37;
+  --ion-color-primary: #1d6055;
+  --ion-color-primary-rgb: 29, 96, 85;
+  --ion-color-primary-contrast: #ffffff;
+  --color-primary: #1d6055;
+  --color-text: #183c37;
+  --color-text-muted: #576963;
+  --color-surface: #fffef9;
+  --color-border: #d9dfd7;
+  --font-body: 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+app-huesped-layout { display: flex; flex-direction: column; height: 100%; }
+ion-toolbar { --background: #163f3a; --color: #fffdf5; padding-top: env(safe-area-inset-top); }
+ion-title { font-size: 1.15rem; }
+ion-title small { display: block; font-size: .7rem; font-weight: 400; color: #ded7b7; }
+button, input, select, textarea { font: inherit; }
+button, a, input, select { touch-action: manipulation; }
+button { cursor: pointer; min-height: 44px; padding: .75rem 1rem; border: 0; border-radius: 10px; background: #1d6055; color: white; }
+button:disabled { cursor: wait; opacity: .65; }
+button.salir { margin-right: 12px; border: 1px solid #92aaa0; background: transparent; }
+a { color: #1d6055; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #bb872b; outline-offset: 3px; }
+.contenido { max-width: 1160px; margin: auto; padding: 28px 22px 40px; }
+.navegacion { display: flex; justify-content: center; background: #fffef9; border-top: 1px solid #d9dfd7; padding-bottom: env(safe-area-inset-bottom); }
+.navegacion a { flex: 1; max-width: 230px; text-align: center; padding: 19px 8px; text-decoration: none; font-weight: 600; border-top: 3px solid transparent; }
+.navegacion a.activo { border-color: #1d6055; background: #eaf1e9; }
+.bienvenida { background: #163f3a; color: #fffdf5; padding: clamp(24px, 5vw, 60px); border-radius: 24px; margin-bottom: 26px; }
+.bienvenida h1 { font-size: clamp(2rem, 5vw, 3.5rem); margin: 15px 0; }
+.bienvenida p { max-width: 600px; line-height: 1.7; }
+.eyebrow { letter-spacing: .14em; font-size: .72rem; font-weight: 700; }
+.bienvenida .eyebrow, .presentacion .eyebrow { color: #e6cf8e; }
+.tarjetas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.tarjeta { display: block; padding: 28px; background: #fffef9; border: 1px solid #d9dfd7; border-radius: 20px; text-decoration: none; }
+.tarjeta p { line-height: 1.7; color: #576963; }
+.numero { display: inline-grid; place-items: center; width: 42px; height: 42px; background: #eaf1e9; border-radius: 50%; }
+.acceso { max-width: 1200px; min-height: 100%; margin: auto; padding: 48px 24px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; }
+.presentacion { border-radius: 28px; background: #163f3a; color: #fffdf5; padding: clamp(30px, 5vw, 70px); }
+.presentacion h1 { font-size: clamp(2.5rem, 5vw, 4.5rem); line-height: 1.1; font-weight: 500; }
+.presentacion p { line-height: 1.8; }
+.formulario-acceso { max-width: 480px; width: 100%; }
+.formulario-acceso form { display: grid; gap: 12px; margin: 24px 0; }
+.formulario-acceso input:not([type=checkbox]) { width: 100%; border: 1px solid #a5b4ab; border-radius: 8px; min-height: 46px; padding: 12px; background: white; }
+.casilla { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.error { background: #fff0eb; border: 1px solid #d79a8b; color: #7c2823; padding: 12px; border-radius: 8px; }
+@media (max-width: 740px) {
+  .tarjetas, .acceso { grid-template-columns: 1fr; }
+  .acceso { padding: 22px 16px; gap: 18px; }
+  .presentacion { padding: 26px; }
+  .presentacion h1 { font-size: 2.4rem; margin: 20px 0; }
+  .formulario-acceso { max-width: none; }
+  .contenido { padding: 22px 14px; }
+  .tarjeta { padding: 24px; }
+}
+
+.paginacion { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 24px 0; }
+.formulario-acceso textarea, .formulario-acceso select { width: 100%; min-height: 44px; padding: 10px; border: 1px solid #a5b4ab; border-radius: 8px; background: white; }
+app-recuperar-contrasena, app-restablecer-contrasena, app-activar-cuenta {
+  display: block;
+  height: 100%;
+  overflow-y: auto;
+  padding-top: env(safe-area-inset-top);
+}
+
+:root {
+  --color-dark: #163f3a;
+  --color-muted: #576963;
+  --color-primary-dark: #164b42;
+  --color-primary-soft: #eaf1e9;
+  --color-accent: #e6cf8e;
+  --color-accent-dark: #d4ba70;
+  --color-background: #f6f3eb;
+  --color-success: #1d6b45;
+  --color-success-soft: #e8f5ee;
+  --color-success-border: #b9dcc8;
+  --color-danger: #a3262f;
+  --color-danger-soft: #fdeeee;
+  --color-danger-border: #f0c4c6;
+  --color-warning: #6e5200;
+  --color-warning-soft: #fbf0d4;
+  --color-warning-border: #e8d08f;
+  --radius: 8px;
+  --radius-lg: 16px;
+  --shadow-panel: 0 2px 10px #163f3a0a;
+  --shadow-raised: 0 8px 28px #163f3a1f;
+}
+
+/* Navegación de seis secciones sin desbordar la pantalla del teléfono. */
+@media (max-width: 560px) {
+  .navegacion a { min-width: 0; padding: 17px 4px; font-size: 12px; }
+}

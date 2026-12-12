@@ -1,0 +1,17 @@
+export interface IDatosEntrega {
+  modalidad: 'Mesa' | 'Piscina' | 'RoomService';
+  cargarAHabitacion: boolean;
+  fechaHoraDeseada: string;
+  instrucciones: string;
+  codigoDescuento: string;
+}
+
+export interface IPedidoCarrito {
+  solicitudId: string;
+  modalidad: IDatosEntrega['modalidad'];
+  cargarAHabitacion: boolean;
+  fechaHoraDeseada: string | null;
+  instrucciones: string | null;
+  codigoDescuento: string | null;
+  platillos: { platilloId: number; cantidad: number }[];
+}

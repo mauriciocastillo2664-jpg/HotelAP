@@ -450,7 +450,7 @@
                   <li [class.anulado]="abono.estado !== 'Confirmado'">
                     <time>{{ abono.fechaAbono | date: 'dd/MM/yyyy HH:mm' }}</time>
                     <div>
-                      <strong>{{ nombreMetodo(abono.metodoPagoId) }}</strong>
+                      <strong>{{ abono.referencia?.startsWith('SIM-') ? 'Pago simulado · sin cobro real' : nombreMetodo(abono.metodoPagoId) }}</strong>
                       @if (abono.estado !== 'Confirmado') {
                         <small>Reversado{{ abono.motivoReverso ? ': ' + abono.motivoReverso : '' }}</small>
                       }

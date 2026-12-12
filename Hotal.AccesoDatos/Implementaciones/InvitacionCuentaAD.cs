@@ -22,6 +22,8 @@ public class InvitacionCuentaAD : IInvitacionCuentaAD
     private readonly IEnvioCorreoAD _envio;
     private readonly string _remitente;
     private readonly Uri? _urlBase;
+    private readonly Uri? _urlRegistro;
+    private readonly bool _registroHabilitado;
     private readonly int _minutosVigencia;
     private readonly int _segundosEntreSolicitudes;
     private readonly bool _configuracionValida;
@@ -56,6 +58,17 @@ public class InvitacionCuentaAD : IInvitacionCuentaAD
             && (direccion.Scheme == Uri.UriSchemeHttps
                 || (permiteHttpLocal && direccion.Scheme == Uri.UriSchemeHttp && direccion.IsLoopback));
         _urlBase = urlValida ? direccion : null;
+        bool httpRegistroLocal = entorno.IsDevelopment()
+            && bool.TryParse(configuracion["RegistroClientes:PermitirHttpLocal"], out bool httpRegistro)
+            && httpRegistro;
+        bool urlRegistroValida = Uri.TryCreate(configuracion["RegistroClientes:UrlActivacion"], UriKind.Absolute, out var urlRegistro)
+            && string.IsNullOrEmpty(urlRegistro.UserInfo) && string.IsNullOrEmpty(urlRegistro.Query)
+            && string.IsNullOrEmpty(urlRegistro.Fragment)
+            && (urlRegistro.Scheme == Uri.UriSchemeHttps
+                || (httpRegistroLocal && urlRegistro.Scheme == Uri.UriSchemeHttp && urlRegistro.IsLoopback));
+        _urlRegistro = urlRegistroValida ? urlRegistro : null;
+        _registroHabilitado = bool.TryParse(configuracion["RegistroClientes:Habilitado"], out bool registroHabilitado)
+            && registroHabilitado && urlRegistroValida;
 
         bool remitenteValido = _remitente.Length <= 150
             && MailAddress.TryCreate(_remitente, out var direccionRemitente)
@@ -68,22 +81,38 @@ public class InvitacionCuentaAD : IInvitacionCuentaAD
 
     public bool EstaConfigurada => _configuracionValida && _envio.EstaConfigurado;
 
+    public bool RegistroEstaConfigurado => _registroHabilitado && _envio.EstaConfigurado
+        && _minutosVigencia > 0 && !string.IsNullOrWhiteSpace(_remitente) && _remitente.Length <= 150
+        && MailAddress.TryCreate(_remitente, out var correo)
+        && string.Equals(correo.Address, _remitente, StringComparison.OrdinalIgnoreCase);
+
+    public Task PrepararRegistroAsync(int usuarioId, CancellationToken cancellationToken = default)
+    {
+        return PrepararCorreoAsync(usuarioId, usuarioId, esRegistro: true, cancellationToken);
+    }
+
     public string CrearHashInicial()
     {
         // Este secreto aleatorio nunca se entrega: la cuenta no tiene una contraseña inicial conocida.
         return _contrasenas.GenerarHash(_tokens.CrearRefreshToken());
     }
 
-    public async Task PrepararEnvioAsync(
+    public Task PrepararEnvioAsync(
         int usuarioId,
         int responsableId,
         CancellationToken cancellationToken = default)
+    {
+        return PrepararCorreoAsync(usuarioId, responsableId, esRegistro: false, cancellationToken);
+    }
+
+    private async Task PrepararCorreoAsync(
+        int usuarioId, int responsableId, bool esRegistro, CancellationToken cancellationToken)
     {
         if (_contexto.Database.CurrentTransaction == null)
         {
             throw new InvalidOperationException("Preparar la invitación requiere la transacción de la cuenta.");
         }
-        if (!EstaConfigurada)
+        if (esRegistro ? !RegistroEstaConfigurado : !EstaConfigurada)
         {
             throw new InvalidOperationException("El servicio de invitaciones requiere configuración del servidor.");
         }
@@ -116,13 +145,16 @@ public class InvitacionCuentaAD : IInvitacionCuentaAD
             "Invitación anterior invalidada.", cancellationToken);
 
         string tokenPlano = _tokens.CrearRefreshToken();
-        string enlace = _urlBase!.AbsoluteUri + "#token=" + Uri.EscapeDataString(tokenPlano);
-        string cuerpo = "La administración de HotelAP creó una cuenta para vos.\n\n"
+        string enlace = (esRegistro ? _urlRegistro : _urlBase)!.AbsoluteUri + "#token=" + Uri.EscapeDataString(tokenPlano);
+        string introduccion = esRegistro
+            ? "Solicitaste una cuenta de huésped en Hotel Palmera Dorada.\n\n"
+            : "La administración de HotelAP creó una cuenta para vos.\n\n";
+        string cuerpo = introduccion
             + "Tu nombre de usuario es: " + usuario.NombreUsuario
             + "\nPara verificar tu correo y establecer tu primera contraseña, abrí este enlace:\n"
             + enlace
             + $"\n\nEl enlace vence en {_minutosVigencia} minutos y solo se puede usar una vez."
-            + "\nSi no esperabas esta invitación, contactá a la administración del hotel.";
+            + "\nSi no solicitaste esta cuenta, ignorá este mensaje. No compartás el enlace.";
 
         _contexto.TokensUsuario.Add(new TokenUsuario
         {

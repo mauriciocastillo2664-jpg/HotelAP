@@ -1,0 +1,99 @@
+<header class="encabezado-restaurante">
+  <div><p class="eyebrow">SABORES DE PALMERA DORADA</p><h1>Restaurante</h1>
+    <p>Armá tu carrito y elegí cómo y cuándo querés recibirlo.</p>
+  </div>
+  <div class="encabezado-acciones">
+    <a routerLink="/pedidos" class="button button-secondary">Ver mis pedidos</a>
+    @if (carrito.cantidad() > 0 && !carritoVisible()) {
+      <button type="button" class="ir-carrito" (click)="verCarrito()">Ver carrito ({{ carrito.cantidad() }})</button>
+    }
+  </div>
+</header>
+@if (!conectividad.enLinea()) {
+  <p class="message message-warning" role="status">Sin conexión. Conservamos tu carrito mientras la aplicación permanezca abierta. Podrás confirmar cuando vuelva internet.</p>
+}
+@if (aviso) { <p class="message message-success" role="status">{{ aviso }}</p> }
+@if (pedidoConfirmado; as pedido) {
+  <section class="tarjeta comprobante" aria-labelledby="pedido-confirmado">
+    <h2 id="pedido-confirmado">Pedido #{{ pedido.id }} registrado</h2>
+    <p>Consultá su preparación y estado desde Mis pedidos.</p>
+    <dl class="totales">
+      <div><dt>Subtotal</dt><dd>{{ pedido.subtotal | colones }}</dd></div>
+      <div><dt>Descuento</dt><dd>{{ pedido.descuento | colones }}</dd></div>
+      <div><dt>Recargo</dt><dd>{{ pedido.recargo | colones }}</dd></div>
+      <div><dt>Impuestos</dt><dd>{{ pedido.impuestos | colones }}</dd></div>
+      <div class="total"><dt>Total calculado por el hotel</dt><dd>{{ pedido.total | colones }}</dd></div>
+    </dl>
+    <a routerLink="/pedidos" class="button button-primary">Seguir mi pedido</a>
+  </section>
+}
+<div class="restaurante-distribucion">
+  <section aria-labelledby="menu-titulo">
+    <h2 id="menu-titulo">Menú del hotel</h2>
+    @if (errorMenu) {
+      <div class="message message-error" role="alert"><p>{{ errorMenu }}</p><button type="button" (click)="cargar(pagina)" [disabled]="cargando || !conectividad.enLinea()">Volver a cargar</button></div>
+    }
+    @if (cargando) { <p role="status">Cargando menú…</p> }
+    @if (!cargando && !errorMenu && platillos.length === 0) { <p>No hay platillos disponibles en esta página.</p> }
+    <div class="menu-platillos">
+      @for (platillo of platillos; track platillo.id) {
+        <article class="tarjeta platillo">
+          <p class="eyebrow">{{ platillo.categoria }}</p><h3>{{ platillo.nombre }}</h3>
+          <p>{{ platillo.descripcion }}</p>
+          <p class="preparacion">{{ platillo.tiempoPreparacion }} minutos de preparación estimada</p>
+          <div class="platillo-acciones"><strong>{{ platillo.precio | colones }}</strong>
+            <button type="button" (click)="agregar(platillo)" [disabled]="carrito.bloqueado()" [attr.aria-label]="'Agregar ' + platillo.nombre">Agregar</button>
+          </div>
+        </article>
+      }
+    </div>
+    <div class="paginacion">
+      <button type="button" (click)="cargar(pagina - 1)" [disabled]="pagina === 1 || cargando || !conectividad.enLinea()">Anterior</button>
+      <span>Página {{ pagina }}</span>
+      <button type="button" (click)="cargar(pagina + 1)" [disabled]="!hayMas || cargando || !conectividad.enLinea()">Siguiente</button>
+    </div>
+  </section>
+  <aside id="carrito-panel" class="tarjeta carrito" aria-labelledby="carrito-titulo">
+    <h2 id="carrito-titulo">Tu carrito <span class="unidades">{{ carrito.cantidad() }}</span></h2>
+    @if (!carrito.lineas().length) {
+      <p>Agregá los platillos que querés pedir. Podés combinar comidas y bebidas.</p>
+    } @else {
+      <ul class="lineas-carrito">
+        @for (linea of carrito.lineas(); track linea.platillo.id) {
+          <li>
+            <div><strong>{{ linea.platillo.nombre }}</strong><p>{{ linea.platillo.precio | colones }} por unidad</p></div>
+            <label [for]="'cantidad-' + linea.platillo.id">Cantidad de {{ linea.platillo.nombre }}</label>
+            <div class="cantidad-acciones">
+              <input [id]="'cantidad-' + linea.platillo.id" type="number" min="1" max="20" step="1" [value]="linea.cantidad"
+                (change)="cambiarCantidad(linea.platillo.id, $event)" [disabled]="carrito.bloqueado()">
+              <button type="button" class="button button-secondary" (click)="carrito.quitar(linea.platillo.id)" [disabled]="carrito.bloqueado()" [attr.aria-label]="'Quitar ' + linea.platillo.nombre">Quitar</button>
+            </div>
+          </li>
+        }
+      </ul>
+      <p class="subtotal">Subtotal estimado <strong>{{ carrito.subtotalEstimado() | colones }}</strong></p>
+      <p class="ayuda">El servidor valida los precios y calcula el descuento, los impuestos y el recargo al confirmar.</p>
+      @if (errorPedido) { <p class="message message-error" role="alert">{{ errorPedido }}</p> }
+      @if (carrito.resultadoIncierto()) {
+        <div class="message message-warning" role="alert">
+          <p>No recibimos una confirmación completa. Conservamos este carrito para que puedas reintentar la misma solicitud sin duplicar el pedido.</p>
+          <a routerLink="/pedidos">También podés revisar Mis pedidos.</a>
+        </div>
+      }
+      <form [formGroup]="formulario" (ngSubmit)="confirmar()">
+        <fieldset [disabled]="carrito.bloqueado()">
+          <legend>Entrega y preferencias</legend>
+          <div class="field"><label for="modalidad">Entrega</label><select id="modalidad" formControlName="modalidad"><option value="Mesa">Mesa en el restaurante</option><option value="Piscina">Piscina</option><option value="RoomService">Servicio a la habitación</option></select></div>
+          <label class="casilla"><input type="checkbox" formControlName="cargarAHabitacion">Cargar a mi habitación</label>
+          <div class="field"><label for="fecha-pedido">Fecha y hora deseadas</label><input id="fecha-pedido" type="datetime-local" formControlName="fechaHoraDeseada" aria-describedby="ayuda-hora"><small id="ayuda-hora">Opcional. Hora del hotel en Costa Rica (UTC-6).</small></div>
+          <div class="field"><label for="codigo-descuento">Código de descuento</label><input id="codigo-descuento" formControlName="codigoDescuento" maxlength="20" autocomplete="off"></div>
+          <div class="field"><label for="instrucciones">Instrucciones especiales</label><textarea id="instrucciones" formControlName="instrucciones" maxlength="300" rows="3"></textarea></div>
+          <p class="ayuda">El servicio o cargo a habitación requiere una estadía activa. Para mesa y piscina podés pedir sin cargarlo a una habitación.</p>
+        </fieldset>
+        <button type="submit" class="confirmar" [disabled]="carrito.enviando() || !conectividad.enLinea()">
+          {{ carrito.enviando() ? 'Confirmando…' : carrito.resultadoIncierto() ? 'Reintentar esta confirmación' : 'Confirmar pedido completo' }}
+        </button>
+      </form>
+    }
+  </aside>
+</div>

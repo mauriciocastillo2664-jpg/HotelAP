@@ -1,0 +1,5 @@
+{
+  "apiWeb": "/Hotel.Api/api",
+  "apiDesarrollo": "https://localhost/Hotel.Api/api",
+  "apiAndroid": "https://192.168.18.216/Hotel.Api/api"
+}

@@ -1,0 +1,82 @@
+import { Routes } from '@angular/router';
+import { huespedGuard, permisoHuespedGuard } from './guards/huesped.guard';
+
+export const routes: Routes = [
+  {
+    path: 'registro',
+    title: 'Registro de clientes | Palmera Dorada',
+    loadComponent: () => import('./pages/registro/registro.component').then(modulo => modulo.RegistroComponent)
+  },
+  {
+    path: 'reenviar-activacion',
+    title: 'Activar cuenta | Palmera Dorada',
+    loadComponent: () => import('./pages/reenviar-activacion/reenviar-activacion.component').then(modulo => modulo.ReenviarActivacionComponent)
+  },
+  {
+    path: 'login',
+    loadComponent: () => import('./pages/login/login.component').then(m => m.LoginComponent)
+  },
+  {
+    path: 'recuperar-contrasena',
+    loadComponent: () => import('./pages/recuperar-contrasena/recuperar-contrasena.component').then(m => m.RecuperarContrasenaComponent)
+  },
+  {
+    path: 'restablecer-contrasena',
+    loadComponent: () => import('./pages/restablecer-contrasena/restablecer-contrasena.component').then(m => m.RestablecerContrasenaComponent)
+  },
+  {
+    path: 'activar-cuenta',
+    loadComponent: () => import('./pages/activar-cuenta/activar-cuenta.component').then(m => m.ActivarCuentaComponent)
+  },
+  {
+    path: '',
+    canActivate: [huespedGuard],
+    canActivateChild: [huespedGuard],
+    loadComponent: () => import('./layouts/huesped-layout.component').then(m => m.HuespedLayoutComponent),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'inicio' },
+      {
+        path: 'restaurante',
+        canActivate: [permisoHuespedGuard],
+        data: { permiso: 'Pedidos.Propios' },
+        loadComponent: () => import('./pages/restaurante/restaurante.component').then(m => m.RestauranteComponent)
+      },
+      {
+        path: 'reservar',
+        canActivate: [permisoHuespedGuard],
+        data: { permiso: 'Reservaciones.Propias', reservar: true },
+        title: 'Reservar habitación | Palmera Dorada',
+        loadComponent: () => import('./pages/mis-reservaciones/mis-reservaciones.component')
+          .then(modulo => modulo.MisReservacionesComponent)
+      },
+      {
+        path: 'habitaciones',
+        canActivate: [permisoHuespedGuard],
+        data: { permiso: 'Habitaciones.Leer' },
+        title: 'Habitaciones | Palmera Dorada',
+        loadComponent: () => import('./pages/habitaciones/habitaciones.component')
+          .then(modulo => modulo.HabitacionesComponent)
+      },
+      { path: 'inicio', loadComponent: () => import('./pages/inicio/inicio.component').then(m => m.InicioComponent) },
+      {
+        path: 'reservaciones',
+        canActivate: [permisoHuespedGuard],
+        data: { permiso: 'Reservaciones.Propias' },
+        loadComponent: () => import('./pages/mis-reservaciones/mis-reservaciones.component').then(m => m.MisReservacionesComponent)
+      },
+      {
+        path: 'pedidos',
+        canActivate: [permisoHuespedGuard],
+        data: { permiso: 'Pedidos.Propios' },
+        loadComponent: () => import('./pages/mis-pedidos/mis-pedidos.component').then(m => m.MisPedidosComponent)
+      },
+      {
+        path: 'perfil',
+        canActivate: [permisoHuespedGuard],
+        data: { permiso: 'Perfil.Propio' },
+        loadComponent: () => import('./pages/perfil/perfil.component').then(m => m.PerfilComponent)
+      }
+    ]
+  },
+  { path: '**', redirectTo: 'inicio' }
+];

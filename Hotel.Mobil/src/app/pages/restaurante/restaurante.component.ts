@@ -1,0 +1,132 @@
+import { AfterViewInit, Component, DestroyRef, ElementRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+import { IPedido } from '../../models/restaurante';
+import { ColonesPipe } from '../../pipes/colones.pipe';
+import { CarritoService } from '../../services/carrito.service';
+import { ConectividadService } from '../../services/conectividad.service';
+import { IPlatilloMenu, MenuHuespedService } from '../../services/menu-huesped.service';
+import { mensajeErrorApi } from '../../services/respuesta-api';
+
+function fechaDeseadaValida(control: AbstractControl): ValidationErrors | null {
+  if (!control.value) {
+    return null;
+  }
+  const valor = control.value as string;
+  const fecha = Date.parse(`${valor}:00-06:00`);
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(valor) && Number.isFinite(fecha) && fecha > Date.now()
+    ? null : { fechaInvalida: true };
+}
+
+@Component({
+  standalone: true,
+  imports: [ReactiveFormsModule, RouterLink, ColonesPipe],
+  templateUrl: './restaurante.component.html',
+  styleUrl: './restaurante.component.css'
+})
+export class RestauranteComponent implements OnInit, AfterViewInit {
+  private readonly menu = inject(MenuHuespedService);
+  private readonly destruir = inject(DestroyRef);
+  private readonly elemento = inject(ElementRef<HTMLElement>);
+  readonly carritoVisible = signal(false);
+  readonly carrito = inject(CarritoService);
+  readonly conectividad = inject(ConectividadService);
+  readonly formulario = inject(FormBuilder).nonNullable.group({
+    modalidad: [this.carrito.datosEntrega().modalidad, Validators.required],
+    cargarAHabitacion: [this.carrito.datosEntrega().cargarAHabitacion],
+    fechaHoraDeseada: [this.carrito.datosEntrega().fechaHoraDeseada, fechaDeseadaValida],
+    instrucciones: [this.carrito.datosEntrega().instrucciones, Validators.maxLength(300)],
+    codigoDescuento: [this.carrito.datosEntrega().codigoDescuento, Validators.maxLength(20)]
+  });
+
+  platillos: IPlatilloMenu[] = [];
+  pagina = 1;
+  hayMas = false;
+  cargando = false;
+  errorMenu = '';
+  errorPedido = '';
+  aviso = '';
+  pedidoConfirmado: IPedido | null = null;
+
+  ngOnInit(): void {
+    this.cargar();
+    this.formulario.valueChanges.pipe(takeUntilDestroyed(this.destruir)).subscribe(() => {
+      this.carrito.actualizarEntrega(this.formulario.getRawValue());
+      this.pedidoConfirmado = null;
+    });
+  }
+
+  ngAfterViewInit(): void {
+    const panel = this.elemento.nativeElement.querySelector('#carrito-panel');
+    if (panel) {
+      const observador = new IntersectionObserver(entradas => {
+        this.carritoVisible.set(entradas.some(entrada => entrada.isIntersecting));
+      });
+      observador.observe(panel);
+      this.destruir.onDestroy(() => observador.disconnect());
+    }
+  }
+
+  cargar(pagina = 1): void {
+    if (this.cargando || !this.conectividad.enLinea()) {
+      return;
+    }
+    this.cargando = true;
+    this.errorMenu = '';
+    this.menu.listar(pagina).pipe(
+      takeUntilDestroyed(this.destruir),
+      finalize(() => this.cargando = false)
+    ).subscribe({
+      next: platillos => {
+        this.platillos = platillos;
+        this.pagina = pagina;
+        this.hayMas = platillos.length === 20;
+      },
+      error: error => this.errorMenu = mensajeErrorApi(error, 'No pudimos cargar el menú. Intentá de nuevo.')
+    });
+  }
+
+  verCarrito(): void {
+    document.getElementById('carrito-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  agregar(platillo: IPlatilloMenu): void {
+    this.aviso = this.carrito.agregar(platillo) ? `${platillo.nombre} agregado al carrito.` : 'No se pudo agregar. El máximo es de 20 unidades por platillo y 50 platillos distintos.';
+    this.pedidoConfirmado = null;
+  }
+
+  cambiarCantidad(platilloId: number, evento: Event): void {
+    const control = evento.target as HTMLInputElement;
+    const cantidad = control.valueAsNumber;
+    if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 20) {
+      this.errorPedido = 'La cantidad debe ser un número entero entre 1 y 20.';
+      const actual = this.carrito.lineas().find(linea => linea.platillo.id === platilloId);
+      control.value = String(actual?.cantidad ?? 1);
+      return;
+    }
+    this.errorPedido = '';
+    this.carrito.cambiarCantidad(platilloId, cantidad);
+  }
+
+  confirmar(): void {
+    if (this.carrito.enviando() || !this.conectividad.enLinea() || !this.carrito.lineas().length) {
+      return;
+    }
+    this.formulario.markAllAsTouched();
+    this.errorPedido = '';
+    if (this.formulario.invalid) {
+      this.errorPedido = 'Revisá las instrucciones, el descuento y la fecha y hora del hotel.';
+      return;
+    }
+    this.carrito.confirmar().pipe(takeUntilDestroyed(this.destruir)).subscribe({
+      next: pedido => {
+        this.pedidoConfirmado = pedido;
+        this.formulario.reset(this.carrito.datosEntrega(), { emitEvent: false });
+        this.aviso = '';
+      },
+      error: error => this.errorPedido = mensajeErrorApi(error, 'No pudimos confirmar el resultado del pedido.')
+    });
+  }
+}

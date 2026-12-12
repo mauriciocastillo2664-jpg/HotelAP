@@ -1,0 +1,27 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Palmera Dorada <small>Huéspedes</small></ion-title>
+    <button slot="end" type="button" class="salir" (click)="salir()" [disabled]="saliendo">Salir</button>
+  </ion-toolbar>
+</ion-header>
+<ion-content>
+  <main class="contenido"><router-outlet /></main>
+</ion-content>
+<ion-footer>
+  <nav aria-label="Navegación principal" class="navegacion">
+    <a routerLink="/inicio" routerLinkActive="activo" ariaCurrentWhenActive="page">Inicio</a>
+    @if (autenticacion.tienePermiso('Habitaciones.Leer')) {
+      <a routerLink="/habitaciones" routerLinkActive="activo" ariaCurrentWhenActive="page">Catálogo</a>
+    }
+    @if (autenticacion.tienePermiso('Reservaciones.Propias')) {
+      <a routerLink="/reservaciones" routerLinkActive="activo" ariaCurrentWhenActive="page">Reservas</a>
+    }
+    @if (autenticacion.tienePermiso('Pedidos.Propios')) {
+      <a routerLink="/restaurante" routerLinkActive="activo" ariaCurrentWhenActive="page">Menú</a>
+      <a routerLink="/pedidos" routerLinkActive="activo" ariaCurrentWhenActive="page">Pedidos</a>
+    }
+    @if (autenticacion.tienePermiso('Perfil.Propio')) {
+      <a routerLink="/perfil" routerLinkActive="activo" ariaCurrentWhenActive="page">Mi perfil</a>
+    }
+  </nav>
+</ion-footer>

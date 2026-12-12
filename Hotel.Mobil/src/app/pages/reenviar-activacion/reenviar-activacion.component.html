@@ -1,0 +1,20 @@
+<ion-content>
+  <main class="acceso">
+    <section class="presentacion"><p class="eyebrow">TU CUENTA DE CLIENTE</p><h1>Activá tu cuenta.</h1><p>Tu correo nos permite confirmar que la cuenta te pertenece.</p></section>
+    <section class="tarjeta formulario-acceso" aria-labelledby="reenviar-titulo">
+      <h2 id="reenviar-titulo">Reenviar activación</h2>
+      @if (enviado) {
+        <p role="status">Si el correo corresponde a un registro de cliente pendiente, recibirás un enlace de activación. Esperá al menos cinco minutos entre solicitudes y revisá el correo no deseado.</p>
+      } @else {
+        <p>Usá el correo con el que te registraste. Si la cuenta fue creada por el hotel, solicitá la invitación en recepción.</p>
+        @if (error) { <p class="message message-error" role="alert">{{ error }}</p> }
+        <form [formGroup]="formulario" (ngSubmit)="reenviar()">
+          <label for="reenviar-correo">Correo electrónico</label>
+          <input id="reenviar-correo" type="email" formControlName="email" autocomplete="email" maxlength="150" required>
+          <button type="submit" [disabled]="enviando">{{ enviando ? 'Enviando…' : 'Solicitar enlace' }}</button>
+        </form>
+      }
+      <a routerLink="/login">Volver a ingresar</a>
+    </section>
+  </main>
+</ion-content>

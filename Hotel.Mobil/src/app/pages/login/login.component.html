@@ -1,0 +1,26 @@
+<ion-content>
+  <main class="acceso">
+    <section class="presentacion">
+      <p class="eyebrow">HOTEL PALMERA DORADA · RESORT & SPA</p>
+      <h1>Tu descanso<br>empieza aquí.</h1>
+      <p>Reservá tu próxima visita y disfrutá cada detalle de tu estadía.</p>
+    </section>
+    <section class="tarjeta formulario-acceso" aria-labelledby="titulo-login">
+      <p class="eyebrow">BIENVENIDO DE VUELTA</p>
+      <h2 id="titulo-login">Ingresá a tu cuenta</h2>
+      <p>Acceso para huéspedes del hotel.</p>
+      @if (error) { <p role="alert" class="error">{{ error }}</p> }
+      <form [formGroup]="formulario" (ngSubmit)="ingresar()">
+        <label for="identificador">Usuario o correo</label>
+        <input id="identificador" formControlName="identificador" autocomplete="username" maxlength="254" required>
+        <label for="contrasena">Contraseña</label>
+        <input id="contrasena" formControlName="contrasena" [type]="mostrarContrasena ? 'text' : 'password'"
+          autocomplete="current-password" maxlength="128" required>
+        <label class="casilla"><input type="checkbox" (change)="mostrarContrasena = !mostrarContrasena">Mostrar contraseña</label>
+        <button type="submit" [disabled]="cargando">{{ cargando ? 'Ingresando…' : 'Ingresar' }}</button>
+      </form>
+      <p>¿Es tu primera visita? <a routerLink="/registro">Crear cuenta de cliente</a></p>
+      <a routerLink="/recuperar-contrasena">¿Olvidaste tu contraseña?</a>
+    </section>
+  </main>
+</ion-content>

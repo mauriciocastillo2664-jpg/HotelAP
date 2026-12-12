@@ -1,0 +1,7 @@
+{
+  "name": "Hotel Palmera Dorada",
+  "type": "angular-standalone",
+  "integrations": {
+    "capacitor": {}
+  }
+}
