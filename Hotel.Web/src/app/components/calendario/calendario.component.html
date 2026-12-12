@@ -1,0 +1,122 @@
+<h1>Calendario de habitaciones</h1>
+<p>
+  La salida no ocupa el día siguiente. La disponibilidad se vuelve a verificar
+  al confirmar una reservación.
+</p>
+@if (error) {
+  <p role="alert">{{ error }}</p>
+}
+<form (ngSubmit)="pagina = 1; cargar()">
+  <fieldset [disabled]="cargando">
+    <legend>Período y habitaciones</legend>
+    <label
+      >Desde<input type="date" name="inicio" [(ngModel)]="inicio" required
+    /></label>
+    <label
+      >Días<input
+        type="number"
+        name="dias"
+        [(ngModel)]="cantidadDias"
+        min="1"
+        max="31"
+        required
+    /></label>
+    <label
+      >Tipo<select name="tipo" [(ngModel)]="tipoId">
+        <option [ngValue]="null">Todos</option>
+        @for (tipo of tipos; track tipo.id) {
+          <option [ngValue]="tipo.id">{{ tipo.nombre }}</option>
+        }
+      </select></label
+    >
+    <button type="submit">Consultar calendario</button>
+  </fieldset>
+</form>
+<div class="acciones">
+  <button type="button" (click)="mover(-1)" [disabled]="cargando">
+    Período anterior</button
+  ><button type="button" (click)="mover(1)" [disabled]="cargando">
+    Período siguiente
+  </button>
+</div>
+@if (cargando) {
+  <p role="status">Cargando calendario…</p>
+}
+@if (resultado; as calendario) {
+  <p class="leyenda">
+    Libre · Bloqueada · Pendiente de pago · Confirmada · En curso
+  </p>
+  <div
+    class="tabla"
+    tabindex="0"
+    role="region"
+    aria-label="Calendario desplazable de disponibilidad"
+  >
+    <table>
+      <caption>
+        Disponibilidad por habitación y día
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Habitación</th>
+          @for (dia of dias; track dia) {
+            <th scope="col">{{ dia.slice(8) }}/{{ dia.slice(5, 7) }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (habitacion of calendario.habitaciones; track habitacion.id) {
+          <tr>
+            <th scope="row">
+              {{ habitacion.numero }}<small>{{ habitacion.tipo }}</small>
+            </th>
+            @for (dia of dias; track dia) {
+              <td
+                [class.bloqueada]="habitacion.bloqueada"
+                [class.reservada]="!!evento(habitacion.id, dia)"
+            [class.confirmada]="evento(habitacion.id,dia)?.estado === 'Confirmada'"
+            [class.encurso]="evento(habitacion.id,dia)?.estado === 'EnCurso'"
+              >
+                @if (evento(habitacion.id, dia); as reserva) {
+                  <a
+                    routerLink="/modulos/reservaciones"
+                    [queryParams]="{ reservacion: reserva.reservacionId }"
+                    >{{ reserva.codigo }}<small>{{ reserva.estado }}</small></a
+                  >
+                } @else {
+                  <span>{{
+                    habitacion.bloqueada ? "Bloqueada" : "Libre"
+                  }}</span>
+                }
+              </td>
+            }
+          </tr>
+        } @empty {
+          <tr>
+            <td [attr.colspan]="dias.length + 1">
+              No hay habitaciones con estos filtros.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="acciones">
+    <button
+      type="button"
+      (click)="paginaNueva(-1)"
+      [disabled]="pagina === 1 || cargando"
+    >
+      Habitaciones anteriores</button
+    ><span
+      >Página {{ pagina }} ·
+      {{ calendario.totalHabitaciones }} habitaciones</span
+    ><button
+      type="button"
+      (click)="paginaNueva(1)"
+      [disabled]="pagina * 30 >= calendario.totalHabitaciones || cargando"
+    >
+      Más habitaciones
+    </button>
+  </div>
+}

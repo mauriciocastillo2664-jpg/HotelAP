@@ -1,3 +1,4 @@
+import { AvisosComponent } from '../../components/avisos/avisos.component';
 import { Component, ElementRef, HostListener, computed, inject } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -15,7 +16,7 @@ interface IGrupoMenu {
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, LucideAngularModule],
+  imports: [AvisosComponent, RouterLink, RouterLinkActive, RouterOutlet, LucideAngularModule],
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.css'
 })

@@ -33,6 +33,12 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'inicio' },
       {
+        path: 'mesas',
+        canActivate: [permisoHuespedGuard],
+        data: { permiso: 'Pedidos.Propios' },
+        loadComponent: () => import('./pages/mesas/mesas.component').then(modulo => modulo.MesasComponent)
+      },
+      {
         path: 'restaurante',
         canActivate: [permisoHuespedGuard],
         data: { permiso: 'Pedidos.Propios' },

@@ -9,6 +9,8 @@ export interface IOpcionMenu {
 }
 
 export const MENU_PRINCIPAL: readonly IOpcionMenu[] = [
+  { titulo: 'Calendario', descripcion: 'Disponibilidad visual por habitación y día.', ruta: 'calendario', permiso: 'Reservaciones.Leer', grupo: 'Operación' },
+  { titulo: 'Reservas de mesas', descripcion: 'Reservas y asistencia al restaurante.', ruta: 'mesas', permiso: 'Pedidos.Gestionar', grupo: 'Restaurante' },
   { titulo: 'Clientes', descripcion: 'Información de clientes y huéspedes.', ruta: 'clientes', permiso: 'Clientes.Leer', grupo: 'Operación' },
   { titulo: 'Habitaciones', descripcion: 'Disponibilidad y estado de las habitaciones.', ruta: 'habitaciones', permiso: 'Habitaciones.Leer', grupo: 'Operación' },
   { titulo: 'Reservaciones', descripcion: 'Organización de las reservaciones del hotel.', ruta: 'reservaciones', permiso: 'Reservaciones.Leer', grupo: 'Operación' },
@@ -32,5 +34,8 @@ export const MENU_PRINCIPAL: readonly IOpcionMenu[] = [
 ];
 
 export function opcionVisible(opcion: IOpcionMenu, autenticacion: AutenticacionService): boolean {
+  if (opcion.ruta === 'calendario' && !autenticacion.tienePermiso('Habitaciones.Leer')) {
+    return false;
+  }
   return !opcion.permiso || autenticacion.tienePermiso(opcion.permiso);
 }

@@ -1,0 +1,57 @@
+<details class="avisos">
+  <summary aria-live="polite">
+    Avisos ({{ avisos.centro().totalNoLeidas }})
+  </summary>
+  <section aria-label="Notificaciones" class="lista-avisos">
+    <h2>Notificaciones</h2>
+    <p>
+      {{
+        avisos.conectada()
+          ? "Conectado a los cambios del hotel"
+          : "Avisos en vivo desconectados"
+      }}
+    </p>
+    @if (avisos.error()) {
+      <p role="alert">{{ avisos.error() }}</p>
+    }
+    <button type="button" (click)="avisos.cargar(avisos.pagina)">
+      Actualizar avisos
+    </button>
+    @if (!avisos.conectada()) {
+      <button type="button" (click)="avisos.iniciar()">Reconectar</button>
+    }
+    <ul>
+      @for (aviso of avisos.centro().elementos; track aviso.id) {
+        <li [class.leida]="aviso.leida">
+          <p>{{ aviso.mensaje }}</p>
+          <a [routerLink]="ruta(aviso)" (click)="abrir($event,aviso.id)">Abrir sección</a>
+          <time>{{ aviso.fechaUtc + "Z" | date: "dd/MM/yyyy HH:mm" }}</time>
+          @if (!aviso.leida) {
+            <button type="button" (click)="avisos.leer(aviso.id)">
+              Marcar leído
+            </button>
+          }
+        </li>
+      } @empty {
+        <li>No hay avisos en esta página.</li>
+      }
+    </ul>
+    <div class="paginas">
+      <button
+        type="button"
+        (click)="avisos.cargar(avisos.pagina - 1)"
+        [disabled]="avisos.pagina === 1"
+      >
+        Anteriores
+      </button>
+      <span>Página {{ avisos.pagina }}</span>
+      <button
+        type="button"
+        (click)="avisos.cargar(avisos.pagina + 1)"
+        [disabled]="avisos.centro().elementos.length < 20"
+      >
+        Siguientes
+      </button>
+    </div>
+  </section>
+</details>

@@ -193,6 +193,18 @@ export const routes: Routes = [
           .then(modulo => modulo.AuditoriaComponent)
       },
       {
+        path: 'modulos/calendario',
+        data: { modulo: 'calendario' },
+        canActivate: [permisoGuard],
+        loadComponent: () => import('./components/calendario/calendario.component').then(modulo => modulo.CalendarioComponent)
+      },
+      {
+        path: 'modulos/mesas',
+        data: { modulo: 'mesas' },
+        canActivate: [permisoGuard],
+        loadComponent: () => import('./components/mesas/mesas.component').then(modulo => modulo.MesasComponent)
+      },
+      {
         path: 'modulos/:modulo',
         canActivate: [permisoGuard],
         runGuardsAndResolvers: 'paramsChange',

@@ -16,6 +16,7 @@
     "@angular/forms": "^20.0.0",
     "@angular/platform-browser": "^20.0.0",
     "@angular/router": "^20.0.0",
+    "@microsoft/signalr": "10.0.0",
     "jest-editor-support": "*",
     "lucide-angular": "1.0.0",
     "rxjs": "~7.8.0",

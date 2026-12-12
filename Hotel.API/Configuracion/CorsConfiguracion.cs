@@ -35,7 +35,7 @@ public static class CorsConfiguracion
             {
                 politica.WithOrigins(origenes.Distinct(StringComparer.OrdinalIgnoreCase).ToArray())
                     .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-                    .WithHeaders("Authorization", "Content-Type");
+                    .WithHeaders("Authorization", "Content-Type", "X-SignalR-User-Agent");
             });
         });
 

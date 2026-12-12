@@ -1,0 +1,175 @@
+<h1>Reservas de mesas</h1>
+@if (!enLinea) {
+  <p role="status">
+    Sin conexión. Necesitás internet para consultar o confirmar una reserva.
+  </p>
+}
+<p>
+  Horario del restaurante: 08:00 a 22:00, hora de Costa Rica. Reservas de 30 a
+  180 minutos, hasta 90 días antes.
+</p>
+@if (error) {
+  <p role="alert" class="error">{{ error }}</p>
+}
+@if (mensaje) {
+  <p role="status">{{ mensaje }}</p>
+}
+<form (ngSubmit)="buscar()">
+  <fieldset [disabled]="ocupado || !!solicitud">
+    <legend>
+      {{ huesped ? "Buscar una mesa" : "Consultar disponibilidad" }}
+    </legend>
+    <label
+      >Fecha<input name="fecha" type="date" [(ngModel)]="fecha" required
+    /></label>
+    <label
+      >Hora<input
+        name="hora"
+        type="time"
+        [(ngModel)]="hora"
+        min="08:00"
+        max="21:30"
+        required
+    /></label>
+    <label
+      >Duración en minutos<input
+        name="minutos"
+        type="number"
+        [(ngModel)]="minutos"
+        min="30"
+        max="180"
+        required
+    /></label>
+    <label
+      >Personas<input
+        name="personas"
+        type="number"
+        [(ngModel)]="personas"
+        min="1"
+        max="12"
+        required
+    /></label>
+    @if (huesped) {
+      <label
+        >Observaciones<textarea
+          name="observaciones"
+          [(ngModel)]="observaciones"
+          maxlength="300"
+        ></textarea>
+      </label>
+    }
+    <button type="submit">Buscar mesas</button>
+  </fieldset>
+</form>
+<section class="mesas" aria-label="Mesas disponibles">
+  @for (mesa of mesas; track mesa.id) {
+    <article>
+      <h2>{{ mesa.nombre }}</h2>
+      <p>Hasta {{ mesa.capacidad }} personas</p>
+      @if (huesped) {
+        <button
+          type="button"
+          (click)="elegir(mesa)"
+          [disabled]="ocupado || !!solicitud"
+        >
+          Elegir {{ mesa.nombre }}
+        </button>
+      }
+    </article>
+  }
+</section>
+@if (solicitud; as datos) {
+  <section class="confirmar" aria-labelledby="confirmar-mesa">
+    <h2 id="confirmar-mesa">Confirmar reserva de mesa</h2>
+    <p>
+      {{ seleccion?.nombre }} ·
+      {{ datos.inicio | date: "dd/MM/yyyy HH:mm" : "-0600" }} ·
+      {{ datos.personas }} personas · {{ datos.duracionMinutos }} minutos.
+    </p>
+    <button
+      type="button"
+      (click)="confirmar()"
+      [disabled]="ocupado || !enLinea"
+    >
+      Confirmar mesa
+    </button>
+    <button
+      type="button"
+      (click)="solicitud = null; seleccion = null"
+      [disabled]="ocupado"
+    >
+      Volver
+    </button>
+  </section>
+}
+<section>
+  <h2>{{ personal ? "Reservas del día" : "Mis reservas de mesas" }}</h2>
+  <button type="button" (click)="pagina = 1; listar()" [disabled]="ocupado">
+    Actualizar reservas del día
+  </button>
+  <label
+    >Motivo de cambio<input
+      name="motivo"
+      [(ngModel)]="motivo"
+      maxlength="300"
+      placeholder="Motivo de cancelación o asistencia"
+  /></label>
+  @for (reserva of reservas; track reserva.id) {
+    <article>
+      <h3>{{ reserva.mesa }} · {{ reserva.estado }}</h3>
+      <p>
+        {{ reserva.inicio | date: "dd/MM/yyyy HH:mm" }} a
+        {{ reserva.fin | date: "HH:mm" }} · {{ reserva.personas }} personas
+      </p>
+      @if (personal) {
+        <p>{{ reserva.cliente }}</p>
+      }
+      @if (reserva.observaciones) {
+        <p>{{ reserva.observaciones }}</p>
+      }
+      @if (reserva.estado === "Confirmada") {
+        <button
+          type="button"
+          (click)="cambiar(reserva, 'Cancelada')"
+          [disabled]="ocupado"
+        >
+          Cancelar mesa #{{ reserva.id }}
+        </button>
+        @if (personal) {
+          <button
+            type="button"
+            (click)="cambiar(reserva, 'Atendida')"
+            [disabled]="ocupado"
+          >
+            Registrar asistencia
+          </button>
+          <button
+            type="button"
+            (click)="cambiar(reserva, 'NoAsistio')"
+            [disabled]="ocupado"
+          >
+            No asistió
+          </button>
+        }
+      }
+    </article>
+  } @empty {
+    <p>No hay reservas para esta fecha.</p>
+  }
+  <div class="paginacion">
+    <button
+      type="button"
+      (click)="paginaNueva(-1)"
+      [disabled]="pagina === 1 || ocupado"
+    >
+      Anterior</button
+    ><span>Página {{ pagina }}</span
+    ><button
+      type="button"
+      (click)="paginaNueva(1)"
+      [disabled]="reservas.length < 30 || ocupado"
+    >
+      Siguiente
+    </button>
+  </div>
+</section>

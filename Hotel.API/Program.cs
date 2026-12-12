@@ -31,6 +31,14 @@ builder.Services.AddDbContext<HotelContext>(options =>
 builder.Services.AddAutoMapper(cfg => { }, typeof(AutoMapperProfile).Assembly);
 
 builder.Services.AddScoped<IUnidadTrabajoEF, UnidadTrabajoEF>();
+builder.Services.AddScoped<INotificacionesAD, NotificacionesAD>();
+builder.Services.AddScoped<INotificacionesLN, NotificacionesLN>();
+builder.Services.AddScoped<ICalendarioAD, CalendarioAD>();
+builder.Services.AddScoped<ICalendarioLN, CalendarioLN>();
+builder.Services.AddScoped<IMesasAD, MesasAD>();
+builder.Services.AddScoped<IMesasLN, MesasLN>();
+builder.Services.AddSignalR();
+builder.Services.AddHostedService<EmisionNotificacionesService>();
 builder.Services.AddScoped<IMenuHuespedLN, MenuHuespedLN>();
 builder.Services.AddSingleton(new PagosSimuladosConfiguracion
 {
@@ -223,14 +231,6 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("cors", builder =>
-    {
-        builder.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
-
-    });
-});
 
 
 var app = builder.Build();
@@ -246,9 +246,7 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-//app.UseCors(CorsConfiguracion.NombrePolitica);
-
-app.UseCors("cors");
+app.UseCors(CorsConfiguracion.NombrePolitica);
 app.UseHttpsRedirection();
 
 // imágenes subidas desde la web (platillos)
@@ -264,6 +262,12 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHub<NotificacionesHub>("/hubs/notificaciones", opciones =>
+{
+    opciones.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.LongPolling;
+    opciones.CloseOnAuthenticationExpiration = true;
+    opciones.LongPolling.PollTimeout = TimeSpan.FromSeconds(15);
+});
 if (args.Length == 2 && args[0] == "--configurar-contrasena")
 {
     if (!app.Environment.IsDevelopment())

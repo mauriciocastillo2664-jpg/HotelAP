@@ -1,0 +1,81 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+fieldset,
+.acciones {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: end;
+  padding: 18px 0;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+input,
+select,
+button {
+  font: inherit;
+  padding: 12px;
+  border: 1px solid #baaa82;
+  border-radius: 8px;
+}
+button {
+  background: #25493d;
+  color: white;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+}
+p {
+  line-height: 1.7;
+}
+.tabla {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid #c6bea7;
+}
+table {
+  border-collapse: collapse;
+  width: max-content;
+  min-width: 100%;
+}
+th,
+td {
+  padding: 14px;
+  border: 1px solid #d9d3c4;
+  min-width: 115px;
+  text-align: center;
+}
+th {
+  background: #f2eddf;
+}
+small {
+  display: block;
+  margin-top: 6px;
+}
+td {
+  background: #edf4ea;
+}
+.bloqueada {
+  background: #ddd;
+}
+.reservada {
+  background: #fff0cd;
+}
+a {
+  color: #49351c;
+}
+caption {
+  padding: 14px;
+  text-align: left;
+  font-weight: 600;
+}
+
+tbody th, thead th:first-child { position: sticky; left: 0; z-index: 1; }
+.confirmada { background: #dcebd9; }
+.encurso { background: #d9e8f0; }
