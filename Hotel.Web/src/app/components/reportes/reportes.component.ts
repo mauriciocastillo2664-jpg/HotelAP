@@ -1,6 +1,7 @@
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Subscription, finalize } from 'rxjs';
 import {
   FilaReporte, IColumnaReporte, IDefinicionReporte, REPORTES, compararValores, generarCsv, nombrePeriodo, prepararFilas, separarPalabras
@@ -33,7 +34,7 @@ interface IGrupoReportes {
 @Component({
   selector: 'app-reportes',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './reportes.component.html',
   styleUrls: ['../compartido/pantalla.css', './reportes.component.css']
 })

@@ -1,0 +1,207 @@
+<section aria-labelledby="periodo-titulo">
+  <header class="page-header">
+    <p class="eyebrow">ADMINISTRACIÓN</p>
+    <h1 id="periodo-titulo">Reportes por período</h1>
+    <p>
+      Consulte fechas inclusivas y descargue un Excel con el resultado completo
+      del filtro aplicado.
+    </p>
+    <a routerLink="/modulos/reportes">Ver consultas generales</a>
+  </header>
+  <form class="panel filtros" [formGroup]="formulario" (ngSubmit)="aplicar()">
+    <label
+      >Reporte
+      <select aria-label="Reporte" formControlName="tipo">
+        <option value="ocupacion">Ocupación por día y tipo</option>
+        <option value="reservaciones">Reservaciones</option>
+        <option value="cobros">Cobros registrados</option>
+        <option value="ventas">Platillos más pedidos y ventas</option>
+        <option value="saldos">Saldos pendientes actuales</option>
+        <option value="preparacion">Tiempos de preparación</option>
+      </select>
+    </label>
+    <label>Desde <input type="date" formControlName="desde" required /></label>
+    <label>Hasta <input type="date" formControlName="hasta" required /></label>
+    @if (usaTipo) {
+      <label
+        >Tipo de habitación
+        <select
+          aria-label="Tipo de habitación"
+          formControlName="tipoHabitacionId"
+        >
+          <option [ngValue]="null">Todos</option>
+          @for (tipo of filtros.tiposHabitacion; track tipo.id) {
+            <option [ngValue]="tipo.id">{{ tipo.nombre }}</option>
+          }
+        </select>
+      </label>
+    }
+    @if (usaCliente) {
+      <label
+        >Buscar cliente<input
+          type="search"
+          maxlength="100"
+          [formControl]="busquedaCliente"
+          placeholder="Nombre o identificación"
+      /></label>
+      <label
+        >Cliente
+        <select aria-label="Cliente" formControlName="clienteId">
+          <option [ngValue]="null">Todos</option>
+          @for (cliente of filtros.clientes; track cliente.id) {
+            <option [ngValue]="cliente.id">{{ cliente.nombre }}</option>
+          }
+        </select>
+        <small
+          >{{ filtros.clientes.length }} de
+          {{ filtros.totalClientes }} coincidencias. Escriba para acotar.</small
+        >
+      </label>
+    }
+    @if (formulario.controls.tipo.value === "ocupacion") {
+      <label
+        >Estado actual de habitación
+        <select
+          aria-label="Estado actual de habitación"
+          formControlName="estadoHabitacionId"
+        >
+          <option [ngValue]="null">Todos</option>
+          @for (estado of filtros.estadosHabitacion; track estado.id) {
+            <option [ngValue]="estado.id">{{ estado.nombre }}</option>
+          }
+        </select>
+      </label>
+    }
+    @if (usaEstado) {
+      <label
+        >Estado de reservación
+        <select
+          aria-label="Estado de reservación"
+          formControlName="estadoReservacionId"
+        >
+          <option [ngValue]="null">Todos</option>
+          @for (estado of filtros.estadosReservacion; track estado.id) {
+            <option [ngValue]="estado.id">{{ estado.nombre }}</option>
+          }
+        </select>
+      </label>
+    }
+    @if (formulario.controls.tipo.value === "cobros") {
+      <label class="casilla"
+        ><input type="checkbox" formControlName="incluirSimulados" />Incluir
+        pagos simulados de demostración</label
+      >
+    }
+    <label
+      >Filas por página
+      <select aria-label="Filas por página" formControlName="tamanoPagina">
+        <option [ngValue]="25">25</option>
+        <option [ngValue]="50">50</option>
+        <option [ngValue]="100">100</option>
+      </select>
+    </label>
+    <button
+      type="submit"
+      class="button button-primary"
+      [disabled]="cargando || exportando"
+    >
+      Aplicar filtros
+    </button>
+    <p class="help nota">
+      Máximo 366 días. Seleccione «Todos» para omitir un filtro. Las fechas y
+      horas operativas corresponden a Costa Rica.
+    </p>
+  </form>
+  @if (errorFiltros) {
+    <p class="message message-error" role="alert">{{ errorFiltros }}</p>
+  }
+  @if (error) {
+    <p class="message message-error" role="alert">{{ error }}</p>
+  }
+  @if (aviso) {
+    <p class="message" role="status">{{ aviso }}</p>
+  }
+  @if (cargando) {
+    <p role="status">Consultando reporte…</p>
+  }
+  @if (reporte; as actual) {
+    <section
+      class="panel"
+      [attr.aria-busy]="cargando"
+      aria-labelledby="resultado-titulo"
+    >
+      <div class="section-heading">
+        <div>
+          <h2 id="resultado-titulo">{{ actual.titulo }}</h2>
+          <p>
+            {{ actual.desde }} al {{ actual.hasta }} ·
+            {{ actual.totalRegistros }} registros
+          </p>
+        </div>
+        <button
+          type="button"
+          class="button button-primary"
+          (click)="exportar()"
+          [disabled]="cargando || exportando"
+        >
+          {{ exportando ? "Preparando Excel…" : "Descargar Excel" }}
+        </button>
+      </div>
+      <p class="help">{{ actual.descripcion }}</p>
+      <p class="help">
+        La tabla y el Excel usan los últimos filtros aplicados. Los cambios en
+        el formulario requieren pulsar «Aplicar filtros».
+      </p>
+      @if (actual.filas.length === 0) {
+        <p class="empty-state" role="status">
+          No hay registros para este filtro.
+        </p>
+      } @else {
+        <div class="table-scroll">
+          <table>
+            <caption class="sr-only">
+              {{
+                actual.titulo
+              }}
+            </caption>
+            <thead>
+              <tr>
+                @for (columna of actual.columnas; track columna.clave) {
+                  <th scope="col">{{ columna.titulo }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (fila of actual.filas; track $index) {
+                <tr>
+                  @for (columna of actual.columnas; track columna.clave) {
+                    <td>{{ mostrar(fila[columna.clave], columna) }}</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <nav class="pagination" aria-label="Páginas del reporte">
+        <button
+          type="button"
+          class="button"
+          (click)="cambiarPagina(actual.pagina - 1)"
+          [disabled]="cargando || exportando || actual.pagina <= 1"
+        >
+          Anterior
+        </button>
+        <span>Página {{ actual.pagina }} de {{ totalPaginas }}</span>
+        <button
+          type="button"
+          class="button"
+          (click)="cambiarPagina(actual.pagina + 1)"
+          [disabled]="cargando || exportando || actual.pagina >= totalPaginas"
+        >
+          Siguiente
+        </button>
+      </nav>
+    </section>
+  }
+</section>

@@ -1,0 +1,53 @@
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: end;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  min-width: 0;
+  flex: 1 1 200px;
+}
+input, select {
+  padding: 11px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  font: inherit;
+  background: var(--color-surface);
+  color: var(--color-dark);
+}
+.casilla {
+  flex-direction: row;
+  align-items: center;
+}
+.nota {
+  flex-basis: 100%;
+  margin: 0;
+}
+td {
+  white-space: nowrap;
+}
+.section-heading {
+  flex-wrap: wrap;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.casilla input {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  flex: 0 0 auto;
+}

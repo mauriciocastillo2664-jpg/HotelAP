@@ -177,6 +177,14 @@ export const routes: Routes = [
           .then(modulo => modulo.DescuentosComponent)
       },
       {
+        path: 'modulos/reportes-periodo',
+        data: { modulo: 'reportes-periodo' },
+        canActivate: [permisoGuard],
+        title: 'Reportes por período | Palmera Dorada',
+        loadComponent: () => import('./components/reportes-periodo/reportes-periodo.component')
+          .then(modulo => modulo.ReportesPeriodoComponent)
+      },
+      {
         path: 'modulos/reportes',
         data: { modulo: 'reportes' },
         canActivate: [permisoGuard],

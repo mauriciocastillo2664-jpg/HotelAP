@@ -11,6 +11,10 @@
     </span>
   </div>
 
+  @if (autenticacion.tienePermiso('Reportes.Ver')) {
+    <app-dashboard />
+  }
+
   <div class="section-heading">
     <h2>Sus secciones</h2>
   </div>

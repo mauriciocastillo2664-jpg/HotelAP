@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { DashboardComponent } from '../dashboard/dashboard.component';
 import { RouterLink } from '@angular/router';
 import { ArrowUpRight, LucideAngularModule } from 'lucide-angular';
 import { iconoGrupo } from '../../modelo/iconos';
@@ -8,7 +9,7 @@ import { AutenticacionService } from '../../services/autenticacion.service';
 @Component({
   selector: 'app-inicio',
   standalone: true,
-  imports: [RouterLink, LucideAngularModule],
+  imports: [RouterLink, LucideAngularModule, DashboardComponent],
   templateUrl: './inicio.component.html',
   styleUrl: './inicio.component.css'
 })

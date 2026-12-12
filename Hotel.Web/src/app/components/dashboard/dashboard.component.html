@@ -1,0 +1,99 @@
+<section
+  class="panel"
+  aria-labelledby="dashboard-titulo"
+  [attr.aria-busy]="cargando"
+>
+  <div class="section-heading">
+    <div>
+      <h2 id="dashboard-titulo">Operación de hoy</h2>
+      <p class="help">
+        Hora de Costa Rica. Actualización automática cada minuto y al recibir
+        avisos.
+      </p>
+    </div>
+    <button
+      type="button"
+      class="button"
+      [disabled]="cargando"
+      (click)="cargar()"
+    >
+      {{ cargando ? "Actualizando…" : "Actualizar panel" }}
+    </button>
+  </div>
+  @if (error) {
+    <p class="message message-error" role="alert">
+      {{ error }} Los datos anteriores pueden estar desactualizados.
+    </p>
+  }
+  @if (datos; as actual) {
+    <p class="help">
+      {{ actual.fecha }} · Actualizado
+      {{ actual.actualizadoUtc | date: "HH:mm:ss" : "-0600" }}
+    </p>
+    <div class="indicadores">
+      <article>
+        <h3>Habitaciones ocupadas</h3>
+        <strong
+          >{{ actual.habitacionesOcupadas }} /
+          {{ actual.habitacionesActivas }}</strong
+        >
+        <p>Estadías con entrada real y sin salida; inventario activo.</p>
+      </article>
+      <article>
+        <h3>Llegadas pendientes</h3>
+        <strong>{{ actual.llegadasPendientes }}</strong>
+        <p>Confirmadas para hoy, sin entrada.</p>
+      </article>
+      <article>
+        <h3>Salidas pendientes</h3>
+        <strong>{{ actual.salidasPendientes }}</strong>
+        <p>Estadías con salida prevista para hoy o vencida.</p>
+      </article>
+      <article>
+        <h3>Pedidos pendientes</h3>
+        <strong>{{ actual.pedidosPendientes }}</strong>
+        <p>{{ actual.pedidosConDemora }} superaron su hora prevista.</p>
+      </article>
+      <article>
+        <h3>Cobros registrados hoy</h3>
+        <strong>{{ actual.cobrosRegistradosHoy | colones }}</strong>
+        <p>Abonos confirmados. Excluye pagos simulados y reversados.</p>
+      </article>
+      <article>
+        <h3>Pagos simulados hoy</h3>
+        <strong>{{ actual.cobrosSimuladosHoy | colones }}</strong>
+        <p>Demostraciones; no representan dinero recibido.</p>
+      </article>
+      <article>
+        <h3>Saldo pendiente actual</h3>
+        <strong>{{ actual.saldoPendienteActual | colones }}</strong>
+        <p>Todas las cuentas pendientes vigentes, sin limitarse a hoy.</p>
+      </article>
+    </div>
+    <h3>Requieren atención</h3>
+    @if (actual.alertas.length === 0) {
+      <p>No hay alertas operativas pendientes.</p>
+    } @else {
+      <p class="help">
+        Se muestran {{ actual.alertas.length }} de
+        {{ actual.totalAlertas }} alertas, priorizando salidas y llegadas.
+      </p>
+      <ul class="alertas">
+        @for (
+          alerta of actual.alertas;
+          track alerta.tipo + ":" + alerta.entidadId
+        ) {
+          <li>
+            <strong>{{ alerta.codigo }}</strong
+            ><span>{{ alerta.mensaje }}</span>
+          </li>
+        }
+      </ul>
+    }
+    <a class="button" routerLink="/modulos/reportes-periodo"
+      >Ver reportes por período y Excel</a
+    >
+  } @else if (cargando) {
+    <p role="status">Consultando indicadores…</p>
+  }
+</section>

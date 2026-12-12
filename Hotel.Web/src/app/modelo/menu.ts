@@ -29,6 +29,7 @@ export const MENU_PRINCIPAL: readonly IOpcionMenu[] = [
   { titulo: 'Tipos de habitación', descripcion: 'Capacidad y tarifas base en colones.', ruta: 'tipos-habitacion', permiso: 'Habitaciones.Editar', grupo: 'Administración' },
   { titulo: 'Configuración', descripcion: 'Parámetros generales del hotel.', ruta: 'configuracion', permiso: 'Parametros.Editar', grupo: 'Administración' },
   { titulo: 'Descuentos', descripcion: 'Administración de los descuentos disponibles.', ruta: 'descuentos', permiso: 'Descuentos.Gestionar', grupo: 'Administración' },
+  { titulo: 'Reportes por período', descripcion: 'Filtros por fechas y exportación a Excel.', ruta: 'reportes-periodo', permiso: 'Reportes.Ver', grupo: 'Administración' },
   { titulo: 'Reportes', descripcion: 'Consulta de información para supervisión.', ruta: 'reportes', permiso: 'Reportes.Ver', grupo: 'Administración' },
   { titulo: 'Auditoría', descripcion: 'Registro de actividades del sistema.', ruta: 'auditoria', permiso: 'Auditoria.Ver', grupo: 'Administración' }
 ];
