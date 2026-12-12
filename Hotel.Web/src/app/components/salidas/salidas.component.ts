@@ -5,7 +5,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Observable, catchError, finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { ICliente } from '../../modelo/cliente';
 import { HORA_CHECK_OUT, IEstadia, PORCENTAJE_IVA, PORCENTAJE_LATE_CHECKOUT, horaActual } from '../../modelo/estadia';
-import { ICargoAdicional, IFactura, IPago, saldoPago } from '../../modelo/finanzas';
+import { ICargoAdicional, IDetalleCuenta, IFactura, IPago, saldoPago } from '../../modelo/finanzas';
 import { IHabitacion } from '../../modelo/habitacion';
 import { ESTADO_RESERVACION, IReservacion, contarNoches, fechaIso } from '../../modelo/reservacion';
 import { ITipoHabitacion } from '../../modelo/tipo-habitacion';
@@ -24,13 +24,14 @@ interface IHabitacionDetalle {
   tipo: ITipoHabitacion | null;
 }
 
-/** Cuenta de la estadía seleccionada. */
 interface ICuenta {
   habitacion: IHabitacionDetalle | null;
   estadia: IEstadia | null;
   cargos: ICargoAdicional[];
-  /** null si no se pudo consultar (por ejemplo, sin el permiso Pagos.Leer). */
+  // null si no se pudo consultar, por ejemplo sin Pagos.Leer
   pago: IPago | null;
+  // cada concepto que se cobra; null si no se pudo consultar
+  detalle: IDetalleCuenta | null;
 }
 
 @Component({
@@ -51,7 +52,6 @@ export class SalidasComponent implements OnInit {
   private readonly constructorFormulario = inject(FormBuilder);
   private readonly destruir = inject(DestroyRef);
 
-  /** Reloj inyectable para las pruebas. */
   reloj: () => Date = () => new Date();
 
   readonly horaCheckOut = HORA_CHECK_OUT;
@@ -71,6 +71,9 @@ export class SalidasComponent implements OnInit {
 
   cargando = false;
   cargandoDetalle = false;
+  enviando = false;
+  mensajeEnvio = '';
+  errorEnvio = '';
   guardando = false;
   errorLista = '';
   error = '';
@@ -83,7 +86,6 @@ export class SalidasComponent implements OnInit {
     return this.guardando || this.cargandoDetalle;
   }
 
-  /** Huéspedes con estadía en curso, primero los que debían salir antes. */
   get enCurso(): IReservacion[] {
     const texto = this.filtro.value.trim().toLowerCase();
     return this.todas
@@ -106,7 +108,7 @@ export class SalidasComponent implements OnInit {
     return (this.cuenta?.cargos ?? []).reduce((suma, cargo) => suma + cargo.monto + cargo.impuesto, 0);
   }
 
-  /** Salida después de la hora límite del último día (o días después): se cobra salida tardía una sola vez. */
+  // la salida tardía se cobra una sola vez
   get salidaTardia(): boolean {
     const reservacion = this.seleccionada;
     if (!reservacion || this.cuenta?.cargos.some(cargo => cargo.esLateCheckout)) {
@@ -115,7 +117,7 @@ export class SalidasComponent implements OnInit {
     return this.hoy > reservacion.fechaFin || (this.hoy === reservacion.fechaFin && horaActual(this.reloj()) > HORA_CHECK_OUT);
   }
 
-  /** Estimación del cargo por salida tardía (porcentaje de una noche más IVA); el monto final lo calcula el sistema. */
+  // estimado, el monto real lo calcula la base
   get cargoTardioEstimado(): number {
     const reservacion = this.seleccionada;
     if (!reservacion) {
@@ -126,12 +128,26 @@ export class SalidasComponent implements OnInit {
     return Math.round(monto * (100 + PORCENTAJE_IVA)) / 100;
   }
 
+  // salir antes no devuelve noches: se pide confirmarlo para que no pase sin querer
+  confirmaAnticipada = false;
+
+  get salidaAnticipada(): boolean {
+    return !!this.seleccionada && this.seleccionada.fechaFin > this.hoy;
+  }
+
+  get nochesSinUsar(): number {
+    return this.seleccionada && this.salidaAnticipada ? contarNoches(this.hoy, this.seleccionada.fechaFin) : 0;
+  }
+
   get puedeRegistrar(): boolean {
     if (!this.seleccionada || this.seleccionada.estadoReservacionId !== ESTADO_RESERVACION.enCurso) {
       return false;
     }
-    // Si se conoce el saldo, debe estar en cero. El cargo por salida tardía lo agrega el sistema al intentar
-    // registrar la salida; después de cobrarlo se vuelve a registrar.
+    if (this.salidaAnticipada && !this.confirmaAnticipada) {
+      return false;
+    }
+    // con saldo conocido debe estar en cero; el cargo por salida tardía
+    // lo agrega la base al registrar la salida y luego se vuelve a intentar
     return this.saldo === null || this.saldo === 0;
   }
 
@@ -163,6 +179,7 @@ export class SalidasComponent implements OnInit {
     }
     this.error = '';
     this.finalizada = null;
+    this.confirmaAnticipada = false;
     this.seleccionada = reservacion;
     this.cuenta = null;
     this.cargandoDetalle = true;
@@ -218,6 +235,8 @@ export class SalidasComponent implements OnInit {
     ).subscribe({
       next: resultado => {
         this.finalizada = resultado;
+        this.mensajeEnvio = '';
+        this.errorEnvio = '';
         this.actualizarFila(resultado.reservacion);
         this.seleccionada = null;
         this.cuenta = null;
@@ -227,9 +246,31 @@ export class SalidasComponent implements OnInit {
     });
   }
 
+  // el check-out ya la manda sola; esto es por si el cliente no la recibió
+  reenviarFactura(factura: IFactura): void {
+    if (this.enviando) {
+      return;
+    }
+    this.mensajeEnvio = '';
+    this.errorEnvio = '';
+    this.enviando = true;
+    this.finanzas.enviarFactura(factura.id).pipe(
+      takeUntilDestroyed(this.destruir),
+      finalize(() => this.enviando = false)
+    ).subscribe({
+      next: () => this.mensajeEnvio = `Se reenvió la factura ${factura.numeroFactura}.`,
+      error: error => this.errorEnvio = mensajeErrorApi(error, 'No se pudo reenviar la factura por correo.')
+    });
+  }
+
   nombreCliente(id: number): string {
     const cliente = this.clientes.get(id);
-    return cliente ? `${cliente.nombres} ${cliente.apellidos}` : `Cliente #${id}`;
+    if (cliente) {
+      return `${cliente.nombres} ${cliente.apellidos}`;
+    }
+    // sin permiso para leer clientes se usa el nombre que manda la api
+    return [this.seleccionada, ...this.todas].find(registro => registro?.clienteId === id && registro?.clienteNombre)?.clienteNombre
+      ?? `Cliente #${id}`;
   }
 
   correoCliente(id: number): string {
@@ -276,7 +317,10 @@ export class SalidasComponent implements OnInit {
         map(estadias => estadias[estadias.length - 1] ?? null),
         catchError(() => of(null))),
       cargos: this.finanzas.listarCargos(reservacion.id).pipe(catchError(() => of<ICargoAdicional[]>([]))),
-      pago: this.consultarPago(reservacion)
+      pago: this.consultarPago(reservacion),
+      detalle: this.puedeVerPagos
+        ? this.finanzas.obtenerDetalleCuenta(reservacion.id).pipe(catchError(() => of(null)))
+        : of(null)
     });
   }
 
@@ -316,18 +360,16 @@ export class SalidasComponent implements OnInit {
     this.todas = this.todas.map(fila => fila.id === reservacion.id ? reservacion : fila);
   }
 
-  /**
-   * Si al salir tarde el sistema agrega el cargo por salida tardía, la cuenta queda con saldo y la API responde
-   * con un error del servidor. Se vuelve a consultar la cuenta para mostrar el saldo real.
-   */
+  // si se agrega el cargo por salida tardía la api da error,
+  // se vuelve a consultar la cuenta para mostrar el saldo real
   private manejarErrorSalida(error: unknown, reservacion: IReservacion): void {
     const mensaje = mensajeErrorApi(error, 'No se pudo registrar la salida.');
     if (mensaje.startsWith('La operación no cumple las reglas del hospedaje')) {
-      this.error = 'No se pudo registrar la salida. Revisá que el huésped no tenga pedidos del restaurante cargados a la '
+      this.error = 'No se pudo registrar la salida. Revise que el huésped no tenga pedidos del restaurante cargados a la '
         + 'habitación sin entregar o cancelar, y que la estadía siga en curso.';
     } else {
       this.error = `${mensaje} Si el huésped tiene saldo pendiente (por ejemplo, el cargo por salida tardía), `
-        + 'registrá el pago y volvé a intentar.';
+        + 'registre el pago y vuelva a intentar.';
     }
     this.cargarCuenta(reservacion).pipe(takeUntilDestroyed(this.destruir)).subscribe(cuenta => {
       if (this.seleccionada?.id === reservacion.id) {

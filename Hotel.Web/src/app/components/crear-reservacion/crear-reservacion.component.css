@@ -31,7 +31,6 @@ h2 {
   font-size: 20px;
 }
 
-/* Buscador: campo amplio y botones alineados abajo. */
 .search {
   display: flex;
   align-items: flex-end;
@@ -147,7 +146,6 @@ fieldset {
   white-space: nowrap;
 }
 
-/* Filtros por estado de la página actual. */
 .filtros {
   display: flex;
   flex-wrap: wrap;
@@ -246,7 +244,6 @@ tr.inactive td {
   margin-top: 14px;
 }
 
-/* Secciones del detalle, separadas como la sección de acceso en Usuarios. */
 .detail-section {
   margin-top: 32px;
   padding-top: 28px;
@@ -485,7 +482,6 @@ tr.inactive td {
   text-align: right;
 }
 
-/* Habitaciones disponibles como tarjetas seleccionables. */
 .habitaciones {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
@@ -582,7 +578,6 @@ tr.inactive td {
   font-weight: 600;
 }
 
-/* Resultados de clientes. */
 .clientes {
   margin: 0;
   padding: 0;
@@ -628,7 +623,6 @@ tr.inactive td {
   font-size: 15px;
 }
 
-/* Paso 3: datos adicionales y resumen. */
 .confirmar {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr);

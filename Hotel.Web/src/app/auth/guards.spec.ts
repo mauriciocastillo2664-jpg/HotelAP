@@ -16,7 +16,7 @@ describe('Guardas de acceso', () => {
 
   beforeEach(() => {
     autenticacion = jasmine.createSpyObj<AutenticacionService>(
-      'AutenticacionService', ['autenticado', 'tienePermiso']
+      'AutenticacionService', ['autenticado', 'tienePermiso', 'usuario']
     );
     TestBed.configureTestingModule({
       providers: [
@@ -70,6 +70,13 @@ describe('Guardas de acceso', () => {
     autenticacion.autenticado.and.returnValue(true);
     autenticacion.tienePermiso.and.returnValue(true);
     const resultado = TestBed.runInInjectionContext(() => permisoGuard(ruta('modulo-inexistente'), estado));
+    expect(router.serializeUrl(resultado as UrlTree)).toBe('/sin-acceso');
+  });
+
+  it('las pantallas de cliente ya no existen en la web del personal', () => {
+    autenticacion.autenticado.and.returnValue(true);
+    autenticacion.tienePermiso.and.returnValue(true);
+    const resultado = TestBed.runInInjectionContext(() => permisoGuard(ruta('mis-reservaciones'), estado));
     expect(router.serializeUrl(resultado as UrlTree)).toBe('/sin-acceso');
   });
 

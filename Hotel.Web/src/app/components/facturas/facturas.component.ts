@@ -14,7 +14,8 @@ import { ReservacionService } from '../../services/reservacion.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
 
 const NOMBRES_CONCEPTO: Record<string, string> = {
-  Hospedaje: 'Hospedaje', CargoAdicional: 'Cargo adicional', Restaurante: 'Restaurante', Recargo: 'Recargo', Ajuste: 'Ajuste'
+  Hospedaje: 'Hospedaje', CargoAdicional: 'Cargo adicional', Restaurante: 'Restaurante', Recargo: 'Recargo', Ajuste: 'Ajuste',
+  Descuento: 'Descuento'
 };
 
 @Component({
@@ -46,8 +47,10 @@ export class FacturasComponent implements OnInit {
 
   cargando = false;
   cargandoDetalle = false;
+  enviando = false;
   errorLista = '';
   error = '';
+  mensajeEnvio = '';
 
   get filtradas(): IFactura[] {
     const texto = this.filtro.value.trim().toLowerCase();
@@ -75,7 +78,7 @@ export class FacturasComponent implements OnInit {
     this.cargar();
   }
 
-  /** Reúne las facturas de los clientes que tienen reservaciones (la API las lista por cliente). */
+  // la api solo lista facturas por cliente
   cargar(): void {
     if (this.cargando) {
       return;
@@ -111,6 +114,7 @@ export class FacturasComponent implements OnInit {
       return;
     }
     this.error = '';
+    this.mensajeEnvio = '';
     this.seleccionada = factura;
     this.detalles = [];
     this.cargandoDetalle = true;
@@ -130,6 +134,28 @@ export class FacturasComponent implements OnInit {
     this.seleccionada = null;
     this.detalles = [];
     this.error = '';
+    this.mensajeEnvio = '';
+  }
+
+  enviarCorreo(factura: IFactura): void {
+    if (this.enviando) {
+      return;
+    }
+    this.error = '';
+    this.mensajeEnvio = '';
+    this.enviando = true;
+    this.finanzas.enviarFactura(factura.id).pipe(
+      takeUntilDestroyed(this.destruir),
+      finalize(() => this.enviando = false)
+    ).subscribe({
+      next: () => {
+        const correo = this.clientes.get(factura.clienteId)?.email;
+        this.mensajeEnvio = correo
+          ? `La factura ${factura.numeroFactura} se envió a ${correo}.`
+          : `La factura ${factura.numeroFactura} se envió al correo del cliente.`;
+      },
+      error: error => this.error = mensajeErrorApi(error, 'No se pudo enviar la factura por correo.')
+    });
   }
 
   imprimir(): void {
@@ -138,14 +164,18 @@ export class FacturasComponent implements OnInit {
 
   nombreCliente(id: number): string {
     const cliente = this.clientes.get(id);
-    return cliente ? `${cliente.nombres} ${cliente.apellidos}` : `Cliente #${id}`;
+    if (cliente) {
+      return `${cliente.nombres} ${cliente.apellidos}`;
+    }
+    // sin permiso para leer clientes se usa el nombre que manda la api
+    return [this.seleccionada, ...this.facturas].find(registro => registro?.clienteId === id && registro?.clienteNombre)?.clienteNombre
+      ?? `Cliente #${id}`;
   }
 
   identificacionCliente(id: number): string {
     return this.clientes.get(id)?.numeroIdentificacion ?? '';
   }
 
-  /** Código de la reservación o número de pedido que originó la factura. */
   origen(factura: IFactura): string {
     if (factura.reservacionId) {
       return this.reservaciones.get(factura.reservacionId)?.codigo ?? `Reservación #${factura.reservacionId}`;

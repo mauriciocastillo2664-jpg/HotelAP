@@ -140,7 +140,6 @@
   text-transform: none;
 }
 
-/* Menú */
 .platillos {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -211,7 +210,6 @@
   background: var(--color-warning-soft);
 }
 
-/* Resumen */
 .carrito {
   position: sticky;
   top: 140px;

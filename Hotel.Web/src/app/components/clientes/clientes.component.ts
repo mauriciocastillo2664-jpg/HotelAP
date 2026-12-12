@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -10,7 +10,6 @@ import { ClienteService } from '../../services/cliente.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
 import { UsuarioService } from '../../services/usuario.service';
 
-/** Fecha local de hoy en formato AAAA-MM-DD, el mismo que usa el campo de fecha. */
 function hoy(): string {
   const fecha = new Date();
   const mes = String(fecha.getMonth() + 1).padStart(2, '0');
@@ -61,7 +60,7 @@ export class ClientesComponent implements OnInit {
   seleccionado: ICliente | null = null;
   editorAbierto = false;
   pagina = 1;
-  /** Texto con el que se consultó la página actual; vacío significa listado completo. */
+  // vacío = listado completo
   textoActual = '';
   cargando = false;
   cargandoTipos = false;
@@ -153,7 +152,7 @@ export class ClientesComponent implements OnInit {
     }
     this.cargandoDetalle = true;
     this.limpiarAvisos();
-    // Se consulta de nuevo para trabajar siempre sobre la versión más reciente del registro.
+    // se vuelve a consultar para tener la rowversion actual
     this.clientesServicio.obtener(cliente.id).pipe(
       takeUntilDestroyed(this.destruir),
       finalize(() => this.cargandoDetalle = false)
@@ -161,6 +160,18 @@ export class ClientesComponent implements OnInit {
       next: datos => this.mostrarDetalle(datos),
       error: error => this.error = mensajeErrorApi(error, 'No se pudieron consultar los datos del cliente.')
     });
+  }
+
+  // showModal deja el formulario encima de todo y atrapa el foco mientras está abierto
+  @ViewChild('ventana') set ventana(ref: ElementRef<HTMLDialogElement> | undefined) {
+    if (ref && !ref.nativeElement.open) {
+      ref.nativeElement.showModal();
+    }
+  }
+
+  cancelarVentana(evento: Event): void {
+    evento.preventDefault();
+    this.cerrarEditor();
   }
 
   cerrarEditor(): void {
@@ -181,7 +192,7 @@ export class ClientesComponent implements OnInit {
     this.error = '';
     this.mensaje = '';
     if (this.formulario.invalid) {
-      this.error = 'Revisá los campos marcados antes de guardar.';
+      this.error = 'Revise los campos marcados antes de guardar.';
       return;
     }
     const valores = this.formulario.getRawValue();
@@ -197,7 +208,7 @@ export class ClientesComponent implements OnInit {
       nacionalidad: valores.nacionalidad.trim() || null,
       fechaNacimiento: valores.fechaNacimiento || null,
       preferencias: valores.preferencias.trim() || null,
-      // El descuento todavía no se edita aquí: se conserva el que ya tenía el cliente.
+      // el descuento no se edita aquí, se conserva el que tenía
       descuentoId: anterior?.descuentoId ?? null,
       rowVersion: anterior?.rowVersion ?? ''
     };
@@ -209,13 +220,15 @@ export class ClientesComponent implements OnInit {
       finalize(() => this.guardando = false)
     ).subscribe({
       next: cliente => {
-        this.mostrarDetalle(cliente);
         this.actualizarFila(cliente);
+        this.editorAbierto = false;
+        this.seleccionado = null;
+        this.formulario.reset();
         this.mensaje = anterior ? 'Los datos del cliente se guardaron correctamente.' : 'El cliente se registró correctamente.';
       },
       error: error => {
         this.error = mensajeErrorApi(error, 'No se pudo guardar el cliente.');
-        // Un 409 al editar puede ser versión antigua o datos repetidos: se pide recargar antes de reintentar.
+        // 409: otro lo modificó o el dato ya existe, hay que recargar
         this.conflicto = error instanceof HttpErrorResponse && error.status === 409 && !!anterior;
       }
     });

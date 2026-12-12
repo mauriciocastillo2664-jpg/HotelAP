@@ -55,7 +55,7 @@ export class PagosComponent {
     return this.pago ? saldoPago(this.pago) : null;
   }
 
-  /** Cuánto falta del anticipo; solo aplica a reservaciones pendientes de pago. */
+  // solo aplica a pendientes de pago
   get anticipoPendiente(): number {
     if (!this.seleccionada || !this.pago || this.seleccionada.estadoReservacionId !== ESTADO_RESERVACION.pendientePago) {
       return 0;
@@ -168,7 +168,6 @@ export class PagosComponent {
       next: ({ reservacion: actual, pago, abonos }) => {
         this.seleccionada = actual;
         this.pago = pago;
-        // Los más recientes primero.
         this.abonos = [...abonos].sort((a, b) => b.fechaAbono.localeCompare(a.fechaAbono) || b.id - a.id);
         this.selector()?.actualizar(actual);
         if (desplazar) {

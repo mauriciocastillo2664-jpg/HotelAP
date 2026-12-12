@@ -11,10 +11,10 @@ export interface IPlatillo {
   descripcion: string | null;
   precio: number;
   imagenUrl: string | null;
-  /** Minutos. */
+  // minutos
   tiempoPreparacion: number;
   esBebida: boolean;
-  /** Se puede pedir hoy (por ejemplo, si se acabó un ingrediente se marca no disponible). */
+  // false si se acabó algo hoy
   disponible: boolean;
   activo: boolean;
 }
@@ -24,6 +24,8 @@ export type ModalidadPedido = 'Mesa' | 'RoomService' | 'Piscina';
 export interface IPedido {
   id: number;
   clienteId: number;
+  // viene armado de la api para la cocina, que no puede leer clientes
+  clienteNombre?: string | null;
   reservacionId: number | null;
   habitacionId: number | null;
   modalidad: ModalidadPedido;
@@ -75,7 +77,7 @@ export interface IPagarPedido {
   ultimosDigitos: string | null;
 }
 
-/** Catálogo EstadosPedido de la base de datos. */
+// ids del catálogo EstadosPedido
 export const ESTADO_PEDIDO = {
   pendiente: 1,
   confirmado: 2,
@@ -90,7 +92,7 @@ export const NOMBRES_ESTADO_PEDIDO: Record<number, string> = {
   1: 'Pendiente', 2: 'Confirmado', 3: 'En preparación', 4: 'Listo', 5: 'En camino', 6: 'Entregado', 7: 'Cancelado'
 };
 
-/** Solo los pedidos pendientes o confirmados aceptan platillos nuevos o se pueden cancelar. */
+// solo pendientes o confirmados aceptan platillos o se cancelan
 export const ESTADOS_MODIFICABLES: readonly number[] = [ESTADO_PEDIDO.pendiente, ESTADO_PEDIDO.confirmado];
 
 export const MODALIDADES: readonly { id: ModalidadPedido; nombre: string; descripcion: string }[] = [
@@ -99,7 +101,7 @@ export const MODALIDADES: readonly { id: ModalidadPedido; nombre: string; descri
   { id: 'RoomService', nombre: 'Room service', descripcion: 'Se lleva a la habitación; tiene un recargo.' }
 ];
 
-/** Parámetro RecargoRoomService de la base de datos. */
+// parámetro RecargoRoomService
 export const PORCENTAJE_ROOM_SERVICE = 10;
 
 export function nombreEstadoPedido(id: number): string {
@@ -122,10 +124,7 @@ export function claseEstadoPedido(id: number): string {
   }
 }
 
-/**
- * Siguiente paso del pedido en la cocina. Los pedidos de mesa pasan de Listo a Entregado;
- * room service y piscina pasan antes por En camino.
- */
+// mesa pasa de Listo a Entregado; room service y piscina pasan antes por En camino
 export function siguienteEstadoPedido(pedido: Pick<IPedido, 'estadoPedidoId' | 'modalidad'>): number | null {
   switch (pedido.estadoPedidoId) {
     case ESTADO_PEDIDO.pendiente: return ESTADO_PEDIDO.confirmado;
@@ -137,7 +136,6 @@ export function siguienteEstadoPedido(pedido: Pick<IPedido, 'estadoPedidoId' | '
   }
 }
 
-/** Texto del botón que avanza el pedido al siguiente estado. */
 export function accionSiguienteEstado(estadoId: number): string {
   switch (estadoId) {
     case ESTADO_PEDIDO.confirmado: return 'Confirmar';
@@ -149,10 +147,8 @@ export function accionSiguienteEstado(estadoId: number): string {
   }
 }
 
-/**
- * Estimación de los totales como los calcula sp_RecalcularPedido (sin descuento):
- * recargo de room service sobre el subtotal e IVA sobre subtotal más recargo.
- */
+// estimado como sp_RecalcularPedido sin descuento: recargo de room service
+// sobre el subtotal e iva sobre subtotal más recargo
 export function estimarTotales(subtotal: number, modalidad: ModalidadPedido, porcentajeIva: number) {
   const redondear = (valor: number) => Math.round(valor * 100) / 100;
   const recargo = modalidad === 'RoomService' ? redondear(subtotal * PORCENTAJE_ROOM_SERVICE / 100) : 0;

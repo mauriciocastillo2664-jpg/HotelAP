@@ -12,7 +12,7 @@ import { ArrowLeft, LucideAngularModule, ShieldAlert } from 'lucide-angular';
         <lucide-icon [img]="iconoAviso" [size]="28" aria-hidden="true"></lucide-icon>
       </span>
       <h1 id="sin-acceso-titulo">Acceso no disponible</h1>
-      <p>La dirección no existe o tu cuenta no tiene permiso para acceder.</p>
+      <p>La dirección no existe o su cuenta no tiene permiso para acceder.</p>
       <a class="button button-primary" routerLink="/inicio">
         <lucide-icon [img]="iconoVolver" [size]="18" aria-hidden="true"></lucide-icon>
         Volver al inicio

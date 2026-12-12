@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">OPERACIÓN</p>
       <h1 id="salidas-titulo">Registrar salida</h1>
-      <p>Revisá la cuenta del huésped, cerrá la estadía y emití la factura.</p>
+      <p>Revise la cuenta del huésped, cierre la estadía y emita la factura.</p>
     </div>
     <button type="button" class="button button-secondary" (click)="cargar()" [disabled]="cargando || ocupado">Actualizar</button>
   </header>
@@ -91,7 +91,10 @@
         </div>
         <button type="button" class="text-button" (click)="finalizada = null">Cerrar</button>
       </div>
-      <p class="help">La reservación quedó Completada y la habitación pasó a En limpieza.</p>
+      <p class="help">
+        La reservación quedó Completada y la habitación pasó a En limpieza.
+        La factura se envía al correo del cliente{{ correoCliente(registro.reservacion.clienteId) ? ' (' + correoCliente(registro.reservacion.clienteId) + ')' : '' }}.
+      </p>
       @if (registro.factura; as factura) {
         <dl class="montos factura">
           <div><dt>Factura</dt><dd><strong>{{ factura.numeroFactura }}</strong></dd></div>
@@ -104,8 +107,19 @@
           <div class="monto-total"><dt>Total</dt><dd>{{ factura.total | colones }}</dd></div>
           <div><dt>Pagado</dt><dd>{{ factura.totalPagado | colones }}</dd></div>
         </dl>
+        <div class="option-list">
+          <button type="button" class="button button-secondary" (click)="reenviarFactura(factura)" [disabled]="enviando">
+            {{ enviando ? 'Enviando…' : 'Reenviar por correo' }}
+          </button>
+        </div>
+        @if (mensajeEnvio) {
+          <div class="message message-success" role="status">{{ mensajeEnvio }}</div>
+        }
+        @if (errorEnvio) {
+          <div class="message message-error" role="alert">{{ errorEnvio }}</div>
+        }
       } @else {
-        <div class="message message-success">Se emitió la factura de la estadía. Podés consultarla en Facturas.</div>
+        <div class="message message-success">Se emitió la factura de la estadía. Puede consultarla en Facturas.</div>
       }
     </section>
   }
@@ -167,6 +181,28 @@
             </div>
           </dl>
 
+          @if (cuenta?.detalle; as detalle) {
+          <dl class="montos detalle-cuenta" aria-label="Cuenta de la estadía">
+            @for (linea of detalle.lineas; track $index) {
+              <div [class.descuento]="linea.monto < 0">
+                <dt>
+                  <span>{{ linea.descripcion }}</span>
+                  @if (linea.detalle || linea.fecha) {
+                    <small>
+                      @if (linea.fecha) { {{ linea.fecha | date: 'dd/MM/yyyy HH:mm' }} }
+                      @if (linea.fecha && linea.detalle) { · }
+                      {{ linea.detalle }}
+                    </small>
+                  }
+                </dt>
+                <dd>{{ linea.monto | colones }}</dd>
+              </div>
+            }
+            <div class="monto-total"><dt>Total de la cuenta</dt><dd>{{ detalle.total | colones }}</dd></div>
+            <div><dt>Pagado</dt><dd>{{ detalle.pagado | colones }}</dd></div>
+            <div class="saldo" [class.saldo-pendiente]="detalle.saldo !== 0"><dt>Saldo</dt><dd>{{ detalle.saldo | colones }}</dd></div>
+          </dl>
+          } @else {
           <dl class="montos" aria-label="Cuenta de la estadía">
             <div><dt>Hospedaje</dt><dd>{{ reservacion.total | colones }}</dd></div>
             @for (cargo of cuenta?.cargos ?? []; track cargo.id) {
@@ -182,20 +218,34 @@
               <div class="monto-total"><dt>Cargos adicionales</dt><dd>{{ totalCargos | colones }}</dd></div>
             }
           </dl>
+          }
         </div>
 
         @if (!cuenta?.pago) {
           <div class="message message-warning">
-            {{ puedeVerPagos ? 'No se pudo consultar el pago de la estadía.' : 'Tu cuenta no puede consultar pagos.' }}
+            {{ puedeVerPagos ? 'No se pudo consultar el pago de la estadía.' : 'Su cuenta no puede consultar pagos.' }}
             El sistema verifica el saldo al registrar la salida.
           </div>
         } @else if ((saldo ?? 0) > 0) {
           <div class="message message-warning">
-            El huésped tiene un saldo pendiente de <strong>{{ saldo | colones }}</strong>. Registrá el pago antes de la salida.
+            El huésped tiene un saldo pendiente de <strong>{{ saldo | colones }}</strong>. Registre el pago antes de la salida.
           </div>
         } @else if ((saldo ?? 0) < 0) {
           <div class="message message-warning">
-            El huésped tiene un saldo a favor de <strong>{{ -(saldo ?? 0) | colones }}</strong>. Reversá el abono sobrante antes de la salida.
+            El huésped tiene un saldo a favor de <strong>{{ -(saldo ?? 0) | colones }}</strong>. Reverse el abono sobrante antes de la salida.
+          </div>
+        }
+
+        @if (salidaAnticipada) {
+          <div class="message message-warning autorizacion">
+            <p>
+              La salida prevista es el {{ fecha(reservacion.fechaFin) | date: 'dd/MM/yyyy' }}: el huésped sale
+              {{ nochesSinUsar }} {{ nochesSinUsar === 1 ? 'noche' : 'noches' }} antes. Se cobra la estadía completa reservada.
+            </p>
+            <label class="check">
+              <input type="checkbox" [checked]="confirmaAnticipada" (change)="confirmaAnticipada = $any($event.target).checked" [disabled]="ocupado">
+              <span>Confirmo que el huésped sale antes de la fecha prevista</span>
+            </label>
           </div>
         }
 

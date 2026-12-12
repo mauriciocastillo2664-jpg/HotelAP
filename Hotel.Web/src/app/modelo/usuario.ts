@@ -31,8 +31,9 @@ export interface IDatosCuenta {
   clienteId: number | null;
 }
 
+// la cuenta nace activa sin contraseña conocida; la persona crea la suya con "¿Olvidó su contraseña?"
 export interface ICrearUsuario extends IDatosCuenta {
-  enviarInvitacion: true;
+  enviarInvitacion: false;
 }
 
 export interface IModificarUsuario extends IDatosCuenta {

@@ -56,19 +56,19 @@ export class LoginComponent {
         },
         error: (respuesta: HttpErrorResponse) => {
           if (respuesta.status === 0) {
-            this.error = 'No pudimos conectar con el servidor. Verificá que la API esté disponible.';
+            this.error = 'No pudimos conectar con el servidor. Verifique que la API esté disponible.';
             return;
           }
 
           if (respuesta.status === 429) {
-            this.error = 'Se realizaron demasiados intentos. Esperá un momento antes de volver a ingresar.';
+            this.error = 'Se realizaron demasiados intentos. Espere un momento antes de volver a ingresar.';
             return;
           }
 
           const mensaje = respuesta.error?.error;
           this.error = typeof mensaje === 'string' && mensaje.length > 0
             ? mensaje
-            : 'No pudimos iniciar sesión. Revisá tus datos e intentá de nuevo.';
+            : 'No pudimos iniciar sesión. Revise sus datos e intente de nuevo.';
         }
       });
   }

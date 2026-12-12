@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">FINANZAS</p>
       <h1 id="registrar-pago-titulo">Registrar pago</h1>
-      <p>Cobrá el anticipo o el saldo de una reservación activa en efectivo, tarjeta o transferencia.</p>
+      <p>Cobre el anticipo o el saldo de una reservación activa en efectivo, tarjeta o transferencia.</p>
     </div>
     @if (puedeVerPagos) {
       <a class="button button-secondary" routerLink="/modulos/pagos">Ver pagos</a>
@@ -37,7 +37,40 @@
       @if (cargando && !pago) {
         <p role="status">Consultando el saldo…</p>
       } @else {
-        @if (pago) {
+        @if (detalle) {
+          <h3 class="subtitulo-cuenta">Qué se está cobrando</h3>
+          <dl class="montos detalle-cuenta" aria-label="Detalle de la cuenta">
+            @for (linea of detalle.lineas; track $index) {
+              <div [class.descuento]="linea.monto < 0">
+                <dt>
+                  <span>{{ linea.descripcion }}</span>
+                  @if (linea.detalle || linea.fecha) {
+                    <small>
+                      @if (linea.fecha) { {{ linea.fecha | date: 'dd/MM/yyyy HH:mm' }} }
+                      @if (linea.fecha && linea.detalle) { · }
+                      {{ linea.detalle }}
+                    </small>
+                  }
+                </dt>
+                <dd>{{ linea.monto | colones }}</dd>
+              </div>
+            }
+            <div class="monto-total"><dt>Total de la cuenta</dt><dd>{{ detalle.total | colones }}</dd></div>
+            @for (abono of detalle.abonos; track $index) {
+              <div class="descuento">
+                <dt>
+                  <span>Pago en {{ abono.metodo | lowercase }}</span>
+                  <small>{{ abono.fecha | date: 'dd/MM/yyyy HH:mm' }}@if (abono.referencia) { · {{ abono.referencia }} }</small>
+                </dt>
+                <dd>-{{ abono.monto | colones }}</dd>
+              </div>
+            }
+            <div class="saldo" [class.saldo-pendiente]="detalle.saldo > 0"><dt>Saldo por pagar</dt><dd>{{ detalle.saldo | colones }}</dd></div>
+            @if (anticipoPendiente > 0) {
+              <div><dt>Falta para el anticipo</dt><dd>{{ anticipoPendiente | colones }}</dd></div>
+            }
+          </dl>
+        } @else if (pago) {
           <dl class="montos cuenta-corta" aria-label="Saldo de la cuenta">
             <div><dt>Total de la cuenta</dt><dd>{{ pago.montoTotal | colones }}</dd></div>
             <div><dt>Pagado</dt><dd>{{ pago.totalAbonado | colones }}</dd></div>
@@ -48,7 +81,7 @@
           </dl>
         } @else {
           <div class="message message-warning">
-            {{ puedeVerPagos ? 'No se pudo consultar el saldo de la cuenta.' : 'Tu cuenta no puede consultar el saldo.' }}
+            {{ puedeVerPagos ? 'No se pudo consultar el saldo de la cuenta.' : 'Su cuenta no puede consultar el saldo.' }}
             El sistema rechaza un pago mayor que el saldo pendiente.
           </div>
         }
@@ -80,7 +113,7 @@
                          aria-describedby="pago-monto-error" [attr.aria-invalid]="montoInvalido">
                   <span id="pago-monto-error" class="field-error">
                     @if (montoInvalido) {
-                      {{ superaSaldo ? 'No puede superar el saldo pendiente.' : 'Ingresá un monto mayor que cero, con hasta dos decimales.' }}
+                      {{ superaSaldo ? 'No puede superar el saldo pendiente.' : 'Ingrese un monto mayor que cero, con hasta dos decimales.' }}
                     }
                   </span>
                   @if (saldo !== null && saldo > 0) {
@@ -99,7 +132,7 @@
                            aria-describedby="pago-referencia-error" [attr.aria-invalid]="referenciaInvalida">
                     <span id="pago-referencia-error" class="field-error">
                       @if (referenciaInvalida) {
-                        Ingresá la referencia del pago, hasta 100 caracteres.
+                        Ingrese la referencia del pago, hasta 100 caracteres.
                       }
                     </span>
                   </div>

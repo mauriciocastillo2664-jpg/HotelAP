@@ -132,6 +132,8 @@ describe('CrearReservacionComponent', () => {
     prepararSeleccion();
     expect(componente.listaParaConfirmar).toBeTrue();
     servicio.crear.and.returnValue(of(creada));
+    const avisadas: unknown[] = [];
+    componente.reservacionCreada.subscribe(reservacion => avisadas.push(reservacion));
     componente.formularioDatos.setValue({ codigoDescuento: ' bienvenida ', observaciones: '  Llega tarde ' });
     componente.confirmar();
     expect(servicio.crear).toHaveBeenCalledWith({
@@ -139,6 +141,7 @@ describe('CrearReservacionComponent', () => {
       cantidadAdultos: 1, cantidadNinos: 0, codigoDescuento: 'BIENVENIDA', observaciones: 'Llega tarde'
     });
     expect(componente.creada).toEqual(creada);
+    expect(avisadas).toEqual([creada]);
   });
 
   it('envía nulos cuando no hay código ni observaciones', () => {
@@ -155,7 +158,7 @@ describe('CrearReservacionComponent', () => {
     prepararSeleccion();
     servicio.crear.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
     componente.confirmar();
-    expect(componente.error).toContain('Buscá la disponibilidad de nuevo');
+    expect(componente.error).toContain('Busque la disponibilidad de nuevo');
     expect(componente.habitacion).toBeNull();
     expect(componente.cliente).toEqual(activo);
   });

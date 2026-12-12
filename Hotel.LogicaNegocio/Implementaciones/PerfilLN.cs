@@ -34,7 +34,7 @@ public class PerfilLN : BaseLN<PerfilLN>, IPerfilLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Perfil.Propio", cancellationToken))
         {
-            return Fallar<TPerfil>("No tenés permiso para consultar el perfil.", 403);
+            return Fallar<TPerfil>("No tiene permiso para consultar el perfil.", 403);
         }
 
         var perfil = await _unidadDeTrabajo.Repositorio<Usuario>().Consultar()
@@ -77,7 +77,7 @@ public class PerfilLN : BaseLN<PerfilLN>, IPerfilLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Perfil.Propio", cancellationToken))
         {
-            return Fallar<TPerfil>("No tenés permiso para modificar el perfil.", 403);
+            return Fallar<TPerfil>("No tiene permiso para modificar el perfil.", 403);
         }
 
         string error = Validar(datos);
@@ -100,7 +100,7 @@ public class PerfilLN : BaseLN<PerfilLN>, IPerfilLN
 
             if (!usuario.RowVersion.SequenceEqual(datos.UsuarioRowVersion))
             {
-                rechazo = Fallar<TPerfil>("La cuenta cambió. Consultá nuevamente tu perfil antes de guardar.", 409);
+                rechazo = Fallar<TPerfil>("La cuenta cambió. Consulte nuevamente su perfil antes de guardar.", 409);
                 return;
             }
 
@@ -219,13 +219,13 @@ public class PerfilLN : BaseLN<PerfilLN>, IPerfilLN
         if (string.IsNullOrWhiteSpace(datos.Email) || datos.Email.Trim().Length > 150
             || !new EmailAddressAttribute().IsValid(datos.Email.Trim()))
         {
-            return "Ingresá un correo válido de hasta 150 caracteres.";
+            return "Ingrese un correo válido de hasta 150 caracteres.";
         }
 
         if (datos.Telefono?.Length > 20 || datos.Nacionalidad?.Length > 50
             || datos.Preferencias?.Length > 300)
         {
-            return "Revisá la longitud del teléfono, nacionalidad o preferencias.";
+            return "Revise la longitud del teléfono, nacionalidad o preferencias.";
         }
 
         if (datos.FechaNacimiento > DateOnly.FromDateTime(DateTime.Today))

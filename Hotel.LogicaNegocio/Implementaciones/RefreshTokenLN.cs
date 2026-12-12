@@ -29,7 +29,7 @@ public class RefreshTokenLN : BaseLN<RefreshTokenLN>, IRefreshTokenLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", cancellationToken))
         {
-            return Fallar<List<TRefreshToken>>("No tenés permiso para consultar estos registros.", 403);
+            return Fallar<List<TRefreshToken>>("No tiene permiso para consultar estos registros.", 403);
         }
 
         if (!PaginacionValida(pagina, tamanoPagina))
@@ -55,7 +55,7 @@ public class RefreshTokenLN : BaseLN<RefreshTokenLN>, IRefreshTokenLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", cancellationToken))
         {
-            return Fallar<TRefreshToken>("No tenés permiso para consultar estos registros.", 403);
+            return Fallar<TRefreshToken>("No tiene permiso para consultar estos registros.", 403);
         }
 
         var datos = await _unidadDeTrabajo.Repositorio<RefreshToken>().Consultar()

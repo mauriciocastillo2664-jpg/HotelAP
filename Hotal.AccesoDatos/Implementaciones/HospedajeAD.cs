@@ -231,7 +231,7 @@ public class HospedajeAD : IHospedajeAD
             EstadoHttp = estado,
             Error = exception.Number == 50004
                 ? "No existe el registro solicitado."
-                : "La operación no cumple las reglas del hospedaje. Revisá fechas, capacidad, estado y saldo."
+                : "La operación no cumple las reglas del hospedaje. Revise fechas, capacidad, estado y saldo."
         };
     }
 }

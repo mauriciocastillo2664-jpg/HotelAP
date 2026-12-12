@@ -20,7 +20,7 @@ public class AutenticacionLN : IAutenticacionLN
     {
         if (datos == null || string.IsNullOrWhiteSpace(datos.Identificador))
         {
-            return CrearError<TSesionAutenticada>("Indicá tu correo o nombre de usuario.");
+            return CrearError<TSesionAutenticada>("Indique su correo o nombre de usuario.");
         }
 
         if (datos.Identificador.Length > 150)
@@ -30,7 +30,7 @@ public class AutenticacionLN : IAutenticacionLN
 
         if (string.IsNullOrEmpty(datos.Contrasena) || datos.Contrasena.Length > 1024)
         {
-            return CrearError<TSesionAutenticada>("Indicá una contraseña de hasta 1024 caracteres.");
+            return CrearError<TSesionAutenticada>("Indique una contraseña de hasta 1024 caracteres.");
         }
 
         // La contraseña se verifica exactamente como fue recibida, conservando sus espacios.
@@ -44,7 +44,7 @@ public class AutenticacionLN : IAutenticacionLN
     {
         if (!RefreshTokenValido(datos))
         {
-            return CrearError<TSesionAutenticada>("Indicá un refresh token con formato válido.");
+            return CrearError<TSesionAutenticada>("Indique un refresh token con formato válido.");
         }
 
         return await _autenticacionAD.RenovarAsync(datos.RefreshToken, cancellationToken);
@@ -56,7 +56,7 @@ public class AutenticacionLN : IAutenticacionLN
     {
         if (!RefreshTokenValido(datos))
         {
-            return CrearError<bool>("Indicá un refresh token con formato válido.");
+            return CrearError<bool>("Indique un refresh token con formato válido.");
         }
 
         return await _autenticacionAD.CerrarSesionAsync(datos.RefreshToken, cancellationToken);

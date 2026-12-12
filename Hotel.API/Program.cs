@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -67,6 +68,7 @@ builder.Services.AgregarCorsWeb(builder.Configuration);
 builder.Services.AddScoped<IRestauranteFinanzasAD, RestauranteFinanzasAD>();
 builder.Services.AddScoped<IPedidoHuespedAD, PedidoHuespedAD>();
 builder.Services.AddScoped<IPedidoHuespedLN, PedidoHuespedLN>();
+builder.Services.AddSingleton<AlmacenImagenes>();
 
 var issuer = builder.Configuration["Jwt:Issuer"];
 var audience = builder.Configuration["Jwt:Audience"];
@@ -128,6 +130,13 @@ builder.Services.AddAuthorization(options =>
     {
         policy.RequireAuthenticatedUser();
         policy.RequireClaim("permission", "Menu.Editar");
+    });
+
+    // ver el menú no es editarlo: lo necesitan quienes piden, cocina y el cliente en la app
+    options.AddPolicy("Menu.Ver", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("permission", "Menu.Editar", "Pedidos.Crear", "Pedidos.Gestionar", "Pedidos.Propios");
     });
 
     options.AddPolicy("Clientes.Leer", policy =>
@@ -206,7 +215,7 @@ builder.Services.AddRateLimiter(options =>
         {
             Status = StatusCodes.Status429TooManyRequests,
             Title = "Demasiadas solicitudes",
-            Detail = "Esperá un minuto antes de volver a intentar."
+            Detail = "Espere un minuto antes de volver a intentar."
         }, cancellationToken);
     };
 });
@@ -241,6 +250,16 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors("cors");
 app.UseHttpsRedirection();
+
+// imágenes subidas desde la web (platillos)
+string carpetaImagenes = AlmacenImagenes.Carpeta(app.Environment);
+Directory.CreateDirectory(carpetaImagenes);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(carpetaImagenes),
+    RequestPath = AlmacenImagenes.RutaPublica,
+    OnPrepareResponse = contexto => contexto.Context.Response.Headers.XContentTypeOptions = "nosniff"
+});
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

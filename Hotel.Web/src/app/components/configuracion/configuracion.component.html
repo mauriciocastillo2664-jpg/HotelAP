@@ -117,19 +117,26 @@
             </div>
           </div>
         }
-        @if (errorTemporada) {
+        @if (errorTemporada && !editorTemporadaAbierto) {
           <div class="message message-error" role="alert">{{ errorTemporada }}</div>
         }
-        @if (mensajeTemporada) {
+        @if (mensajeTemporada && !editorTemporadaAbierto) {
           <div class="message message-success" role="status">{{ mensajeTemporada }}</div>
         }
 
         @if (editorTemporadaAbierto) {
-          <section class="editor" aria-labelledby="temporada-editor-titulo" [attr.aria-busy]="guardandoTemporada">
+          <dialog #ventana class="ventana" aria-labelledby="temporada-editor-titulo" (cancel)="$event.preventDefault(); cerrarEditorTemporada()">
+          <section class="editor ventana-panel" aria-labelledby="temporada-editor-titulo" [attr.aria-busy]="guardandoTemporada">
             <div class="section-heading">
               <h3 id="temporada-editor-titulo">{{ temporadaEditada ? 'Editar: ' + temporadaEditada.nombre : 'Nueva temporada' }}</h3>
               <button type="button" class="text-button" (click)="cerrarEditorTemporada()" [disabled]="guardandoTemporada">Cerrar</button>
             </div>
+            @if (errorTemporada) {
+              <div class="message message-error" role="alert">{{ errorTemporada }}</div>
+            }
+            @if (mensajeTemporada) {
+              <div class="message message-success" role="status">{{ mensajeTemporada }}</div>
+            }
             <form [formGroup]="formularioTemporada" (ngSubmit)="guardarTemporada()">
               <fieldset [disabled]="guardandoTemporada">
                 <legend class="sr-only">Datos de la temporada</legend>
@@ -140,7 +147,7 @@
                            placeholder="Por ejemplo: Vacaciones de medio año" aria-describedby="temporada-nombre-error"
                            [attr.aria-invalid]="campoTemporadaInvalido('nombre')">
                     <span id="temporada-nombre-error" class="field-error">
-                      @if (campoTemporadaInvalido('nombre')) { Escribí un nombre de hasta 60 caracteres. }
+                      @if (campoTemporadaInvalido('nombre')) { Escriba un nombre de hasta 60 caracteres. }
                     </span>
                   </div>
                   <div class="field">
@@ -148,7 +155,7 @@
                     <input id="temporada-inicio" type="date" formControlName="fechaInicio" aria-describedby="temporada-inicio-error"
                            [attr.aria-invalid]="campoTemporadaInvalido('fechaInicio')">
                     <span id="temporada-inicio-error" class="field-error">
-                      @if (campoTemporadaInvalido('fechaInicio')) { Elegí la fecha de inicio. }
+                      @if (campoTemporadaInvalido('fechaInicio')) { Elija la fecha de inicio. }
                     </span>
                   </div>
                   <div class="field">
@@ -156,7 +163,7 @@
                     <input id="temporada-fin" type="date" formControlName="fechaFin" [min]="formularioTemporada.controls.fechaInicio.value"
                            aria-describedby="temporada-fin-error" [attr.aria-invalid]="campoTemporadaInvalido('fechaFin') || rangoInvalido">
                     <span id="temporada-fin-error" class="field-error">
-                      @if (campoTemporadaInvalido('fechaFin')) { Elegí la fecha final. }
+                      @if (campoTemporadaInvalido('fechaFin')) { Elija la fecha final. }
                       @else if (rangoInvalido) { El último día no puede ser anterior al primero. }
                     </span>
                   </div>
@@ -166,7 +173,7 @@
                            inputmode="decimal" aria-describedby="temporada-recargo-error"
                            [attr.aria-invalid]="campoTemporadaInvalido('porcentajeRecargo')">
                     <span id="temporada-recargo-error" class="field-error">
-                      @if (campoTemporadaInvalido('porcentajeRecargo')) { Indicá un porcentaje de 0 a 999,99, con hasta dos decimales. }
+                      @if (campoTemporadaInvalido('porcentajeRecargo')) { Indique un porcentaje de 0 a 999,99, con hasta dos decimales. }
                     </span>
                   </div>
                   <div class="field duracion">
@@ -194,6 +201,7 @@
               </fieldset>
             </form>
           </section>
+          </dialog>
         }
 
         <div class="table-scroll">

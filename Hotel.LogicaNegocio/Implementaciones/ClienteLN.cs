@@ -158,7 +158,7 @@ public class ClienteLN : BaseLN<ClienteLN>, IClienteLN
                 var usuario = await _cuentas.BloquearUsuarioAsync(usuarioVinculadoId.Value, token);
                 if (usuario == null)
                 {
-                    fallo = Fallar<TCliente>("La cuenta vinculada cambió. Volvé a consultar el cliente.", 409);
+                    fallo = Fallar<TCliente>("La cuenta vinculada cambió. Vuelva a consultar el cliente.", 409);
                     return;
                 }
             }
@@ -172,7 +172,7 @@ public class ClienteLN : BaseLN<ClienteLN>, IClienteLN
 
             if (datos.RowVersion == null || !datos.RowVersion.SequenceEqual(entidad.RowVersion))
             {
-                fallo = Fallar<TCliente>("El registro cambió. Actualizá los datos antes de modificarlo.", 409);
+                fallo = Fallar<TCliente>("El registro cambió. Actualice los datos antes de modificarlo.", 409);
                 return;
             }
 
@@ -296,7 +296,7 @@ public class ClienteLN : BaseLN<ClienteLN>, IClienteLN
 
         if (!System.Net.Mail.MailAddress.TryCreate(datos.Email, out var correo) || correo.Address != datos.Email.Trim())
         {
-            return "Indicá un correo electrónico válido.";
+            return "Indique un correo electrónico válido.";
         }
 
         if (datos.FechaNacimiento > DateOnly.FromDateTime(DateTime.Today))

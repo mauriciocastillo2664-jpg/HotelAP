@@ -9,15 +9,18 @@ namespace Hotel.LogicaNegocio.Implementaciones;
 public class PagoSimuladoLN : IPagoSimuladoLN
 {
     private readonly IPagoSimuladoAD _pagos;
+    private readonly ICorreoReservacionLN _correo;
     private readonly IAutorizacionLN _autorizacion;
     private readonly PagosSimuladosConfiguracion _configuracion;
 
     public PagoSimuladoLN(
         IPagoSimuladoAD pagos,
+        ICorreoReservacionLN correo,
         IAutorizacionLN autorizacion,
         PagosSimuladosConfiguracion configuracion)
     {
         _pagos = pagos;
+        _correo = correo;
         _autorizacion = autorizacion;
         _configuracion = configuracion;
     }
@@ -46,7 +49,13 @@ public class PagoSimuladoLN : IPagoSimuladoLN
             return Rechazar("No tenés permiso para pagar anticipos de huéspedes.", 403);
         }
 
-        return await _pagos.PagarAnticipoAsync(datos, usuarioId, cancellationToken);
+        var resultado = await _pagos.PagarAnticipoAsync(datos, usuarioId, cancellationToken);
+        if (resultado.Success && resultado.Data?.RecienRegistrado == true
+            && resultado.Data.EstadoReservacionId == 2)
+        {
+            await _correo.EncolarAsync(datos.ReservacionId, usuarioId, true, cancellationToken);
+        }
+        return resultado;
     }
 
     private static Respuesta<TComprobantePagoSimulado> Rechazar(string mensaje, int estadoHttp)

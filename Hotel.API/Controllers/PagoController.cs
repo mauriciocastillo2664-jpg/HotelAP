@@ -55,6 +55,23 @@ public class PagoController : ControllerBase
 		return StatusCode(resultado.EstadoHttp, resultado);
 	}
 
+	// GET: api/Pago/reservacion/5/detalle
+	[HttpGet("reservacion/{reservacionId:int}/detalle")]
+	public async Task<IActionResult> ObtenerDetalleReservacion(
+		int reservacionId,
+		CancellationToken cancellationToken)
+	{
+		if (!IntentarObtenerUsuarioId(out int usuarioId))
+			return Unauthorized();
+
+		var resultado = await _pagoLN.ObtenerDetalleReservacionAsync(
+			reservacionId,
+			usuarioId,
+			cancellationToken);
+
+		return StatusCode(resultado.EstadoHttp, resultado);
+	}
+
 	private bool IntentarObtenerUsuarioId(out int usuarioId)
 	{
 		return int.TryParse(

@@ -214,9 +214,9 @@ public class PlatilloLN : BaseLN<PlatilloLN>, IPlatilloLN
             return "El tiempo de preparación debe ser no negativo.";
         }
 
-        if (!string.IsNullOrWhiteSpace(datos.ImagenUrl) && (!Uri.TryCreate(datos.ImagenUrl, UriKind.Absolute, out var imagen) || (imagen.Scheme != Uri.UriSchemeHttps && imagen.Scheme != Uri.UriSchemeHttp)))
+        if (!string.IsNullOrWhiteSpace(datos.ImagenUrl) && !DireccionImagen.EsValida(datos.ImagenUrl))
         {
-            return "La imagen debe tener una dirección HTTP o HTTPS válida.";
+            return "La imagen debe ser una dirección HTTP o HTTPS, o una ruta del sitio como /assets/...";
         }
 
         return string.Empty;

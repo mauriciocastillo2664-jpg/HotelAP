@@ -2,7 +2,7 @@
   <header class="page-header">
     <p class="eyebrow">ADMINISTRACIÓN</p>
     <h1 id="roles-titulo">Roles y permisos</h1>
-    <p>Definí qué puede hacer cada rol. Los cambios se aplican a todas las cuentas que lo tienen asignado.</p>
+    <p>Defina qué puede hacer cada rol. Los cambios se aplican a todas las cuentas que lo tienen asignado.</p>
   </header>
 
   @if (mensaje) {
@@ -11,8 +11,8 @@
 
   @if (requiereReingreso) {
     <div class="message reingreso" role="status">
-      <strong>Cambiaste los permisos de uno de tus roles.</strong>
-      <p>Volvé a iniciar sesión para cargar tus permisos actualizados.</p>
+      <strong>Cambió los permisos de uno de sus roles.</strong>
+      <p>Vuelva a iniciar sesión para cargar sus permisos actualizados.</p>
       <button type="button" class="button button-primary" (click)="volverAIngresar()">Volver a iniciar sesión</button>
     </div>
   }
@@ -35,7 +35,7 @@
         <button type="button" class="refresh-button" (click)="cargarCatalogos()"
                 [disabled]="operacionEnCurso || requiereReingreso">Actualizar</button>
       </div>
-      <p class="muted">Seleccioná un rol para consultar sus permisos.</p>
+      <p class="muted">Seleccione un rol para consultar sus permisos.</p>
       @for (rol of roles; track rol.id) {
         <button type="button" class="rol-item" [class.seleccionado]="rolSeleccionado?.id === rol.id"
                 [attr.aria-pressed]="rolSeleccionado?.id === rol.id"
@@ -65,10 +65,10 @@
           </div>
           <span class="badge">{{ rol.permisos?.length || 0 }} asignados</span>
         </div>
-        <p class="muted">{{ rol.descripcion || 'Consultá y administrá los permisos de este rol.' }}</p>
+        <p class="muted">{{ rol.descripcion || 'Consulte y administre los permisos de este rol.' }}</p>
 
         @if (afectaMiCuenta && !requiereReingreso) {
-          <p class="self-warning">Tu cuenta tiene este rol. Si lo modificás, tendrás que volver a iniciar sesión.</p>
+          <p class="self-warning">Su cuenta tiene este rol. Si lo modifica, tendrá que volver a iniciar sesión.</p>
         }
 
         @if (cambioPendiente; as cambio) {
@@ -115,8 +115,8 @@
         @if (!cargandoDetalle) {
           <div class="empty-detail">
             <span class="empty-symbol" aria-hidden="true">R</span>
-            <h2>Elegí un rol</h2>
-            <p>Acá podrás consultar sus permisos y preparar cambios de acceso.</p>
+            <h2>Elija un rol</h2>
+            <p>Aquí podrá consultar sus permisos y preparar cambios de acceso.</p>
           </div>
         }
       }

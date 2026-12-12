@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">RESTAURANTE</p>
       <h1 id="menu-titulo">Menú del restaurante</h1>
-      <p>Organizá los platillos por categoría, ajustá precios y marcá lo que se agotó durante el día.</p>
+      <p>Organice los platillos por categoría, ajuste precios y marque lo que se agotó durante el día.</p>
     </div>
     <button type="button" class="button button-primary" (click)="nuevoPlatillo()"
             [disabled]="guardando || cargando || categoriasActivas.length === 0">Nuevo platillo</button>
@@ -33,7 +33,7 @@
                      placeholder="Por ejemplo: Ensaladas" aria-describedby="categoria-nombre-error"
                      [attr.aria-invalid]="categoriaInvalida">
               <span id="categoria-nombre-error" class="field-error">
-                @if (categoriaInvalida) { Escribí un nombre de hasta 50 caracteres. }
+                @if (categoriaInvalida) { Escriba un nombre de hasta 50 caracteres. }
               </span>
             </div>
             <div class="option-list sin-margen">
@@ -91,7 +91,7 @@
             @if (accion.tipo === 'categoria') {
               {{ accion.activar
                 ? 'La categoría y sus platillos disponibles vuelven a poder pedirse.'
-                : 'No se borra: sus platillos dejan de poder pedirse hasta que la reactivés. Tampoco se pueden crear platillos nuevos en ella.' }}
+                : 'No se borra: sus platillos dejan de poder pedirse hasta que la reactive. Tampoco se pueden crear platillos nuevos en ella.' }}
             } @else {
               {{ accion.activar
                 ? 'El platillo vuelve al menú.'
@@ -106,19 +106,26 @@
           </div>
         </div>
       }
-      @if (error) {
+      @if (error && !editorAbierto) {
         <div class="message message-error" role="alert">{{ error }}</div>
       }
-      @if (mensaje) {
+      @if (mensaje && !editorAbierto) {
         <div class="message message-success" role="status">{{ mensaje }}</div>
       }
 
       @if (editorAbierto) {
-        <section class="panel" aria-labelledby="platillo-editor-titulo" [attr.aria-busy]="guardando">
+        <dialog #ventana class="ventana" aria-labelledby="platillo-editor-titulo" (cancel)="$event.preventDefault(); cerrarEditor()">
+        <section class="panel ventana-panel" aria-labelledby="platillo-editor-titulo" [attr.aria-busy]="guardando">
           <div class="section-heading">
             <h2 id="platillo-editor-titulo">{{ seleccionado ? 'Editar: ' + seleccionado.nombre : 'Nuevo platillo' }}</h2>
             <button type="button" class="text-button" (click)="cerrarEditor()" [disabled]="guardando">Cerrar</button>
           </div>
+          @if (error) {
+            <div class="message message-error" role="alert">{{ error }}</div>
+          }
+          @if (mensaje) {
+            <div class="message message-success" role="status">{{ mensaje }}</div>
+          }
           <p class="help">Los campos marcados con * son obligatorios. El precio se registra en colones (₡), sin IVA.</p>
           <form [formGroup]="formulario" (ngSubmit)="guardar()">
             <fieldset [disabled]="guardando">
@@ -130,7 +137,7 @@
                          placeholder="Por ejemplo: Casado con pollo" aria-describedby="platillo-nombre-error"
                          [attr.aria-invalid]="campoInvalido('nombre')">
                   <span id="platillo-nombre-error" class="field-error">
-                    @if (campoInvalido('nombre')) { Escribí un nombre de hasta 100 caracteres. }
+                    @if (campoInvalido('nombre')) { Escriba un nombre de hasta 100 caracteres. }
                   </span>
                 </div>
                 <div class="field">
@@ -141,7 +148,7 @@
                     }
                   </select>
                   @if (seleccionado && !categoriaActiva(seleccionado.categoriaId)) {
-                    <small>La categoría actual ({{ nombreCategoria(seleccionado.categoriaId) }}) está inactiva: elegí otra o reactivala.</small>
+                    <small>La categoría actual ({{ nombreCategoria(seleccionado.categoriaId) }}) está inactiva: elija otra o reactívela.</small>
                   }
                 </div>
                 <div class="field">
@@ -149,7 +156,7 @@
                   <input id="platillo-precio" type="number" min="0.01" step="0.01" [max]="precioMaximo" formControlName="precio"
                          inputmode="decimal" aria-describedby="platillo-precio-error" [attr.aria-invalid]="campoInvalido('precio')">
                   <span id="platillo-precio-error" class="field-error">
-                    @if (campoInvalido('precio')) { Indicá un precio mayor que cero, con hasta dos decimales. }
+                    @if (campoInvalido('precio')) { Indique un precio mayor que cero, con hasta dos decimales. }
                   </span>
                 </div>
                 <div class="field">
@@ -157,7 +164,7 @@
                   <input id="platillo-tiempo" type="number" min="0" max="600" step="1" formControlName="tiempoPreparacion"
                          inputmode="numeric" aria-describedby="platillo-tiempo-error" [attr.aria-invalid]="campoInvalido('tiempoPreparacion')">
                   <span id="platillo-tiempo-error" class="field-error">
-                    @if (campoInvalido('tiempoPreparacion')) { Indicá un número entero de minutos, de 0 a 600. }
+                    @if (campoInvalido('tiempoPreparacion')) { Indique un número entero de minutos, de 0 a 600. }
                   </span>
                 </div>
                 <div class="field field-wide">
@@ -169,10 +176,34 @@
                   </small>
                 </div>
                 <div class="field field-wide">
-                  <label for="platillo-imagen">Dirección de la imagen</label>
+                  <label for="platillo-archivo">Imagen del platillo</label>
+                  <div class="imagen-platillo">
+                    @if (imagenActual; as url) {
+                      <img class="foto-platillo foto-platillo-grande" [src]="url" alt="Vista previa de la imagen del platillo">
+                    } @else {
+                      <span class="foto-platillo foto-platillo-grande foto-vacia" aria-hidden="true">Sin imagen</span>
+                    }
+                    <div class="imagen-platillo-opciones">
+                      <input #archivoImagenEntrada id="platillo-archivo" type="file" accept="image/jpeg,image/png,image/webp"
+                             (change)="elegirImagen($event)" aria-describedby="platillo-archivo-ayuda platillo-archivo-error">
+                      <small id="platillo-archivo-ayuda">Opcional. JPG, PNG o WebP de hasta 2 MB; se sube al guardar el platillo.</small>
+                      <span id="platillo-archivo-error" class="field-error">{{ errorImagen }}</span>
+                      @if (imagenActual) {
+                        <button type="button" class="text-button" (click)="quitarImagen(archivoImagenEntrada)" [disabled]="guardando">
+                          Quitar imagen
+                        </button>
+                      }
+                    </div>
+                  </div>
+                </div>
+                <div class="field field-wide">
+                  <label for="platillo-imagen">O la dirección de una imagen</label>
                   <input id="platillo-imagen" formControlName="imagenUrl" maxlength="300" autocomplete="off"
-                         placeholder="Por ejemplo: /assets/menu/casado.jpg" aria-describedby="platillo-imagen-ayuda">
-                  <small id="platillo-imagen-ayuda">Opcional. Una ruta del sitio o una dirección https.</small>
+                         placeholder="Por ejemplo: /assets/menu/casado.jpg" aria-describedby="platillo-imagen-ayuda"
+                         [readonly]="!!archivoImagen">
+                  <small id="platillo-imagen-ayuda">
+                    {{ archivoImagen ? 'Se usará la imagen elegida del dispositivo.' : 'Una ruta del sitio o una dirección https.' }}
+                  </small>
                 </div>
                 <div class="field field-wide opciones-platillo">
                   <label class="check">
@@ -198,6 +229,7 @@
             </fieldset>
           </form>
         </section>
+        </dialog>
       }
 
       <section class="panel" aria-labelledby="platillos-titulo" [attr.aria-busy]="cargando">
@@ -240,8 +272,17 @@
               @for (platillo of filtrados; track platillo.id) {
                 <tr [class.selected]="seleccionado?.id === platillo.id" [class.inactive]="!platillo.activo">
                   <td>
-                    <strong>{{ platillo.nombre }}</strong>
-                    <small>{{ platillo.descripcion || 'Sin descripción' }}</small>
+                    <span class="platillo-con-foto">
+                      @if (platillo.imagenUrl) {
+                        <img class="foto-platillo" [src]="platillo.imagenUrl" alt="" loading="lazy">
+                      } @else {
+                        <span class="foto-platillo foto-vacia" aria-hidden="true"></span>
+                      }
+                      <span>
+                        <strong>{{ platillo.nombre }}</strong>
+                        <small>{{ platillo.descripcion || 'Sin descripción' }}</small>
+                      </span>
+                    </span>
                   </td>
                   <td>{{ nombreCategoria(platillo.categoriaId) }}<small>{{ platillo.esBebida ? 'Bebida' : 'Comida' }}</small></td>
                   <td class="numero">{{ platillo.precio | colones }}</td>

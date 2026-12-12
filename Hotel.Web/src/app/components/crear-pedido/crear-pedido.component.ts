@@ -21,7 +21,6 @@ import { ReservacionService } from '../../services/reservacion.service';
 import { RestauranteService } from '../../services/restaurante.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
 
-/** Huésped con una estadía en curso: puede pedir room service o cargar a la habitación. */
 export interface IHuespedEnCasa {
   cliente: ICliente | null;
   clienteId: number;
@@ -90,22 +89,18 @@ export class CrearPedidoComponent implements OnInit {
     ultimosDigitos: this.constructorFormulario.nonNullable.control('', Validators.pattern(/^(\d{4})?$/))
   });
 
-  // Cliente
   huespedes: IHuespedEnCasa[] = [];
   resultados: ICliente[] = [];
   buscado = false;
   cliente: ICliente | null = null;
   clienteId: number | null = null;
-  /** Estadía en curso del cliente elegido, si se conoce. */
   estadia: IHuespedEnCasa | null = null;
 
-  // Menú y carrito
   categorias: ICategoriaPlatillo[] = [];
   platillos: IPlatillo[] = [];
   categoriaVisible: number | null = null;
   carrito: ILineaCarrito[] = [];
 
-  // Envío y cobro
   pedido: IPedido | null = null;
   detalles: IDetallePedido[] = [];
   enviado = false;
@@ -133,12 +128,21 @@ export class CrearPedidoComponent implements OnInit {
     return this.formulario.controls.cargarAHabitacion.value;
   }
 
-  /** Room service y cargo a la habitación exigen una estadía en curso. */
+  // room service y cargo a la habitación necesitan estadía en curso
   get requiereEstadia(): boolean {
     return this.modalidad === 'RoomService' || this.cargaAHabitacion;
   }
 
-  /** Solo se sabe si no tiene estadía cuando se pudieron consultar las reservaciones. */
+  // quien no está hospedado paga en el momento; hasta cobrarlo no se toma otro pedido
+  get faltaCobro(): boolean {
+    return this.enviado && !!this.pedido && !this.pedido.cargoAhabitacion && !this.factura;
+  }
+
+  get bloqueaNuevoPedido(): boolean {
+    return this.faltaCobro && this.puedeCobrar;
+  }
+
+  // solo se sabe si se pudieron consultar las reservaciones
   get sinEstadiaConocida(): boolean {
     return this.puedeVerReservaciones && !this.cargandoHuespedes && !!this.clienteId && !this.estadia;
   }
@@ -194,7 +198,6 @@ export class CrearPedidoComponent implements OnInit {
     return campo.touched && campo.invalid;
   }
 
-  /** Fecha mínima para el selector de hora deseada (ahora, en hora local). */
   get ahoraLocal(): string {
     const ahora = new Date();
     ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset());
@@ -228,13 +231,12 @@ export class CrearPedidoComponent implements OnInit {
       error: error => {
         const estado = (error as { status?: number } | null)?.status;
         this.errorMenu = estado === 403
-          ? 'Tu cuenta no puede consultar el catálogo de platillos: la API lo reserva al permiso de edición del menú. Pedile a un administrador que lo habilite.'
+          ? 'Su cuenta no tiene permiso para ver el menú. Para tomar pedidos necesita el permiso de crear pedidos; pídale a un administrador que lo revise.'
           : mensajeErrorApi(error, 'No se pudo consultar el menú.');
       }
     });
   }
 
-  /** Huéspedes con estadía en curso, para elegirlos con un clic. */
   cargarHuespedes(): void {
     if (!this.puedeVerReservaciones) {
       return;
@@ -304,8 +306,6 @@ export class CrearPedidoComponent implements OnInit {
     return cliente ? `${cliente.nombres} ${cliente.apellidos}` : `Cliente #${id}`;
   }
 
-  // ---- Carrito ----
-
   platillosDe(categoriaId: number): IPlatillo[] {
     return this.platillos.filter(platillo => platillo.activo && platillo.categoriaId === categoriaId);
   }
@@ -348,12 +348,8 @@ export class CrearPedidoComponent implements OnInit {
     }
   }
 
-  // ---- Envío ----
-
-  /**
-   * Crea el pedido, agrega los platillos uno por uno y lo confirma para la cocina.
-   * Si algo falla a medio camino, lo que no se agregó queda en el carrito y "Reintentar" continúa sobre el mismo pedido.
-   */
+  // si algo falla a medio camino, lo que falta queda en el carrito
+  // y reintentar sigue sobre el mismo pedido
   enviar(): void {
     const clienteId = this.clienteId;
     if (!clienteId || this.ocupado || this.enviado) {
@@ -362,15 +358,16 @@ export class CrearPedidoComponent implements OnInit {
     this.formulario.markAllAsTouched();
     this.error = '';
     if (this.formulario.invalid) {
-      this.error = 'Revisá la hora deseada, las instrucciones y el código de descuento.';
+      this.error = 'Revise la hora deseada, las instrucciones y el código de descuento.';
       return;
     }
-    if (this.carrito.length === 0) {
-      this.error = 'Agregá al menos un platillo al pedido.';
+    // con el pedido ya creado y sin platillos pendientes, reintentar solo lo vuelve a cargar
+    if (this.carrito.length === 0 && !this.pedido) {
+      this.error = 'Agregue al menos un platillo al pedido.';
       return;
     }
     if (this.requiereEstadia && this.sinEstadiaConocida) {
-      this.error = 'El cliente no tiene una estadía en curso: elegí Mesa o Piscina y que pague en el momento.';
+      this.error = 'El cliente no tiene una estadía en curso: elija Mesa o Piscina y que pague en el momento.';
       return;
     }
     this.enviando = true;
@@ -384,7 +381,8 @@ export class CrearPedidoComponent implements OnInit {
         )),
         defaultIfEmpty(true),
         last(),
-        switchMap(() => this.restaurante.cambiarEstado(pedido.id, ESTADO_PEDIDO.confirmado)),
+        // recepción lo deja pendiente y la cocina lo confirma; quien maneja la cocina lo confirma de una vez
+        switchMap(() => this.puedeVerCocina ? this.restaurante.cambiarEstado(pedido.id, ESTADO_PEDIDO.confirmado) : of(true)),
         switchMap(() => this.recargarPedido(pedido.id))
       )),
       takeUntilDestroyed(this.destruir),
@@ -406,7 +404,7 @@ export class CrearPedidoComponent implements OnInit {
     this.formularioPago.markAllAsTouched();
     this.errorPago = '';
     if (this.formularioPago.invalid || this.referenciaInvalida) {
-      this.errorPago = 'Revisá los datos del pago.';
+      this.errorPago = 'Revise los datos del pago.';
       return;
     }
     const valores = this.formularioPago.getRawValue();
@@ -426,14 +424,14 @@ export class CrearPedidoComponent implements OnInit {
         this.errorPago = estado === 409
           ? 'El pedido ya fue pagado o ya existe un pago con esa referencia.'
           : mensajeErrorApi(error, 'No se pudo registrar el pago del pedido.').startsWith('La operación no cumple')
-            ? 'No se pudo cobrar el pedido. Revisá el método de pago y la referencia.'
+            ? 'No se pudo cobrar el pedido. Revise el método de pago y la referencia.'
             : mensajeErrorApi(error, 'No se pudo registrar el pago del pedido.');
       }
     });
   }
 
   nuevoPedido(): void {
-    if (this.ocupado) {
+    if (this.ocupado || this.bloqueaNuevoPedido) {
       return;
     }
     this.pedido = null;
@@ -473,8 +471,9 @@ export class CrearPedidoComponent implements OnInit {
     this.clienteId = clienteId;
     this.cliente = cliente;
     this.estadia = this.huespedes.find(huesped => huesped.clienteId === clienteId) ?? null;
+    // hospedado: todo va a su cuenta; la api lo hace igual aunque aquí no se sepa
+    this.formulario.controls.cargarAHabitacion.setValue(!!this.estadia);
     if (!this.estadia && this.puedeVerReservaciones) {
-      this.formulario.controls.cargarAHabitacion.setValue(false);
       if (this.modalidad === 'RoomService') {
         this.formulario.controls.modalidad.setValue('Mesa');
       }
@@ -523,9 +522,9 @@ export class CrearPedidoComponent implements OnInit {
     }
     if (!this.pedido) {
       return this.requiereEstadia
-        ? 'No se pudo crear el pedido. Room service y el cargo a la habitación exigen que el cliente tenga una estadía en curso; revisá también el código de descuento.'
-        : 'No se pudo crear el pedido. Revisá que el cliente esté activo y que el código de descuento sea válido para el restaurante.';
+        ? 'No se pudo crear el pedido. Room service y el cargo a la habitación exigen que el cliente tenga una estadía en curso; revise también el código de descuento.'
+        : 'No se pudo crear el pedido. Revise que el cliente esté activo y que el código de descuento sea válido para el restaurante.';
     }
-    return 'Uno de los platillos ya no está disponible. Quitalo del pedido y volvé a intentar: lo demás ya quedó registrado.';
+    return 'Uno de los platillos ya no está disponible. Quítelo del pedido y vuelva a intentar: lo demás ya quedó registrado.';
   }
 }

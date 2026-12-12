@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">ADMINISTRACIÓN</p>
       <h1 id="tipos-titulo">Tipos de habitación</h1>
-      <p>Definí la capacidad y la tarifa base en colones de cada tipo de habitación del hotel.</p>
+      <p>Defina la capacidad y la tarifa base en colones de cada tipo de habitación del hotel.</p>
     </div>
     <button type="button" class="button button-primary" (click)="nuevoTipo()" [disabled]="guardando">Nuevo tipo</button>
   </header>
@@ -59,7 +59,7 @@
       <p>
         {{ accion.activar
           ? 'El tipo volverá a estar disponible para asignarlo a habitaciones.'
-          : 'El tipo no se borra: queda inactivo y no podrá asignarse a habitaciones nuevas. Podés reactivarlo después.' }}
+          : 'El tipo no se borra: queda inactivo y no podrá asignarse a habitaciones nuevas. Puede reactivarlo después.' }}
       </p>
       <div class="option-list">
         <button type="button" class="button button-primary" (click)="confirmarEstado()" [disabled]="guardando">
@@ -69,19 +69,26 @@
       </div>
     </div>
   }
-  @if (error) {
+  @if (error && !editorAbierto) {
     <div class="message message-error" role="alert">{{ error }}</div>
   }
-  @if (mensaje) {
+  @if (mensaje && !editorAbierto) {
     <div class="message message-success" role="status">{{ mensaje }}</div>
   }
 
   @if (editorAbierto) {
-    <section class="panel" aria-labelledby="editor-titulo" [attr.aria-busy]="guardando">
+    <dialog #ventana class="ventana" aria-labelledby="editor-titulo" (cancel)="$event.preventDefault(); cerrarEditor()">
+    <section class="panel ventana-panel" aria-labelledby="editor-titulo" [attr.aria-busy]="guardando">
       <div class="section-heading">
         <h2 id="editor-titulo">{{ seleccionado ? 'Editar: ' + seleccionado.nombre : 'Nuevo tipo de habitación' }}</h2>
         <button type="button" class="text-button" (click)="cerrarEditor()" [disabled]="guardando">Cerrar</button>
       </div>
+      @if (error) {
+        <div class="message message-error" role="alert">{{ error }}</div>
+      }
+      @if (mensaje) {
+        <div class="message message-success" role="status">{{ mensaje }}</div>
+      }
       <p class="help">Los campos marcados con * son obligatorios. Los montos se registran en colones (₡).</p>
       <form [formGroup]="formulario" (ngSubmit)="guardar()">
         <fieldset [disabled]="guardando">
@@ -105,7 +112,7 @@
               <input id="tipo-adultos" type="number" min="1" max="20" step="1" formControlName="capacidadAdultos"
                      aria-describedby="tipo-adultos-error" [attr.aria-invalid]="campoInvalido('capacidadAdultos')">
               <span id="tipo-adultos-error" class="field-error">
-                @if (campoInvalido('capacidadAdultos')) { Indicá un número entero entre 1 y 20. }
+                @if (campoInvalido('capacidadAdultos')) { Indique un número entero entre 1 y 20. }
               </span>
             </div>
             <div class="field">
@@ -113,7 +120,7 @@
               <input id="tipo-ninos" type="number" min="0" max="20" step="1" formControlName="capacidadNinos"
                      aria-describedby="tipo-ninos-error" [attr.aria-invalid]="campoInvalido('capacidadNinos')">
               <span id="tipo-ninos-error" class="field-error">
-                @if (campoInvalido('capacidadNinos')) { Indicá un número entero entre 0 y 20. }
+                @if (campoInvalido('capacidadNinos')) { Indique un número entero entre 0 y 20. }
               </span>
             </div>
             <div class="field">
@@ -130,20 +137,20 @@
                      inputmode="decimal" placeholder="Por ejemplo: 45000"
                      aria-describedby="tipo-precio-error" [attr.aria-invalid]="campoInvalido('precioBasePorNoche')">
               <span id="tipo-precio-error" class="field-error">
-                @if (campoInvalido('precioBasePorNoche')) { Indicá un monto mayor que cero, con hasta dos decimales. }
+                @if (campoInvalido('precioBasePorNoche')) { Indique un monto mayor que cero, con hasta dos decimales. }
               </span>
             </div>
             <div class="field">
               <label for="tipo-cargo">Cargo por persona adicional (₡) *</label>
               <input id="tipo-cargo" type="number" min="0" step="0.01" [max]="montoMaximo" formControlName="cargoPersonaAdicional"
                      inputmode="decimal" aria-describedby="tipo-cargo-ayuda" [attr.aria-invalid]="campoInvalido('cargoPersonaAdicional')">
-              <small id="tipo-cargo-ayuda">Por noche, por cada persona que supere las incluidas. Usá 0 si no aplica.</small>
+              <small id="tipo-cargo-ayuda">Por noche, por cada persona que supere las incluidas. Use 0 si no aplica.</small>
             </div>
           </div>
           <div class="form-footer">
             <p class="help">
               @if (seleccionado) {
-                Estado actual: <strong>{{ seleccionado.activo ? 'Activo' : 'Inactivo' }}</strong>. Para cambiarlo usá Desactivar o Reactivar en la tabla.
+                Estado actual: <strong>{{ seleccionado.activo ? 'Activo' : 'Inactivo' }}</strong>. Para cambiarlo use Desactivar o Reactivar en la tabla.
               } @else {
                 El tipo se crea activo y queda disponible para asignarlo a habitaciones.
               }
@@ -155,5 +162,6 @@
         </fieldset>
       </form>
     </section>
+    </dialog>
   }
 </section>

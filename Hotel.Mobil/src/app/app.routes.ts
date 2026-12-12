@@ -20,10 +20,7 @@ export const routes: Routes = [
     path: 'recuperar-contrasena',
     loadComponent: () => import('./pages/recuperar-contrasena/recuperar-contrasena.component').then(m => m.RecuperarContrasenaComponent)
   },
-  {
-    path: 'restablecer-contrasena',
-    loadComponent: () => import('./pages/restablecer-contrasena/restablecer-contrasena.component').then(m => m.RestablecerContrasenaComponent)
-  },
+  { path: 'restablecer-contrasena', redirectTo: 'recuperar-contrasena' },
   {
     path: 'activar-cuenta',
     loadComponent: () => import('./pages/activar-cuenta/activar-cuenta.component').then(m => m.ActivarCuentaComponent)

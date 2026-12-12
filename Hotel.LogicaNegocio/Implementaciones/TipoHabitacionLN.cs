@@ -173,7 +173,7 @@ public class TipoHabitacionLN : BaseLN<TipoHabitacionLN>, ITipoHabitacionLN
 
         if (datos.CapacidadAdultos < 1 || datos.CapacidadNinos < 0)
         {
-            return "Indicá al menos un adulto y una capacidad de niños no negativa.";
+            return "Indique al menos un adulto y una capacidad de niños no negativa.";
         }
 
         long capacidadTotal = (long)datos.CapacidadAdultos + datos.CapacidadNinos;

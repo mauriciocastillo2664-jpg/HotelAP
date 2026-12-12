@@ -47,7 +47,7 @@ Hotel.Mobil confirma el carrito mediante `POST /api/PedidoHuesped`. Pedido, lín
 - Prueba completa con una cuenta real de huésped y Android físico.
 - Instalar la CA de pruebas en los celulares que utilicen la publicación HTTPS local.
 - El usuario ya confirmó registro, recepción del correo y acceso con su cuenta; falta la prueba completa en el APK Android físico.
-- Completar los filtros de disponibilidad por tipo, tarifa y amenidades, y la presentación de fotografías del catálogo.
+- Catálogo, filtros y fotografías implementados; verificar las fotografías reales y el contenido definitivo del hotel.
 - SignalR y notificaciones, previstos para después de completar las pantallas.
 
 Las pantallas de recuperación y activación utilizan el backend existente. Los correos y sus enlaces dependen de la configuración SMTP y de las direcciones públicas configuradas en el servidor; SMTP está habilitado en IIS con credenciales privadas fuera del repositorio. El enlace de registro apunta a `https://192.168.18.216/Hotel.Mobil/activar-cuenta`.
@@ -94,3 +94,15 @@ El huésped puede confirmar un anticipo simulado desde el detalle de su reservac
 Se reutiliza sp_RegistrarAbono para saldos, historial y confirmación. El método Pago simulado se agrega con `Base de datos/PagosSimuladosAnticipo.sql`, sin asumir su Id. Recepción conserva POST /api/Abono con Pagos.Registrar para abonos reales de demostración, completar el saldo y reversar según permisos. Los abonos simulados se identifican como tales en ambas interfaces. No hay integración bancaria.
 
 La solicitud GUID se conserva en memoria para reintentar una respuesta perdida; el servidor devuelve el mismo abono y nunca repite un pago reversado. La aplicación no confirma pagos automáticamente al recuperar conexión. Tras recargar, revisar abonos y saldo antes de volver a operar. Las pruebas aisladas cubren otros clientes, permisos, modo deshabilitado, manipulación de montos, concurrencia, abonos de recepción, reversos y navegación en 390/1366 px.
+
+## Integración con frontSa
+
+Se conservan el portal de huéspedes y el pago simulado de Funciones-nuevas, junto con las pantallas de empleados, precios en colones, fotografías y correos de frontSa. La recuperación de ambas interfaces utiliza usuario/correo, código de seis dígitos y nueva contraseña. La ruta móvil antigua restablecer-contrasena redirige al formulario nuevo; la activación de cuentas sigue usando su enlace de un solo uso.
+
+El anticipo simulado utiliza el mismo servicio de correo de confirmación incorporado por frontSa. Solo un abono recién registrado solicita ese correo; recuperar una respuesta perdida no lo vuelve a encolar. El registro de abonos y los bloqueos del saldo siguen en la transacción SQL.
+
+Las fotos JPG del hotel también están incluidas en los recursos móviles para funcionar en Android y bajo /Hotel.Mobil/. Se conservan las imágenes referenciales para las bases existentes que todavía apuntan a ellas. Las imágenes subidas a /imagenes/ se resuelven contra la URL de la API, incluyendo el subdirectorio de IIS.
+
+Esta integración de código no aplica automáticamente cambios a HotelBD ni publica IIS. En una instalación existente, respaldar antes de revisar los scripts incrementales de Base de datos; no ejecutar el script completo que crea HotelBD sobre una instalación con datos. Habitaciones por edificio.sql contiene cambios sobre habitaciones de prueba y debe revisarse contra los datos existentes. ActualizarFotosReferenciales.sql corresponde a la etapa anterior y no debe reemplazar las fotos definitivas incorporadas por frontSa.
+
+Al publicar la política CORS combinada, la configuración privada de IIS debe conservar los orígenes necesarios, especialmente https://localhost para Android. Para desarrollo se usan http://127.0.0.1:4300 y http://localhost:4300; la web de empleados utiliza su puerto configurado. Los orígenes son direcciones completas sin rutas, no comodines. Las credenciales SMTP y JWT continúan fuera del repositorio.

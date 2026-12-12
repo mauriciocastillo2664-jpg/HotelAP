@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">RESTAURANTE</p>
       <h1 id="pedidos-titulo">Pedidos de cocina</h1>
-      <p>Seguí cada pedido desde que llega hasta que se entrega. El tablero se actualiza solo cada minuto.</p>
+      <p>Siga cada pedido desde que llega hasta que se entrega. El tablero se actualiza solo cada minuto.</p>
     </div>
     <div class="option-list sin-margen">
       @if (puedeCrear) {
@@ -270,7 +270,7 @@
                         <label for="cocina-referencia">{{ metodoPago.pideDigitos ? 'Número de autorización *' : 'Número de comprobante *' }}</label>
                         <input id="cocina-referencia" formControlName="referencia" maxlength="100" autocomplete="off"
                                [attr.aria-invalid]="referenciaInvalida">
-                        <span class="field-error">@if (referenciaInvalida) { Ingresá la referencia del pago. }</span>
+                        <span class="field-error">@if (referenciaInvalida) { Ingrese la referencia del pago. }</span>
                       </div>
                       @if (metodoPago.pideDigitos) {
                         <div class="field">

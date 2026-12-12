@@ -65,7 +65,7 @@ describe('AdministracionService', () => {
     let estado = 0;
     servicio.listarDescuentos().subscribe({ error: error => estado = error.status });
     http.expectOne(`${api}/Descuento/Listar?pagina=1&tamanoPagina=100`)
-      .flush({ success: false, data: null, error: 'No tenés permiso.', estadoHttp: 403 });
+      .flush({ success: false, data: null, error: 'No tiene permiso.', estadoHttp: 403 });
     expect(estado).toBe(403);
   });
 });

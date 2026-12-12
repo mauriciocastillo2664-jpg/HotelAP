@@ -4,11 +4,10 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { IRespuesta } from '../modelo/autenticacion';
 import {
-  IAbono, IAjusteCuenta, ICargoAdicional, IFactura, IFacturaDetalle, IPago, IRegistrarAbono
+  IAbono, IAjusteCuenta, ICargoAdicional, IDetalleCuenta, IFactura, IFacturaDetalle, IPago, IRegistrarAbono
 } from '../modelo/finanzas';
 import { extraerDatos } from './respuesta-api';
 
-/** Pagos, abonos, facturas, cargos adicionales y ajustes de cuenta. */
 @Injectable({ providedIn: 'root' })
 export class FinanzasService {
   private readonly http = inject(HttpClient);
@@ -20,10 +19,15 @@ export class FinanzasService {
       .pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
-  /** La API lista los pagos por cliente (del más reciente al más antiguo); se busca el de la reservación. */
+  // la api lista pagos por cliente, se busca el de la reservación
   obtenerPagoReservacion(clienteId: number, reservacionId: number): Observable<IPago | null> {
     return this.listarPagosCliente(clienteId)
       .pipe(map(pagos => pagos.find(pago => pago.reservacionId === reservacionId) ?? null));
+  }
+
+  obtenerDetalleCuenta(reservacionId: number): Observable<IDetalleCuenta> {
+    return this.http.get<IRespuesta<IDetalleCuenta>>(`${this.api}/Pago/reservacion/${reservacionId}/detalle`)
+      .pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
   listarAbonos(pagoId: number): Observable<IAbono[]> {
@@ -51,6 +55,12 @@ export class FinanzasService {
       .pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
+  // la api lo deja en cola y el servicio de correos lo manda al email del cliente
+  enviarFactura(id: number): Observable<boolean> {
+    return this.http.post<IRespuesta<boolean>>(`${this.api}/Factura/${id}/Enviar`, {})
+      .pipe(map(respuesta => extraerDatos(respuesta)));
+  }
+
   listarDetallesFactura(facturaId: number): Observable<IFacturaDetalle[]> {
     return this.http.get<IRespuesta<IFacturaDetalle[]>>(`${this.api}/FacturaDetalle/factura/${facturaId}`, { params: this.todo })
       .pipe(map(respuesta => extraerDatos(respuesta)));
@@ -72,7 +82,6 @@ export class FinanzasService {
       .pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
-  /** Monto positivo = cargo; negativo = rebaja. */
   registrarAjuste(reservacionId: number, monto: number, motivo: string): Observable<boolean> {
     return this.http.post<IRespuesta<boolean>>(`${this.api}/AjusteCuenta/${reservacionId}`, null, {
       params: { monto, motivo }

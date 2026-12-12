@@ -210,7 +210,7 @@ public class DescuentoLN : BaseLN<DescuentoLN>, IDescuentoLN
 
         if (datos.AplicaA != "Hospedaje" && datos.AplicaA != "Restaurante" && datos.AplicaA != "Ambos")
         {
-            return "Indicá el ámbito válido del descuento.";
+            return "Indique el ámbito válido del descuento.";
         }
 
         if (datos.Valor <= 0 || datos.Valor > 99999999.99m || decimal.Round(datos.Valor, 2) != datos.Valor || (datos.Tipo == "Porcentaje" && datos.Valor > 100))

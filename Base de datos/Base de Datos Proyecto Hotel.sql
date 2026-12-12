@@ -443,7 +443,8 @@ CREATE UNIQUE INDEX UX_Facturas_Pedido ON Facturas (PedidoId) WHERE PedidoId IS 
 CREATE TABLE FacturaDetalles (
     Id INT IDENTITY PRIMARY KEY,
     FacturaId INT NOT NULL FOREIGN KEY REFERENCES Facturas(Id),
-    TipoConcepto NVARCHAR(20) NOT NULL CHECK (TipoConcepto IN ('Hospedaje', 'CargoAdicional', 'Restaurante', 'Recargo', 'Ajuste')),
+    TipoConcepto NVARCHAR(20) NOT NULL CONSTRAINT CK_FacturaDetalles_Tipo
+        CHECK (TipoConcepto IN ('Hospedaje', 'CargoAdicional', 'Restaurante', 'Recargo', 'Ajuste', 'Descuento')),
     Descripcion NVARCHAR(200) NOT NULL,
     Cantidad DECIMAL(10,2) NOT NULL,
     PrecioUnitario DECIMAL(10,2) NOT NULL,
@@ -900,7 +901,7 @@ GO
 -- XACT_ABORT ON: si algo falla dentro de una transacción, se deshace completa.
 
 
---  Usuarios 
+--  Usuarios
 
 -- Activa, bloquea o suspende una cuenta. Si ya no permite acceso, cierra sus sesiones
 CREATE PROCEDURE sp_CambiarEstadoUsuario
@@ -932,7 +933,7 @@ BEGIN
 END
 GO
 
---  Habitaciones 
+--  Habitaciones
 
 CREATE PROCEDURE sp_BuscarDisponibilidad
     @Inicio DATE,
@@ -1012,7 +1013,7 @@ BEGIN
 END
 GO
 
---  Reservaciones 
+--  Reservaciones
 
 CREATE PROCEDURE sp_CrearReservacion
     @ClienteId INT,
@@ -1453,7 +1454,7 @@ BEGIN
 END
 GO
 
---  Check-in / Check-out 
+--  Check-in / Check-out
 
 -- Cambia el estado de una habitación a mano (limpieza terminada, mantenimiento, bloqueo).
 -- Reservada y Ocupada no se ponen a mano: las asigna el sistema.
@@ -1662,7 +1663,7 @@ BEGIN
         INSERT INTO HistorialReservacion (ReservacionId, EstadoAnteriorId, EstadoNuevoId, UsuarioId, Motivo)
         VALUES (@ReservacionId, 3, 4, @UsuarioId, 'Check-out');
 
-        --  Factura: encabezado 
+        --  Factura: encabezado
         DECLARE @FacturaId INT;
         DECLARE @Numero NVARCHAR(25) = 'FAC-' + CAST(YEAR(GETDATE()) AS VARCHAR) + '-'
                                      + RIGHT('000000' + CAST(NEXT VALUE FOR SeqFactura AS VARCHAR), 6);
@@ -1689,7 +1690,7 @@ BEGIN
 
         SET @FacturaId = SCOPE_IDENTITY();
 
-        --  Factura: detalle 
+        --  Factura: detalle
         -- hospedaje
         INSERT INTO FacturaDetalles (FacturaId, TipoConcepto, Descripcion, Cantidad, PrecioUnitario, Subtotal)
         SELECT @FacturaId, 'Hospedaje', 'Habitación ' + h.Numero + ' - ' + t.Nombre,
@@ -1700,19 +1701,39 @@ BEGIN
         INNER JOIN TiposHabitacion t ON t.Id = h.TipoHabitacionId
         WHERE rh.ReservacionId = @ReservacionId;
 
+        -- descuento del hospedaje (ya va restado en el total; aquí se muestra cuál fue)
+        INSERT INTO FacturaDetalles (FacturaId, TipoConcepto, Descripcion, Cantidad, PrecioUnitario, Subtotal)
+        SELECT @FacturaId, 'Descuento', LEFT('Descuento ' + ISNULL(ds.Codigo, ds.Nombre) + ' (hospedaje)', 200), 1, -r.Descuento, -r.Descuento
+        FROM Reservaciones r
+        LEFT JOIN Descuentos ds ON ds.Id = r.DescuentoId
+        WHERE r.Id = @ReservacionId AND r.Descuento > 0;
+
         -- cargos adicionales
         INSERT INTO FacturaDetalles (FacturaId, TipoConcepto, Descripcion, Cantidad, PrecioUnitario, Subtotal)
         SELECT @FacturaId, 'CargoAdicional', Concepto, 1, Monto, Monto
         FROM CargosAdicionales WHERE ReservacionId = @ReservacionId;
 
-        -- cada platillo consumido y cargado a la habitación
+        -- cada platillo consumido y cargado a la habitación, con su pedido y la fecha
         INSERT INTO FacturaDetalles (FacturaId, TipoConcepto, Descripcion, Cantidad, PrecioUnitario, Subtotal)
-        SELECT @FacturaId, 'Restaurante', pl.Nombre + ' (pedido #' + CAST(p.Id AS VARCHAR) + ', ' + p.Modalidad + ')',
+        SELECT @FacturaId, 'Restaurante',
+               LEFT(pl.Nombre + ' (pedido #' + CAST(p.Id AS VARCHAR) + ', ' + p.Modalidad + ', '
+                    + FORMAT(p.FechaPedido, 'dd/MM/yyyy HH:mm') + ')', 200),
                d.Cantidad, d.PrecioUnitario, d.Subtotal
         FROM PedidosRestaurante p
         INNER JOIN DetallePedidos d ON d.PedidoId = p.Id
         INNER JOIN Platillos pl ON pl.Id = d.PlatilloId
-        WHERE p.ReservacionId = @ReservacionId AND p.CargoAHabitacion = 1 AND p.EstadoPedidoId <> 7;
+        WHERE p.ReservacionId = @ReservacionId AND p.CargoAHabitacion = 1 AND p.EstadoPedidoId <> 7
+        ORDER BY p.FechaPedido, p.Id, d.Id;
+
+        -- descuento de cada pedido, para que se vea cuál se aplicó
+        INSERT INTO FacturaDetalles (FacturaId, TipoConcepto, Descripcion, Cantidad, PrecioUnitario, Subtotal)
+        SELECT @FacturaId, 'Descuento',
+               LEFT('Descuento ' + ISNULL(ds.Codigo, ds.Nombre) + ' (pedido #' + CAST(p.Id AS VARCHAR) + ')', 200),
+               1, -p.Descuento, -p.Descuento
+        FROM PedidosRestaurante p
+        LEFT JOIN Descuentos ds ON ds.Id = p.DescuentoId
+        WHERE p.ReservacionId = @ReservacionId AND p.CargoAHabitacion = 1 AND p.EstadoPedidoId <> 7 AND p.Descuento > 0
+        ORDER BY p.FechaPedido, p.Id;
 
         -- recargo de room service
         INSERT INTO FacturaDetalles (FacturaId, TipoConcepto, Descripcion, Cantidad, PrecioUnitario, Subtotal)
@@ -1742,7 +1763,7 @@ BEGIN
 END
 GO
 
---  Restaurante 
+--  Restaurante
 
 -- Recalcula los montos del pedido (uso interno)
 CREATE PROCEDURE sp_RecalcularPedido
@@ -1811,16 +1832,16 @@ BEGIN
 
     DECLARE @ReservacionId INT = NULL, @HabitacionId INT = NULL;
 
-    IF @CargarAHabitacion = 1 OR @Modalidad = 'RoomService'
-    BEGIN
-        SELECT TOP 1 @ReservacionId = r.Id, @HabitacionId = rh.HabitacionId
-        FROM Reservaciones r
-        INNER JOIN ReservacionHabitaciones rh ON rh.ReservacionId = r.Id
-        WHERE r.ClienteId = @ClienteId AND r.EstadoReservacionId = 3;   -- 3 = EnCurso
+    SELECT TOP 1 @ReservacionId = r.Id, @HabitacionId = rh.HabitacionId
+    FROM Reservaciones r
+    INNER JOIN ReservacionHabitaciones rh ON rh.ReservacionId = r.Id
+    WHERE r.ClienteId = @ClienteId AND r.EstadoReservacionId = 3;   -- 3 = EnCurso
 
-        IF @ReservacionId IS NULL
-            THROW 50001, 'El cliente no tiene una estadía activa: no se puede cargar a la habitación ni pedir room service.', 1;
-    END
+    -- hospedado: todo va a la cuenta de la habitación y se paga en el check-out
+    IF @ReservacionId IS NOT NULL
+        SET @CargarAHabitacion = 1;
+    ELSE IF @CargarAHabitacion = 1 OR @Modalidad = 'RoomService'
+        THROW 50001, 'El cliente no tiene una estadía activa: no se puede cargar a la habitación ni pedir room service.', 1;
 
     BEGIN TRANSACTION;
         INSERT INTO PedidosRestaurante (ClienteId, ReservacionId, HabitacionId, Modalidad, CargoAHabitacion,
@@ -1993,7 +2014,7 @@ BEGIN
 END
 GO
 
---  Correos 
+--  Correos
 
 -- Registra un correo en el historial.
 --   Enviado:  queda Pendiente hasta que la API lo mande (remitente = correo del hotel).
@@ -2086,7 +2107,7 @@ BEGIN
 END
 GO
 
- 
+
 -- 13. DATOS INICIALES
 
 
@@ -2153,7 +2174,7 @@ INSERT INTO EstadosCorreo (Id, Nombre) VALUES
 (5, 'Respondido');       -- correo recibido que ya se contestó
 
 INSERT INTO Parametros (Clave, Valor, TipoDato, Descripcion) VALUES
-('NombreHotel', 'Hotel BD', 'Texto', 'Nombre comercial del hotel'),
+('NombreHotel', 'Hotel Palmera Dorada', 'Texto', 'Nombre comercial del hotel'),
 ('IVA', '16', 'Decimal', 'Porcentaje de impuesto (16 o 21)'),
 ('PorcentajeAnticipo', '30', 'Decimal', '% mínimo pagado para confirmar una reservación'),
 ('HoraCheckIn', '15:00', 'Hora', 'Hora desde la que se puede hacer check-in'),
@@ -2163,10 +2184,10 @@ INSERT INTO Parametros (Clave, Valor, TipoDato, Descripcion) VALUES
 ('RecargoRoomService', '10', 'Decimal', '% extra por llevar el pedido a la habitación'),
 ('MaxNochesPorReserva', '30', 'Entero', 'Máximo de noches en una sola reservación'),
 ('PrefijoReservacion', 'HOT', 'Texto', 'Prefijo del código de reservación'),
-('CorreoHotel', 'reservas@hotelbd.com', 'Texto', 'Correo desde el que se envían y reciben los mensajes'),
+('CorreoHotel', 'reservas@palmeradorada.com', 'Texto', 'Correo desde el que se envían y reciben los mensajes'),
 ('MaxIntentosCorreo', '3', 'Entero', 'Intentos de envío antes de marcar un correo como Fallido'),
 ('HorasCancelacionSinCargo', '48', 'Entero', 'Cancelando con más horas de anticipación se reembolsa lo abonado'),
-('MinutosTokenRecuperacion', '30', 'Entero', 'Vigencia del código para recuperar la contraseña'),
+('MinutosTokenRecuperacion', '15', 'Entero', 'Vigencia del código para recuperar la contraseña'),
 ('HorasTokenVerificacion', '24', 'Entero', 'Vigencia del enlace para verificar el correo');
 
 INSERT INTO Temporadas (Nombre, FechaInicio, FechaFin, PorcentajeRecargo) VALUES
@@ -2177,7 +2198,7 @@ INSERT INTO Temporadas (Nombre, FechaInicio, FechaFin, PorcentajeRecargo) VALUES
 INSERT INTO Descuentos (Nombre, Codigo, Tipo, Valor, AplicaA, FechaInicio, FechaFin) VALUES
 ('Cliente frecuente', NULL, 'Porcentaje', 10, 'Ambos', NULL, NULL),
 ('Convenio empresarial', NULL, 'Porcentaje', 15, 'Hospedaje', NULL, NULL),
-('Promoción de bienvenida', 'BIENVENIDA', 'MontoFijo', 20, 'Hospedaje', '2026-01-01', '2027-12-31'),
+('Promoción de bienvenida', 'BIENVENIDA', 'MontoFijo', 10000, 'Hospedaje', '2026-01-01', '2027-12-31'),
 ('Happy hour restaurante', 'HAPPY20', 'Porcentaje', 20, 'Restaurante', '2026-01-01', '2027-12-31');
 
 -- ---------- Roles y permisos ----------
@@ -2190,17 +2211,35 @@ INSERT INTO Roles (Nombre, Descripcion) VALUES
 ('Auditor', 'Consulta de auditoría y reportes'),
 ('Huesped', 'Su perfil, sus reservaciones y sus pedidos');
 
-INSERT INTO Permisos (Codigo) VALUES
-('Usuarios.Gestionar'), ('Parametros.Editar'), ('Auditoria.Ver'),
-('Clientes.Leer'), ('Clientes.Editar'),
-('Habitaciones.Leer'), ('Habitaciones.Editar'), ('Habitaciones.CambiarEstado'),
-('Reservaciones.Leer'), ('Reservaciones.Crear'), ('Reservaciones.Modificar'), ('Reservaciones.Cancelar'),
-('Ajustes.Autorizar'),
-('Estadias.CheckIn'), ('Estadias.CheckOut'), ('Cargos.Registrar'),
-('Pagos.Leer'), ('Pagos.Registrar'), ('Pagos.Reversar'), ('Facturas.Ver'),
-('Menu.Editar'), ('Pedidos.Gestionar'), ('Pedidos.Crear'),
-('Reportes.Ver'), ('Descuentos.Gestionar'),
-('Perfil.Propio'), ('Reservaciones.Propias'), ('Pedidos.Propios');
+INSERT INTO Permisos (Codigo, Descripcion) VALUES
+('Usuarios.Gestionar', 'Crear cuentas, editarlas, cambiar su estado y asignar roles'),
+('Parametros.Editar', 'Cambiar la configuración general y las temporadas altas'),
+('Auditoria.Ver', 'Consultar el registro de auditoría'),
+('Clientes.Leer', 'Consultar los datos de los clientes'),
+('Clientes.Editar', 'Registrar y modificar clientes'),
+('Habitaciones.Leer', 'Consultar las habitaciones, su estado y sus amenidades'),
+('Habitaciones.Editar', 'Crear y modificar habitaciones, tipos y amenidades'),
+('Habitaciones.CambiarEstado', 'Pasar una habitación a limpieza, mantenimiento o bloqueo'),
+('Reservaciones.Leer', 'Consultar las reservaciones y su historial'),
+('Reservaciones.Crear', 'Crear reservaciones'),
+('Reservaciones.Modificar', 'Cambiar las fechas o los datos de una reservación'),
+('Reservaciones.Cancelar', 'Cancelar reservaciones'),
+('Ajustes.Autorizar', 'Autorizar cargos o rebajas en la cuenta de una reservación'),
+('Estadias.CheckIn', 'Registrar la entrada de los huéspedes'),
+('Estadias.CheckOut', 'Registrar la salida y emitir la factura'),
+('Cargos.Registrar', 'Registrar cargos adicionales a la estadía'),
+('Pagos.Leer', 'Consultar los pagos y los saldos'),
+('Pagos.Registrar', 'Registrar pagos y cobrar pedidos'),
+('Pagos.Reversar', 'Reversar pagos ya registrados'),
+('Facturas.Ver', 'Consultar facturas y reenviarlas por correo'),
+('Menu.Editar', 'Administrar las categorías y los platillos del menú'),
+('Pedidos.Gestionar', 'Ver todos los pedidos y cambiar su estado en la cocina'),
+('Pedidos.Crear', 'Tomar pedidos para los clientes'),
+('Reportes.Ver', 'Consultar y descargar reportes'),
+('Descuentos.Gestionar', 'Crear y modificar descuentos'),
+('Perfil.Propio', 'Consultar y editar el perfil propio (app de clientes)'),
+('Reservaciones.Propias', 'Consultar y crear reservaciones propias (app de clientes)'),
+('Pedidos.Propios', 'Consultar y hacer pedidos propios (app de clientes)');
 
 -- Admin tiene todos los permisos
 INSERT INTO RolPermisos (RolId, PermisoId)
@@ -2216,25 +2255,26 @@ FROM (VALUES
     ('Recepcionista', 'Pagos.Leer'), ('Recepcionista', 'Pagos.Registrar'), ('Recepcionista', 'Facturas.Ver'),
     ('Recepcionista', 'Pedidos.Crear'),
     ('Cajero', 'Pagos.Leer'), ('Cajero', 'Pagos.Registrar'), ('Cajero', 'Facturas.Ver'), ('Cajero', 'Reservaciones.Leer'),
+    ('Cajero', 'Clientes.Leer'),
     ('PersonalCocina', 'Menu.Editar'), ('PersonalCocina', 'Pedidos.Gestionar'),
     ('Supervisor', 'Reportes.Ver'), ('Supervisor', 'Pagos.Leer'), ('Supervisor', 'Pagos.Reversar'),
-    ('Supervisor', 'Reservaciones.Leer'), ('Supervisor', 'Descuentos.Gestionar'),
-    ('Supervisor', 'Ajustes.Autorizar'), ('Supervisor', 'Habitaciones.CambiarEstado'),
-    ('Auditor', 'Auditoria.Ver'), ('Auditor', 'Reportes.Ver'), ('Auditor', 'Pagos.Leer'),
+    ('Supervisor', 'Reservaciones.Leer'), ('Supervisor', 'Descuentos.Gestionar'), ('Supervisor', 'Facturas.Ver'),
+    ('Supervisor', 'Ajustes.Autorizar'), ('Supervisor', 'Habitaciones.CambiarEstado'), ('Supervisor', 'Habitaciones.Leer'),
+    ('Auditor', 'Auditoria.Ver'), ('Auditor', 'Reportes.Ver'), ('Auditor', 'Pagos.Leer'), ('Auditor', 'Reservaciones.Leer'),
     ('Huesped', 'Perfil.Propio'), ('Huesped', 'Habitaciones.Leer'), ('Huesped', 'Reservaciones.Propias'), ('Huesped', 'Pedidos.Propios')
 ) m(Rol, Permiso)
 INNER JOIN Roles r ON r.Nombre = m.Rol
 INNER JOIN Permisos p ON p.Codigo = m.Permiso;
 
---  Clientes 
+--  Clientes
 INSERT INTO Clientes (TipoIdentificacionId, NumeroIdentificacion, Nombres, Apellidos, Nacionalidad, Email, Telefono, FechaNacimiento, Preferencias, DescuentoId) VALUES
 (1, '1-1234-0567', 'María', 'López Rivas', 'Costarricense', 'maria.lopez@correo.com', '8888-1111', '1992-04-18', 'Piso alto', NULL),
 (3, 'X1234567', 'John', 'Smith', 'Estadounidense', 'john.smith@correo.com', '305-555-0101', '1985-11-11', NULL, NULL),
 (2, '45879632', 'Ana', 'Herrera Castro', 'Peruana', 'ana.herrera@correo.com', '987-654-321', '1995-01-30', 'Cliente frecuente', 1);
 
---  Usuarios (uno por rol) 
--- Contraseña de todos: Hotel2026*  (hash BCrypt, se verifica con BCrypt.Net-Next)
-DECLARE @Hash NVARCHAR(256) = '$2a$11$q6byd8XF0gGrri5HBQjUluPgzwiHKyySjijjxVhEjV.bk81J55g9C';
+--  Usuarios (uno por rol)
+-- Contraseña de todos: Hotel2026*  (hash PBKDF2-SHA256, el mismo formato que genera la API)
+DECLARE @Hash NVARCHAR(256) = 'PBKDF2-SHA256$600000$wrrSJIPWzKR96H+7isp8rA==$IjIO9rJ0JyEYxAkSUCnNn808RP1pNe+NLa588ZrjmdY=';
 
 INSERT INTO Usuarios (TipoIdentificacionId, NumeroIdentificacion, NombreUsuario, Email, PasswordHash, Nombres, Apellidos, Telefono, ClienteId) VALUES
 (1, '1-0901-0001', 'admin',       'admin@hotelbd.com',       @Hash, 'Administrador', 'General',   '2222-0001', NULL),
@@ -2252,42 +2292,43 @@ FROM (VALUES ('admin', 'Admin'), ('recepcion', 'Recepcionista'), ('cajero', 'Caj
 INNER JOIN Usuarios u ON u.NombreUsuario = m.Usuario
 INNER JOIN Roles r ON r.Nombre = m.Rol;
 
---  Habitaciones 
+--  Habitaciones
 INSERT INTO TiposHabitacion (Nombre, Descripcion, CapacidadAdultos, CapacidadNinos, PrecioBasePorNoche, PersonasIncluidas, CargoPersonaAdicional) VALUES
-('Simple', 'Una cama matrimonial', 1, 1, 55.00, 1, 15.00),
-('Doble Estándar', 'Dos camas dobles', 2, 2, 85.00, 2, 20.00),
-('Suite Ejecutiva', 'Sala de estar y cama king', 2, 1, 160.00, 2, 30.00),
-('Suite Presidencial', 'Jacuzzi, comedor y vista al mar', 4, 2, 350.00, 2, 40.00),
-('Familiar', 'Dos ambientes con cocineta', 4, 3, 140.00, 4, 18.00);
+('Simple', 'Una cama matrimonial', 1, 1, 32000.00, 1, 8000.00),
+('Doble Estándar', 'Dos camas dobles', 2, 2, 48000.00, 2, 10000.00),
+('Suite Ejecutiva', 'Sala de estar y cama king', 2, 1, 90000.00, 2, 15000.00),
+('Suite Presidencial', 'Jacuzzi, comedor y vista al mar', 4, 2, 195000.00, 2, 22000.00),
+('Familiar', 'Dos ambientes con cocina equipada', 4, 3, 78000.00, 4, 10000.00);
 
 INSERT INTO Amenidades (Nombre) VALUES
-('Aire acondicionado'), ('Smart TV'), ('WiFi'), ('Minibar'), ('Balcón'), ('Vista al mar'), ('Cama king'), ('Jacuzzi'), ('Cocineta');
+('Aire acondicionado'), ('Smart TV'), ('WiFi'), ('Minibar'), ('Balcón'), ('Vista al mar'), ('Cama king'), ('Jacuzzi'), ('Cocina equipada');
 
 -- el trigger guarda el estado inicial de cada habitación en la bitácora
+-- el edificio va como prefijo del número; tipos: 1 simple, 2 doble, 3 suite ejecutiva, 4 presidencial, 5 familiar
 INSERT INTO Habitaciones (Numero, Piso, TipoHabitacionId, EstadoHabitacionId) VALUES
-('101', 1, 1, 1),
-('102', 1, 1, 1),
-('103', 1, 1, 5),             -- en mantenimiento
-('201', 2, 2, 1),
-('202', 2, 2, 1),
-('203', 2, 2, 1),
-('204', 2, 2, 6),             -- bloqueada
-('301', 3, 5, 1),
-('302', 3, 5, 4),             -- en limpieza
-('401', 4, 3, 1),
-('402', 4, 3, 1),
-('501', 5, 4, 1);
+('A-101', 1, 1, 1),
+('A-102', 1, 1, 4),             -- en limpieza
+('A-201', 2, 2, 1),
+('A-202', 2, 2, 1),
+('B-101', 1, 5, 1),
+('B-102', 1, 5, 5),             -- en mantenimiento
+('B-201', 2, 2, 1),
+('B-202', 2, 3, 1),
+('C-101', 1, 3, 1),
+('C-201', 2, 3, 1),
+('C-301', 3, 4, 1),
+('C-302', 3, 4, 1);
 
 -- fotos según el tipo: la principal (habitación) y la del baño
 INSERT INTO HabitacionFotos (HabitacionId, Url, Descripcion, EsPrincipal, Orden)
-SELECT h.Id, '/assets/habitaciones/referenciales/' + f.Archivo + '.png', 'Imagen referencial de habitación', 1, 1
+SELECT h.Id, '/assets/habitaciones/' + f.Archivo + '.jpg', 'Habitación', 1, 1
 FROM Habitaciones h
 INNER JOIN TiposHabitacion t ON t.Id = h.TipoHabitacionId
 INNER JOIN (VALUES ('Simple', 'simple'), ('Doble Estándar', 'doble'), ('Familiar', 'familiar'),
                    ('Suite Ejecutiva', 'suite-ejecutiva'), ('Suite Presidencial', 'suite-presidencial')) f(Tipo, Archivo)
         ON f.Tipo = t.Nombre
 UNION ALL
-SELECT h.Id, '/assets/habitaciones/referenciales/bano.png', 'Imagen referencial de baño', 0, 2
+SELECT h.Id, '/assets/habitaciones/' + f.Archivo + '-bano.jpg', 'Baño', 0, 2
 FROM Habitaciones h
 INNER JOIN TiposHabitacion t ON t.Id = h.TipoHabitacionId
 INNER JOIN (VALUES ('Simple', 'simple'), ('Doble Estándar', 'doble'), ('Familiar', 'familiar'),
@@ -2300,7 +2341,7 @@ SELECT h.Id, a.Id
 FROM (VALUES
     ('Simple', 'Aire acondicionado'), ('Simple', 'Smart TV'), ('Simple', 'WiFi'),
     ('Doble Estándar', 'Aire acondicionado'), ('Doble Estándar', 'Smart TV'), ('Doble Estándar', 'WiFi'), ('Doble Estándar', 'Minibar'),
-    ('Familiar', 'Aire acondicionado'), ('Familiar', 'Smart TV'), ('Familiar', 'WiFi'), ('Familiar', 'Minibar'), ('Familiar', 'Cocineta'),
+    ('Familiar', 'Aire acondicionado'), ('Familiar', 'Smart TV'), ('Familiar', 'WiFi'), ('Familiar', 'Minibar'), ('Familiar', 'Cocina equipada'),
     ('Suite Ejecutiva', 'Aire acondicionado'), ('Suite Ejecutiva', 'Smart TV'), ('Suite Ejecutiva', 'WiFi'), ('Suite Ejecutiva', 'Minibar'),
     ('Suite Ejecutiva', 'Balcón'), ('Suite Ejecutiva', 'Vista al mar'), ('Suite Ejecutiva', 'Cama king'),
     ('Suite Presidencial', 'Aire acondicionado'), ('Suite Presidencial', 'Smart TV'), ('Suite Presidencial', 'WiFi'), ('Suite Presidencial', 'Minibar'),
@@ -2310,24 +2351,23 @@ INNER JOIN TiposHabitacion t ON t.Nombre = m.Tipo
 INNER JOIN Habitaciones h ON h.TipoHabitacionId = t.Id
 INNER JOIN Amenidades a ON a.Nombre = m.Amenidad;
 
---  Restaurante 
+--  Restaurante
 INSERT INTO CategoriasPlatillo (Nombre) VALUES ('Desayunos'), ('Entradas'), ('Platos Fuertes'), ('Postres'), ('Bebidas'), ('Bar');
 
 INSERT INTO Platillos (CategoriaId, Nombre, Descripcion, Precio, ImagenUrl, TiempoPreparacion, EsBebida) VALUES
-(1, 'Desayuno Típico', 'Huevos, frijoles, plátano maduro y queso', 9.50, '/assets/menu/desayuno.jpg', 15, 0),
-(1, 'Pancakes con Frutas', 'Con miel de maple y fruta fresca', 8.00, '/assets/menu/pancakes.jpg', 12, 0),
-(2, 'Ceviche de Pescado', 'Pescado marinado en limón', 11.00, '/assets/menu/ceviche.jpg', 10, 0),
-(2, 'Nachos Supremos', 'Con queso, carne y guacamole', 10.00, '/assets/menu/nachos.jpg', 12, 0),
-(3, 'Filete a la Parrilla', 'Con papas y vegetales', 24.00, '/assets/menu/filete.jpg', 25, 0),
-(3, 'Pasta Alfredo', 'Con pollo a la plancha', 15.00, '/assets/menu/pasta.jpg', 18, 0),
-(3, 'Hamburguesa de la Casa', 'Con papas fritas', 13.00, '/assets/menu/hamburguesa.jpg', 15, 0),
-(4, 'Tres Leches', 'Postre de la casa', 6.00, '/assets/menu/tres-leches.jpg', 5, 0),
-(4, 'Brownie con Helado', 'Brownie tibio con vainilla', 6.50, '/assets/menu/brownie.jpg', 7, 0),
-(5, 'Jugo Natural', 'Naranja, piña o sandía', 3.50, '/assets/menu/jugo.jpg', 5, 1),
-(5, 'Café Americano', 'Café recién hecho', 2.50, '/assets/menu/cafe.jpg', 3, 1),
-(6, 'Piña Colada', 'Ron, coco y piña', 8.00, '/assets/menu/pina-colada.jpg', 5, 1),
-(6, 'Cerveza Nacional', 'Botella 355 ml', 3.00, '/assets/menu/cerveza.jpg', 1, 1);
-GO
+(1, 'Desayuno Típico', 'Huevos, frijoles, plátano maduro y queso', 5500.00, '/assets/menu/desayuno.jpg', 15, 0),
+(1, 'Pancakes con Frutas', 'Con miel de maple y fruta fresca', 4500.00, '/assets/menu/pancakes.jpg', 12, 0),
+(2, 'Ceviche de Pescado', 'Pescado marinado en limón', 6000.00, '/assets/menu/ceviche.jpg', 10, 0),
+(2, 'Nachos Supremos', 'Con queso, carne y guacamole', 5500.00, '/assets/menu/nachos.jpg', 12, 0),
+(3, 'Filete a la Parrilla', 'Con papas y vegetales', 13500.00, '/assets/menu/filete.jpg', 25, 0),
+(3, 'Pasta Alfredo', 'Con pollo a la plancha', 8500.00, '/assets/menu/pasta.jpg', 18, 0),
+(3, 'Hamburguesa de la Casa', 'Con papas fritas', 7500.00, '/assets/menu/hamburguesa.jpg', 15, 0),
+(4, 'Tres Leches', 'Postre de la casa', 3200.00, '/assets/menu/tres-leches.jpg', 5, 0),
+(4, 'Brownie con Helado', 'Brownie tibio con vainilla', 3500.00, '/assets/menu/brownie.jpg', 7, 0),
+(5, 'Jugo Natural', 'Naranja, piña o sandía', 2000.00, '/assets/menu/jugo.jpg', 5, 1),
+(5, 'Café Americano', 'Café recién hecho', 1500.00, '/assets/menu/cafe.jpg', 3, 1),
+(6, 'Piña Colada', 'Ron, coco y piña', 4500.00, '/assets/menu/pina-colada.jpg', 5, 1),
+(6, 'Cerveza Nacional', 'Botella 355 ml', 1800.00, '/assets/menu/cerveza.jpg', 1, 1);
 GO
 IF NOT EXISTS (SELECT 1 FROM dbo.MetodosPago WHERE Nombre=N'Pago simulado')
     INSERT INTO dbo.MetodosPago (Nombre, RequiereReferencia, Activo)

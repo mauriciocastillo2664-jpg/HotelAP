@@ -151,7 +151,7 @@ export class RolesComponent {
     ).subscribe({
       next: () => {
         const actuales = rol.permisos ?? [];
-        // Actualizar solo después de que el servidor confirmó la operación.
+        // se actualiza solo cuando el servidor confirma
         rol.permisos = cambio.quitar
           ? actuales.filter(permiso => permiso.id !== cambio.permiso.id)
           : [...actuales, cambio.permiso];

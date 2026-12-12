@@ -20,4 +20,7 @@ public class TComprobantePagoSimulado
     public int EstadoReservacionId { get; set; }
     public string EstadoAbono { get; set; } = string.Empty;
     public bool Simulado { get; set; } = true;
+
+    [JsonIgnore]
+    public bool RecienRegistrado { get; set; }
 }

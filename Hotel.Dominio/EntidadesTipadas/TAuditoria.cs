@@ -6,6 +6,9 @@ public class TAuditoria
 
     public int? UsuarioId { get; set; }
 
+    // el auditor no lee usuarios; el nombre viaja con el registro
+    public string? UsuarioNombre { get; set; }
+
     public string Accion { get; set; } = string.Empty;
 
     public string Entidad { get; set; } = string.Empty;

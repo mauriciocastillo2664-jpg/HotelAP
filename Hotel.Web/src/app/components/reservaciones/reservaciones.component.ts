@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { Observable, catchError, finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { ICliente } from '../../modelo/cliente';
 import { IHabitacion } from '../../modelo/habitacion';
@@ -12,6 +12,7 @@ import {
 } from '../../modelo/reservacion';
 import { ITipoHabitacion } from '../../modelo/tipo-habitacion';
 import { ColonesPipe } from '../../pipes/colones.pipe';
+import { CrearReservacionComponent } from '../crear-reservacion/crear-reservacion.component';
 import { AutenticacionService } from '../../services/autenticacion.service';
 import { ClienteService } from '../../services/cliente.service';
 import { HabitacionService } from '../../services/habitacion.service';
@@ -19,7 +20,6 @@ import { ReservacionService } from '../../services/reservacion.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
 import { TipoHabitacionService } from '../../services/tipo-habitacion.service';
 
-/** Habitación de la reservación con su tipo, para mostrarla y validar la capacidad al modificar. */
 interface IHabitacionReservada {
   habitacion: IHabitacion;
   tipo: ITipoHabitacion | null;
@@ -38,7 +38,7 @@ function fechasValidas(grupo: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-reservaciones',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, ColonesPipe, RouterLink],
+  imports: [ReactiveFormsModule, DatePipe, ColonesPipe, CrearReservacionComponent],
   templateUrl: './reservaciones.component.html',
   styleUrl: './reservaciones.component.css'
 })
@@ -83,6 +83,7 @@ export class ReservacionesComponent implements OnInit {
   huespedes: IHuespedReservacion[] = [];
   historial: IHistorialReservacion[] = [];
   accion: 'modificar' | 'cancelar' | null = null;
+  creandoReservacion = false;
 
   cargando = false;
   cargandoEstados = false;
@@ -114,7 +115,7 @@ export class ReservacionesComponent implements OnInit {
     return contarNoches(fechaInicio, fechaFin);
   }
 
-  /** Mensaje de capacidad según el tipo de la habitación reservada; vacío si cabe o si no se conoce el tipo. */
+  // vacío si cabe o no se conoce el tipo
   get errorCapacidad(): string {
     const tipo = this.habitacionReservada?.tipo;
     const { cantidadAdultos, cantidadNinos } = this.formularioModificar.getRawValue();
@@ -185,7 +186,7 @@ export class ReservacionesComponent implements OnInit {
     this.limpiarAvisos();
     this.accion = null;
     this.cargandoDetalle = true;
-    // Se consulta de nuevo para trabajar siempre con los montos y el estado más recientes.
+    // se vuelve a consultar para tener montos y estado al día
     this.servicio.obtener(id).pipe(
       switchMap(reservacion => forkJoin({
         reservacion: of(reservacion),
@@ -201,14 +202,38 @@ export class ReservacionesComponent implements OnInit {
         this.seleccionada = reservacion;
         this.habitacionReservada = habitacion;
         this.huespedes = huespedes;
-        // El backend ordena del más antiguo al más reciente; se muestra primero lo último.
+        // la api manda lo más viejo primero
         this.historial = [...historial].reverse();
         this.actualizarFila(reservacion);
-        // El detalle se muestra debajo de la lista; se lleva a la vista al abrirlo.
         setTimeout(() => document.getElementById('detalle-titulo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
       },
       error: error => this.error = mensajeErrorApi(error, 'No se pudieron consultar los datos de la reservación.')
     });
+  }
+
+  @ViewChild('ventanaNueva') set ventanaNueva(ref: ElementRef<HTMLDialogElement> | undefined) {
+    if (ref && !ref.nativeElement.open) {
+      ref.nativeElement.showModal();
+    }
+  }
+
+  @ViewChild(CrearReservacionComponent) private crear?: CrearReservacionComponent;
+
+  abrirNueva(): void {
+    this.limpiarAvisos();
+    this.creandoReservacion = true;
+  }
+
+  cerrarNueva(): void {
+    // mientras se guarda no se cierra, para no perder la respuesta de la api
+    if (!this.crear?.guardando) {
+      this.creandoReservacion = false;
+    }
+  }
+
+  verCreada(id: number): void {
+    this.creandoReservacion = false;
+    this.seleccionar(id);
   }
 
   cerrarDetalle(): void {
@@ -262,7 +287,7 @@ export class ReservacionesComponent implements OnInit {
     this.limpiarAvisos();
     const valores = this.formularioModificar.getRawValue();
     if (this.formularioModificar.invalid || this.errorCapacidad || valores.fechaInicio < this.hoy) {
-      this.error = 'Revisá las fechas y la cantidad de huéspedes antes de guardar.';
+      this.error = 'Revise las fechas y la cantidad de huéspedes antes de guardar.';
       return;
     }
     this.guardando = true;
@@ -294,7 +319,7 @@ export class ReservacionesComponent implements OnInit {
     this.formularioCancelar.markAllAsTouched();
     this.limpiarAvisos();
     if (this.formularioCancelar.invalid) {
-      this.error = 'Indicá el motivo de la cancelación.';
+      this.error = 'Indique el motivo de la cancelación.';
       return;
     }
     this.guardando = true;
@@ -314,7 +339,12 @@ export class ReservacionesComponent implements OnInit {
 
   nombreCliente(id: number): string {
     const cliente = this.clientes.get(id);
-    return cliente ? `${cliente.nombres} ${cliente.apellidos}` : `Cliente #${id}`;
+    if (cliente) {
+      return `${cliente.nombres} ${cliente.apellidos}`;
+    }
+    // sin permiso para leer clientes se usa el nombre que manda la api
+    return [this.seleccionada, ...this.reservaciones].find(registro => registro?.clienteId === id && registro?.clienteNombre)?.clienteNombre
+      ?? `Cliente #${id}`;
   }
 
   correoCliente(id: number): string {
@@ -352,12 +382,11 @@ export class ReservacionesComponent implements OnInit {
     return ninos > 0 ? `${textoAdultos} · ${ninos} ${ninos === 1 ? 'niño' : 'niños'}` : textoAdultos;
   }
 
-  /** Día de la semana abreviado en español (la aplicación no registra el idioma para DatePipe). */
+  // DatePipe no tiene registrado el idioma es
   diaSemana(texto: string): string {
     return ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][this.fecha(texto).getDay()];
   }
 
-  /** Convierte AAAA-MM-DD en fecha local para mostrarla sin desfase de zona horaria. */
   fecha(texto: string): Date {
     const [anio, mes, dia] = texto.split('-').map(Number);
     return new Date(anio, mes - 1, dia);
@@ -417,7 +446,7 @@ export class ReservacionesComponent implements OnInit {
     );
   }
 
-  /** Busca los clientes que todavía no se conocen; sin permiso de clientes se muestran por número. */
+  // sin permiso de clientes se muestran por número
   private cargarClientes(ids: number[]): Observable<void> {
     const pendientes = [...new Set(ids)].filter(id => !this.clientes.has(id));
     if (!this.puedeVerClientes || pendientes.length === 0) {
@@ -430,7 +459,7 @@ export class ReservacionesComponent implements OnInit {
     );
   }
 
-  /** La API responde con un mensaje genérico ante reglas de hospedaje; se agrega una pista concreta. */
+  // la api da un mensaje genérico, se agrega una pista
   private mensajeOperacion(error: unknown, alternativa: string, pista: string): string {
     const mensaje = mensajeErrorApi(error, alternativa);
     return mensaje.startsWith('La operación no cumple las reglas del hospedaje') ? `${alternativa} ${pista}` : mensaje;

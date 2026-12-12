@@ -29,7 +29,7 @@ describe('UsuarioService', () => {
     expect(resultado).toEqual([]);
   });
 
-  it('solicita invitación sin enviar ni generar una contraseña inicial', () => {
+  it('crea la cuenta sin invitación ni contraseña inicial', () => {
     const datos: ICrearUsuario = {
       tipoIdentificacionId: 1,
       numeroIdentificacion: '123456789',
@@ -39,14 +39,14 @@ describe('UsuarioService', () => {
       apellidos: 'Cocina',
       telefono: null,
       clienteId: null,
-      enviarInvitacion: true
+      enviarInvitacion: false
     };
     servicio.insertar(datos).subscribe();
     const solicitud = http.expectOne(`${environment.apiUrl}/Usuario`);
     expect(solicitud.request.method).toBe('POST');
     expect(solicitud.request.body).toEqual(datos);
     expect(solicitud.request.body.contrasena).toBeUndefined();
-    expect(solicitud.request.body.enviarInvitacion).toBeTrue();
+    expect(solicitud.request.body.enviarInvitacion).toBeFalse();
     expect(solicitud.request.body.roles).toBeUndefined();
     solicitud.flush({ success: true, data: { id: 5 }, error: '', estadoHttp: 201 });
   });

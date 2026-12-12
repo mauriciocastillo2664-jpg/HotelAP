@@ -1,9 +1,10 @@
+import { DatePipe, LowerCasePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, of, switchMap } from 'rxjs';
-import { IPago, METODOS_PAGO, montoValido, saldoPago } from '../../modelo/finanzas';
+import { IDetalleCuenta, IPago, METODOS_PAGO, montoValido, saldoPago } from '../../modelo/finanzas';
 import { ESTADO_RESERVACION, IReservacion } from '../../modelo/reservacion';
 import { ColonesPipe } from '../../pipes/colones.pipe';
 import { AutenticacionService } from '../../services/autenticacion.service';
@@ -16,7 +17,6 @@ function montoConDecimales(control: AbstractControl<number | null>): ValidationE
   return control.value === null || montoValido(control.value) ? null : { decimales: true };
 }
 
-/** Resultado del último cobro, para mostrarlo después de registrarlo. */
 interface ICobro {
   codigo: string;
   monto: number;
@@ -27,7 +27,7 @@ interface ICobro {
 @Component({
   selector: 'app-registrar-pago',
   standalone: true,
-  imports: [ReactiveFormsModule, ColonesPipe, RouterLink, SelectorReservacionComponent],
+  imports: [ReactiveFormsModule, ColonesPipe, DatePipe, LowerCasePipe, RouterLink, SelectorReservacionComponent],
   templateUrl: './registrar-pago.component.html',
   styleUrls: ['../compartido/pantalla.css']
 })
@@ -53,6 +53,8 @@ export class RegistrarPagoComponent implements OnInit {
 
   seleccionada: IReservacion | null = null;
   pago: IPago | null = null;
+  // si no se puede consultar, se cobra igual con el total y el saldo
+  detalle: IDetalleCuenta | null = null;
   cobro: ICobro | null = null;
   cargando = false;
   guardando = false;
@@ -98,7 +100,7 @@ export class RegistrarPagoComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    // Al cambiar de método se limpian los datos que el nuevo método no usa.
+    // se limpian los datos que el nuevo método no usa
     this.formulario.controls.metodoPagoId.valueChanges.pipe(takeUntilDestroyed(this.destruir)).subscribe(() => {
       if (!this.metodo.requiereReferencia) {
         this.formulario.controls.referencia.setValue('');
@@ -117,6 +119,7 @@ export class RegistrarPagoComponent implements OnInit {
     this.cobro = null;
     this.seleccionada = reservacion;
     this.pago = null;
+    this.detalle = null;
     this.formulario.reset({ monto: null, metodoPagoId: 1, referencia: '', ultimosDigitos: '' });
     this.cargarCuenta(reservacion, true);
   }
@@ -125,6 +128,7 @@ export class RegistrarPagoComponent implements OnInit {
     if (!this.ocupado) {
       this.seleccionada = null;
       this.pago = null;
+      this.detalle = null;
       this.error = '';
     }
   }
@@ -142,7 +146,7 @@ export class RegistrarPagoComponent implements OnInit {
     this.formulario.markAllAsTouched();
     this.error = '';
     if (this.formulario.invalid || this.superaSaldo || this.referenciaInvalida) {
-      this.error = this.superaSaldo ? 'El monto no puede ser mayor que el saldo pendiente.' : 'Revisá los datos del pago.';
+      this.error = this.superaSaldo ? 'El monto no puede ser mayor que el saldo pendiente.' : 'Revise los datos del pago.';
       return;
     }
     const valores = this.formulario.getRawValue();
@@ -179,11 +183,11 @@ export class RegistrarPagoComponent implements OnInit {
         const estado = (error as { status?: number } | null)?.status;
         const mensaje = mensajeErrorApi(error, 'No se pudo registrar el pago.');
         this.error = estado === 409
-          ? 'Ya existe un pago registrado con esa referencia. Revisá el comprobante.'
+          ? 'Ya existe un pago registrado con esa referencia. Revise el comprobante.'
           : mensaje.startsWith('La operación no cumple')
-            ? 'No se pudo registrar el pago. Revisá que el monto no supere el saldo y que la reservación siga activa.'
+            ? 'No se pudo registrar el pago. Revise que el monto no supere el saldo y que la reservación siga activa.'
             : mensaje;
-        // El saldo pudo cambiar (otro cobro en paralelo): se vuelve a consultar.
+        // otro cobro pudo cambiar el saldo, se vuelve a consultar
         this.cargarCuenta(reservacion, false);
       }
     });
@@ -191,11 +195,17 @@ export class RegistrarPagoComponent implements OnInit {
 
   private cargarCuenta(reservacion: IReservacion, desplazar: boolean): void {
     this.cargando = true;
-    this.consultarPago(reservacion).pipe(
+    forkJoin({
+      pago: this.consultarPago(reservacion),
+      detalle: this.puedeVerPagos
+        ? this.finanzas.obtenerDetalleCuenta(reservacion.id).pipe(catchError(() => of(null)))
+        : of(null)
+    }).pipe(
       takeUntilDestroyed(this.destruir),
       finalize(() => this.cargando = false)
-    ).subscribe(pago => {
+    ).subscribe(({ pago, detalle }) => {
       this.pago = pago;
+      this.detalle = detalle;
       if (desplazar) {
         setTimeout(() => document.getElementById('cobro-titulo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
       }

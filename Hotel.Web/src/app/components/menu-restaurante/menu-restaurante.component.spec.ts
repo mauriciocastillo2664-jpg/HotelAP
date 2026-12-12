@@ -20,7 +20,8 @@ describe('MenuRestauranteComponent', () => {
 
   beforeEach(() => {
     servicio = jasmine.createSpyObj<RestauranteService>('RestauranteService', [
-      'listarCategorias', 'listarPlatillos', 'crearPlatillo', 'modificarPlatillo', 'crearCategoria', 'modificarCategoria'
+      'listarCategorias', 'listarPlatillos', 'crearPlatillo', 'modificarPlatillo', 'crearCategoria', 'modificarCategoria',
+      'subirImagenPlatillo'
     ]);
     servicio.listarCategorias.and.returnValue(of(categorias));
     servicio.listarPlatillos.and.returnValue(of([
@@ -51,6 +52,35 @@ describe('MenuRestauranteComponent', () => {
     }));
     expect(componente.platillos.some(p => p.id === 10)).toBeTrue();
     expect(componente.editorAbierto).toBeFalse();
+  });
+
+  function elegir(archivo: File): void {
+    componente.elegirImagen({ target: { files: [archivo], value: 'x' } } as unknown as Event);
+  }
+
+  it('sube la imagen del dispositivo al guardar y usa la dirección que devuelve la api', () => {
+    servicio.subirImagenPlatillo.and.returnValue(of('https://localhost:7076/imagenes/platillos/a.jpg'));
+    componente.nuevoPlatillo();
+    componente.formulario.patchValue({ nombre: 'Casado', categoriaId: 2, precio: 4500 });
+    const archivo = new File(['x'], 'casado.jpg', { type: 'image/jpeg' });
+    elegir(archivo);
+    expect(componente.imagenActual).toMatch(/^blob:/);
+    expect(servicio.subirImagenPlatillo).not.toHaveBeenCalled();
+    componente.guardar();
+    expect(servicio.subirImagenPlatillo).toHaveBeenCalledWith(archivo);
+    expect(servicio.crearPlatillo).toHaveBeenCalledWith(jasmine.objectContaining({
+      imagenUrl: 'https://localhost:7076/imagenes/platillos/a.jpg'
+    }));
+    expect(componente.archivoImagen).toBeNull();
+  });
+
+  it('rechaza archivos que no son imagen o pasan de 2 MB', () => {
+    componente.nuevoPlatillo();
+    elegir(new File(['x'], 'menu.pdf', { type: 'application/pdf' }));
+    expect(componente.archivoImagen).toBeNull();
+    expect(componente.errorImagen).toContain('JPG, PNG o WebP');
+    elegir(new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'grande.png', { type: 'image/png' }));
+    expect(componente.archivoImagen).toBeNull();
   });
 
   it('valida precio y nombre antes de guardar', () => {

@@ -15,8 +15,8 @@ describe('modelo de administración', () => {
     expect(validarValorParametro(parametro('HorasCancelacionSinCargo', 'Entero'), '-2')).toBe('No puede ser negativo.');
     expect(validarValorParametro(parametro('HoraCheckIn', 'Hora'), '3:00')).toContain('HH:mm');
     expect(validarValorParametro(parametro('HoraCheckIn', 'Hora'), '15:00')).toBe('');
-    expect(validarValorParametro(parametro('CorreoHotel', 'Texto'), 'reservas')).toBe('Escribí un correo válido.');
-    expect(validarValorParametro(parametro('NombreHotel', 'Texto'), '   ')).toBe('Escribí un valor.');
+    expect(validarValorParametro(parametro('CorreoHotel', 'Texto'), 'reservas')).toBe('Escriba un correo válido.');
+    expect(validarValorParametro(parametro('NombreHotel', 'Texto'), '   ')).toBe('Escriba un valor.');
   });
 
   it('muestra el valor con su unidad', () => {

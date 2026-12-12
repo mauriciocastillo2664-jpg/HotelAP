@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">ADMINISTRACIÓN</p>
       <h1 id="usuarios-titulo">Usuarios y acceso</h1>
-      <p>Administrá las cuentas del hotel y asigná los roles que corresponden a cada persona.</p>
+      <p>Administre las cuentas del hotel y asigne los roles que corresponden a cada persona.</p>
     </div>
     <button type="button" class="button button-primary" (click)="nuevaCuenta()"
             [disabled]="ocupado || !catalogosListos">Crear cuenta</button>
@@ -64,28 +64,41 @@
   @if (cargandoDetalle) {
     <p role="status">Cargando los datos actuales de la cuenta…</p>
   }
-  @if (error) {
+  @if (error && !editorAbierto) {
     <div class="message message-error" role="alert">{{ error }}</div>
   }
-  @if (mensaje) {
+  @if (mensaje && !editorAbierto) {
     <div class="message message-success" role="status">{{ mensaje }}</div>
   }
-  @if (requiereIngreso) {
+  @if (requiereIngreso && !editorAbierto) {
     <div class="message" role="status">
-      <p>Modificaste tu propia cuenta. Ingresá nuevamente para actualizar tu identidad y tus permisos.</p>
+      <p>Modificó su propia cuenta. Ingrese nuevamente para actualizar su identidad y sus permisos.</p>
       <button type="button" class="button button-primary" (click)="volverAIngresar()">Volver a iniciar sesión</button>
     </div>
   }
 
   @if (editorAbierto) {
-    <section class="panel" aria-labelledby="editor-titulo" [attr.aria-busy]="guardando || cargandoDetalle">
+    <dialog #ventana class="ventana" aria-labelledby="editor-titulo" (cancel)="$event.preventDefault(); cerrarEditor()">
+    <section class="panel ventana-panel" aria-labelledby="editor-titulo" [attr.aria-busy]="guardando || cargandoDetalle">
       <div class="section-heading">
         <h2 id="editor-titulo">{{ seleccionado ? 'Editar cuenta: ' + seleccionado.nombreUsuario : 'Crear una cuenta' }}</h2>
         <button type="button" class="text-button" (click)="cerrarEditor()" [disabled]="ocupado">Cerrar edición</button>
       </div>
+      @if (error) {
+        <div class="message message-error" role="alert">{{ error }}</div>
+      }
+      @if (mensaje) {
+        <div class="message message-success" role="status">{{ mensaje }}</div>
+      }
+      @if (requiereIngreso) {
+        <div class="message" role="status">
+          <p>Modificó su propia cuenta. Ingrese nuevamente para actualizar su identidad y sus permisos.</p>
+          <button type="button" class="button button-primary" (click)="volverAIngresar()">Volver a iniciar sesión</button>
+        </div>
+      }
       @if (conflicto && seleccionado) {
         <div class="message message-error" role="alert">
-          <p>Revisá el conflicto y consultá la versión actual antes de volver a guardar. Recargar reemplaza los cambios sin guardar.</p>
+          <p>Revise el conflicto y consulte la versión actual antes de volver a guardar. Recargar reemplaza los cambios sin guardar.</p>
           <button type="button" class="button button-secondary" (click)="seleccionar(seleccionado)" [disabled]="ocupado">Recargar datos actuales</button>
         </div>
       }
@@ -97,7 +110,7 @@
             <div class="field">
               <label for="usuario-tipo">Tipo de identificación *</label>
               <select id="usuario-tipo" formControlName="tipoIdentificacionId" [attr.aria-invalid]="campoInvalido('tipoIdentificacionId')">
-                <option [ngValue]="0">Seleccioná un tipo</option>
+                <option [ngValue]="0">Seleccione un tipo</option>
                 @for (tipo of tiposIdentificacion; track tipo.id) {
                   @if (tipo.activo || tipo.id === seleccionado?.tipoIdentificacionId) {
                     <option [ngValue]="tipo.id" [disabled]="!tipo.activo">{{ tipo.nombre }}{{ tipo.activo ? '' : ' (inactivo)' }}</option>
@@ -136,7 +149,7 @@
             </div>
           </div>
           <div class="form-footer">
-            <p class="help">{{ seleccionado ? 'Los cambios de identidad pueden requerir que esta persona vuelva a iniciar sesión.' : 'La cuenta se crea pendiente de activación y sin roles. La persona recibirá un enlace para crear su propia contraseña; después podrás asignar su acceso.' }}</p>
+            <p class="help">{{ seleccionado ? 'Los cambios de identidad pueden requerir que esta persona vuelva a iniciar sesión.' : 'La cuenta se crea activa y sin roles; después asigne su acceso. Al iniciar sesión en esta cuenta, debe darle a "¿Olvidó su contraseña?" para crearle una contraseña.' }}</p>
             <button type="submit" class="button button-primary">{{ guardando ? 'Guardando…' : seleccionado ? 'Guardar cambios' : 'Crear cuenta' }}</button>
           </div>
         </fieldset>
@@ -153,20 +166,20 @@
             <div class="message invitation-panel" role="status">
               <h4>Invitación pendiente</h4>
               <p>Esta persona debe abrir el enlace enviado a <strong>{{ seleccionado.email }}</strong> y crear su contraseña para activar la cuenta.</p>
-              <p>Si corregís el correo o los datos personales, guardá los cambios y reenviá la invitación. El enlace anterior dejará de funcionar.</p>
+              <p>Si corrige el correo o los datos personales, guarde los cambios y reenvíe la invitación. El enlace anterior dejará de funcionar.</p>
               <button type="button" class="button button-secondary" (click)="prepararReenvio()"
                       [disabled]="ocupado || conflicto">Reenviar invitación</button>
             </div>
           }
           <h4>Cambiar estado</h4>
           @if (esCuentaPropia) {
-            <p class="help">Para evitar perder tu acceso, el estado de tu propia cuenta debe cambiarlo otro administrador.</p>
+            <p class="help">Para evitar perder su acceso, el estado de su propia cuenta debe cambiarlo otro administrador.</p>
           }
           <div class="option-list">
             @for (estado of estados; track estado.id) {
               @if (estado.nombre !== 'PendienteVerificacion') {
                 <button type="button" class="button button-secondary" (click)="prepararEstado(estado)"
-                        [disabled]="ocupado || esCuentaPropia || estado.id === seleccionado.estadoUsuarioId || (invitacionPendiente && estado.permiteAcceso)">{{ estado.nombre }}</button>
+                        [disabled]="ocupado || esCuentaPropia || estado.id === seleccionado.estadoUsuarioId || (invitacionPendiente && estado.permiteAcceso)">{{ nombreEstado(estado.id) }}</button>
               }
             }
           </div>
@@ -186,7 +199,7 @@
           </ul>
           @if (accion) {
             <div class="confirmation" role="alert" aria-labelledby="confirmacion-titulo">
-              <h4 id="confirmacion-titulo">Confirmá el cambio de acceso</h4>
+              <h4 id="confirmacion-titulo">Confirme el cambio de acceso</h4>
               <p>
                 {{ accion.tipo === 'reenviarInvitacion' ? 'Reenviar la invitación a' : accion.tipo === 'estado' ? 'Cambiar el estado a' : accion.tipo === 'asignarRol' ? 'Asignar el rol' : 'Quitar el rol' }}
                 <strong>{{ accion.nombre }}</strong> para <strong>{{ seleccionado.nombreUsuario }}</strong>.
@@ -201,5 +214,6 @@
         </section>
       }
     </section>
+    </dialog>
   }
 </section>

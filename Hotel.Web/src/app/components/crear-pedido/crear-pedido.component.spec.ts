@@ -78,6 +78,33 @@ describe('CrearPedidoComponent', () => {
     expect(componente.estadia?.reservacionId).toBe(5);
   });
 
+  it('el pedido de un huésped hospedado siempre se carga a su habitación', () => {
+    crear();
+    componente.elegirHuesped(componente.huespedes[0]);
+    componente.formulario.controls.modalidad.setValue('Mesa');
+    componente.agregar(componente.platillos[0]);
+    componente.enviar();
+    expect(restaurante.crearPedido).toHaveBeenCalledWith(jasmine.objectContaining({ clienteId: 9, cargarAHabitacion: true }));
+  });
+
+  it('si el cliente no está hospedado hay que cobrar antes de tomar otro pedido', () => {
+    crear();
+    componente.buscarClientes();
+    componente.formularioBusqueda.setValue({ texto: 'Ana' });
+    componente.buscarClientes();
+    componente.elegirCliente(componente.resultados[0]);
+    componente.agregar(componente.platillos[0]);
+    componente.enviar();
+    expect(componente.faltaCobro).toBeTrue();
+    componente.nuevoPedido();
+    expect(componente.pedido).not.toBeNull();
+    componente.cobrar();
+    expect(restaurante.pagarPedido).toHaveBeenCalled();
+    expect(componente.faltaCobro).toBeFalse();
+    componente.nuevoPedido();
+    expect(componente.pedido).toBeNull();
+  });
+
   it('arma el carrito, no agrega agotados y estima los totales', () => {
     crear();
     const [primero, segundo, agotado] = componente.platillos;
@@ -91,7 +118,7 @@ describe('CrearPedidoComponent', () => {
     expect(componente.carrito.length).toBe(1);
   });
 
-  it('envía el pedido: lo crea, agrega cada platillo y lo confirma', () => {
+  it('envía el pedido de recepción: lo crea, agrega cada platillo y lo deja pendiente para la cocina', () => {
     crear();
     componente.buscarClientes();
     componente.formularioBusqueda.setValue({ texto: 'Ana' });
@@ -106,9 +133,20 @@ describe('CrearPedidoComponent', () => {
       instrucciones: 'Sin cebolla', codigoDescuento: 'PROMO10'
     });
     expect(restaurante.agregarPlatillo.calls.allArgs()).toEqual([[40, 1, 1], [40, 2, 1]]);
-    expect(restaurante.cambiarEstado).toHaveBeenCalledWith(40, 2);
+    expect(restaurante.cambiarEstado).not.toHaveBeenCalled();
     expect(componente.enviado).toBeTrue();
     expect(componente.carrito.length).toBe(0);
+  });
+
+  it('quien maneja la cocina confirma el pedido al enviarlo', () => {
+    crear(['Clientes.Leer', 'Pedidos.Gestionar']);
+    componente.buscarClientes();
+    componente.formularioBusqueda.setValue({ texto: 'Ana' });
+    componente.buscarClientes();
+    componente.elegirCliente(componente.resultados[0]);
+    componente.agregar(componente.platillos[0]);
+    componente.enviar();
+    expect(restaurante.cambiarEstado).toHaveBeenCalledWith(40, 2);
     expect(componente.pedido?.estadoPedidoId).toBe(2);
   });
 
@@ -141,6 +179,21 @@ describe('CrearPedidoComponent', () => {
     expect(componente.enviado).toBeTrue();
   });
 
+  it('si solo falla la recarga final, reintentar vuelve a cargar el pedido sin repetir platillos', () => {
+    crear();
+    componente.elegirCliente(cliente);
+    componente.agregar(componente.platillos[0]);
+    restaurante.listarDetalles.and.returnValues(throwError(() => new HttpErrorResponse({ status: 403 })), of([]));
+    componente.enviar();
+    expect(componente.enviado).toBeFalse();
+    expect(componente.carrito.length).toBe(0);
+
+    componente.enviar();
+    expect(restaurante.crearPedido).toHaveBeenCalledTimes(1);
+    expect(restaurante.agregarPlatillo).toHaveBeenCalledTimes(1);
+    expect(componente.enviado).toBeTrue();
+  });
+
   it('cobra el pedido con tarjeta pidiendo la referencia', () => {
     crear();
     componente.elegirCliente(cliente);
@@ -160,6 +213,6 @@ describe('CrearPedidoComponent', () => {
     crear();
     restaurante.listarPlatillos.and.returnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
     componente.cargarMenu();
-    expect(componente.errorMenu).toContain('permiso de edición del menú');
+    expect(componente.errorMenu).toContain('permiso para ver el menú');
   });
 });

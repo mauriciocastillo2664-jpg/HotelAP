@@ -31,7 +31,6 @@ h2 {
   font-size: 20px;
 }
 
-/* Buscador: campo amplio y botones alineados abajo. */
 .search {
   display: flex;
   align-items: flex-end;
@@ -147,7 +146,6 @@ fieldset {
   white-space: nowrap;
 }
 
-/* Filtros por estado de la página actual. */
 .filtros {
   display: flex;
   flex-wrap: wrap;
@@ -246,7 +244,6 @@ tr.inactive td {
   margin-top: 14px;
 }
 
-/* Secciones del detalle, separadas como la sección de acceso en Usuarios. */
 .detail-section {
   margin-top: 32px;
   padding-top: 28px;
@@ -453,7 +450,6 @@ tr.inactive td {
   }
 }
 
-/* Estados de la habitación (mismos colores que en Habitaciones). */
 .estado-disponible {
   color: var(--color-success);
   background: var(--color-success-soft);
@@ -497,7 +493,6 @@ td a {
   font-weight: 600;
 }
 
-/* Datos de la reservación seleccionada. */
 .datos {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

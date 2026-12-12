@@ -21,7 +21,6 @@
   transform: none;
 }
 
-/* Encabezado oscuro con marca, cuenta y menú de grupos. */
 .header {
   position: sticky;
   z-index: 20;
@@ -30,8 +29,7 @@
   background: var(--color-dark);
 }
 
-.header-inner,
-.footer-inner {
+.header-inner {
   width: min(100%, 1240px);
   margin: 0 auto;
   padding: 0 24px;
@@ -139,7 +137,6 @@
   background: transparent;
 }
 
-/* Menú principal: grupos con submenú desplegable. */
 .main-nav {
   display: flex;
   flex-wrap: wrap;
@@ -228,29 +225,12 @@
   line-height: 1.5;
 }
 
-/* Contenido de cada pantalla. */
 .content {
   width: min(100%, 1240px);
   flex: 1;
   margin: 0 auto;
   padding: 32px 24px 48px;
   outline: none;
-}
-
-.footer {
-  border-top: 1px solid var(--color-border);
-  color: var(--color-muted);
-  background: var(--color-surface);
-  font-size: 12px;
-}
-
-.footer-inner {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 18px;
-  padding-bottom: 18px;
 }
 
 @media (max-width: 900px) {
@@ -297,8 +277,7 @@
 
 @media (max-width: 560px) {
   .header-inner,
-  .content,
-  .footer-inner {
+  .content {
     padding-left: 16px;
     padding-right: 16px;
   }

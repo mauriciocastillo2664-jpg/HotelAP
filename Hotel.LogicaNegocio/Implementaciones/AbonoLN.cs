@@ -14,17 +14,20 @@ public class AbonoLN : BaseLN<AbonoLN>, IAbonoLN
     private readonly IAutorizacionLN _autorizacion;
 
     private readonly IRestauranteFinanzasAD _procedimientos;
+    private readonly ICorreoReservacionLN _correoReservacion;
 
     public AbonoLN(
         IUnidadTrabajoEF unidadDeTrabajo,
         IMapper mapper,
         IAutorizacionLN autorizacion,
         ILogger<AbonoLN> logger,
-        IRestauranteFinanzasAD procedimientos)
+        IRestauranteFinanzasAD procedimientos,
+        ICorreoReservacionLN correoReservacion)
         : base(unidadDeTrabajo, logger, mapper)
     {
         _autorizacion = autorizacion;
         _procedimientos = procedimientos;
+        _correoReservacion = correoReservacion;
     }
 
     // La identidad llega desde claims validados y se contrasta con permisos y pertenencia en la base.
@@ -37,7 +40,7 @@ public class AbonoLN : BaseLN<AbonoLN>, IAbonoLN
     {
         if (pagoId <= 0 || !PaginacionValida(pagina, tamanoPagina))
         {
-            return Fallar<List<TAbono>>("Indicá un identificador positivo y una paginación válida.", 400);
+            return Fallar<List<TAbono>>("Indique un identificador positivo y una paginación válida.", 400);
         }
 
         int? clienteId = await _unidadDeTrabajo.Repositorio<Pago>().Consultar()
@@ -47,7 +50,7 @@ public class AbonoLN : BaseLN<AbonoLN>, IAbonoLN
 
         if (!await PuedeConsultarClienteAsync(clienteId, usuarioId, cancellationToken))
         {
-            return Fallar<List<TAbono>>("No tenés permiso para consultar estos datos.", 403);
+            return Fallar<List<TAbono>>("No tiene permiso para consultar estos datos.", 403);
         }
 
         var datos = await _unidadDeTrabajo.Repositorio<Abono>().Consultar()
@@ -98,7 +101,7 @@ public class AbonoLN : BaseLN<AbonoLN>, IAbonoLN
 
         if (!await PuedeConsultarClienteAsync(clienteId, usuarioId, cancellationToken))
         {
-            return Fallar<TAbono>("No tenés permiso para consultar estos datos.", 403);
+            return Fallar<TAbono>("No tiene permiso para consultar estos datos.", 403);
         }
 
         var datos = await _unidadDeTrabajo.Repositorio<Abono>().Consultar()
@@ -137,7 +140,7 @@ public class AbonoLN : BaseLN<AbonoLN>, IAbonoLN
     {
         if (usuarioId <= 0 || datos.ReservacionId <= 0 || datos.MetodoPagoId <= 0)
         {
-            return Fallar<bool>("Indicá la reservación, el método de pago y el usuario responsable.", 400);
+            return Fallar<bool>("Indique la reservación, el método de pago y el usuario responsable.", 400);
         }
 
         if (datos.Monto <= 0 || datos.Monto > 99999999.99m || decimal.Round(datos.Monto, 2) != datos.Monto)
@@ -157,11 +160,27 @@ public class AbonoLN : BaseLN<AbonoLN>, IAbonoLN
 
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Pagos.Registrar", cancellationToken))
         {
-            return Fallar<bool>("No tenés permiso para realizar esta operación sobre abonos.", 403);
+            return Fallar<bool>("No tiene permiso para realizar esta operación sobre abonos.", 403);
         }
 
-        return await _procedimientos.RegistrarAbonoAsync(datos, usuarioId, cancellationToken);
+        int? estadoAntes = await EstadoReservacionAsync(datos.ReservacionId, cancellationToken);
+        var resultado = await _procedimientos.RegistrarAbonoAsync(datos, usuarioId, cancellationToken);
+
+        // el procedimiento la confirma cuando lo abonado cubre el anticipo; solo entonces se avisa al cliente
+        if (resultado.Success && estadoAntes == 1
+            && await EstadoReservacionAsync(datos.ReservacionId, cancellationToken) == 2)
+        {
+            await _correoReservacion.EncolarAsync(datos.ReservacionId, usuarioId, true, cancellationToken);
+        }
+
+        return resultado;
     }
+
+    private Task<int?> EstadoReservacionAsync(int reservacionId, CancellationToken cancellationToken) =>
+        _unidadDeTrabajo.Repositorio<Reservacion>().Consultar()
+            .Where(reservacion => reservacion.Id == reservacionId)
+            .Select(reservacion => (int?)reservacion.EstadoReservacionId)
+            .SingleOrDefaultAsync(cancellationToken);
 
     public async Task<Respuesta<bool>> ReversarAsync(
         TReversarAbono datos,
@@ -170,12 +189,12 @@ public class AbonoLN : BaseLN<AbonoLN>, IAbonoLN
     {
         if (usuarioId <= 0 || datos.AbonoId <= 0 || string.IsNullOrWhiteSpace(datos.Motivo) || datos.Motivo.Length > 300)
         {
-            return Fallar<bool>("Indicá el abono, el usuario y un motivo de hasta 300 caracteres.", 400);
+            return Fallar<bool>("Indique el abono, el usuario y un motivo de hasta 300 caracteres.", 400);
         }
 
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Pagos.Reversar", cancellationToken))
         {
-            return Fallar<bool>("No tenés permiso para realizar esta operación sobre abonos.", 403);
+            return Fallar<bool>("No tiene permiso para realizar esta operación sobre abonos.", 403);
         }
 
         return await _procedimientos.ReversarAbonoAsync(datos, usuarioId, cancellationToken);

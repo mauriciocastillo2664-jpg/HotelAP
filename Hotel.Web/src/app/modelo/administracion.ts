@@ -1,7 +1,5 @@
 import { fechaIso } from './reservacion';
 
-// ---- Parámetros del hotel ----
-
 export type TipoDatoParametro = 'Decimal' | 'Entero' | 'Hora' | 'Texto';
 
 export interface IParametro {
@@ -13,12 +11,12 @@ export interface IParametro {
   fechaModificacion: string;
 }
 
-/** Cómo se presenta y valida cada parámetro conocido. La API aplica las mismas reglas. */
+// la api aplica las mismas reglas
 export interface IDefinicionParametro {
   etiqueta: string;
   ayuda: string;
   grupo: string;
-  /** Texto que acompaña el valor: %, horas, noches… */
+  // %, horas, noches…
   unidad?: string;
   minimo?: number;
   maximo?: number;
@@ -52,12 +50,12 @@ export function definicionParametro(parametro: Pick<IParametro, 'clave' | 'descr
 
 const PATRON_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Devuelve el problema del valor o una cadena vacía si la API lo aceptaría. */
+// vacío si la api lo aceptaría
 export function validarValorParametro(parametro: Pick<IParametro, 'clave' | 'tipoDato' | 'descripcion'>, valor: string): string {
   const texto = valor.trim();
   const definicion = definicionParametro(parametro);
   if (!texto) {
-    return 'Escribí un valor.';
+    return 'Escriba un valor.';
   }
   if (texto.length > 100) {
     return 'El valor admite hasta 100 caracteres.';
@@ -65,7 +63,7 @@ export function validarValorParametro(parametro: Pick<IParametro, 'clave' | 'tip
   switch (parametro.tipoDato) {
     case 'Decimal': {
       if (!/^-?\d+(\.\d+)?$/.test(texto)) {
-        return 'Escribí un número; usá punto para los decimales.';
+        return 'Escriba un número; use punto para los decimales.';
       }
       const numero = Number(texto);
       if (definicion.minimo !== undefined && numero < definicion.minimo || definicion.maximo !== undefined && numero > definicion.maximo) {
@@ -75,7 +73,7 @@ export function validarValorParametro(parametro: Pick<IParametro, 'clave' | 'tip
     }
     case 'Entero': {
       if (!/^-?\d+$/.test(texto) || !Number.isSafeInteger(Number(texto))) {
-        return 'Escribí un número entero, sin decimales.';
+        return 'Escriba un número entero, sin decimales.';
       }
       if (definicion.minimo !== undefined && Number(texto) < definicion.minimo) {
         return definicion.minimo === 0 ? 'No puede ser negativo.' : `Debe ser al menos ${definicion.minimo}.`;
@@ -83,13 +81,13 @@ export function validarValorParametro(parametro: Pick<IParametro, 'clave' | 'tip
       return '';
     }
     case 'Hora':
-      return /^([01]\d|2[0-3]):[0-5]\d$/.test(texto) ? '' : 'Indicá la hora con formato HH:mm, por ejemplo 15:00.';
+      return /^([01]\d|2[0-3]):[0-5]\d$/.test(texto) ? '' : 'Indique la hora con formato HH:mm, por ejemplo 15:00.';
     default:
-      return definicion.esCorreo && !PATRON_CORREO.test(texto) ? 'Escribí un correo válido.' : '';
+      return definicion.esCorreo && !PATRON_CORREO.test(texto) ? 'Escriba un correo válido.' : '';
   }
 }
 
-/** Valor listo para leer: 16 %, 30 noches, 15:00… */
+// ej: 16 %, 30 noches, 15:00
 export function valorLegible(parametro: Pick<IParametro, 'clave' | 'valor' | 'descripcion'>): string {
   const unidad = definicionParametro(parametro).unidad;
   if (!unidad) {
@@ -98,12 +96,10 @@ export function valorLegible(parametro: Pick<IParametro, 'clave' | 'valor' | 'de
   return unidad === '%' ? `${parametro.valor} %` : `${parametro.valor} ${unidad}`;
 }
 
-// ---- Temporadas ----
-
 export interface ITemporada {
   id: number;
   nombre: string;
-  /** AAAA-MM-DD; la fecha final está incluida. */
+  // AAAA-MM-DD, la final se incluye
   fechaInicio: string;
   fechaFin: string;
   porcentajeRecargo: number;
@@ -116,7 +112,7 @@ export const NOMBRES_VIGENCIA: Readonly<Record<EstadoVigencia, string>> = {
   vigente: 'Vigente', programado: 'Programado', finalizado: 'Finalizado', inactivo: 'Inactivo'
 };
 
-/** Estado según las fechas (incluidas) y la marca de activo. Sin fechas, siempre vigente. */
+// sin fechas siempre está vigente
 export function estadoVigencia(registro: { activo: boolean; fechaInicio: string | null; fechaFin: string | null }, hoy = fechaIso(new Date())): EstadoVigencia {
   if (!registro.activo) {
     return 'inactivo';
@@ -130,13 +126,11 @@ export function estadoVigencia(registro: { activo: boolean; fechaInicio: string 
   return 'vigente';
 }
 
-/** Temporadas activas que comparten al menos un día con la indicada (sin contarse a sí misma). */
+// temporadas activas que se cruzan con la indicada
 export function temporadasTraslapadas(temporada: Pick<ITemporada, 'id' | 'fechaInicio' | 'fechaFin'>, todas: readonly ITemporada[]): ITemporada[] {
   return todas.filter(otra => otra.activo && otra.id !== temporada.id
     && otra.fechaInicio <= temporada.fechaFin && temporada.fechaInicio <= otra.fechaFin);
 }
-
-// ---- Descuentos ----
 
 export type TipoDescuento = 'Porcentaje' | 'MontoFijo';
 export type AmbitoDescuento = 'Hospedaje' | 'Restaurante' | 'Ambos';
@@ -144,7 +138,7 @@ export type AmbitoDescuento = 'Hospedaje' | 'Restaurante' | 'Ambos';
 export interface IDescuento {
   id: number;
   nombre: string;
-  /** Código promocional; null cuando el descuento se asigna directamente al cliente. */
+  // null si el descuento se asigna directo al cliente
   codigo: string | null;
   tipo: TipoDescuento;
   valor: number;
@@ -164,18 +158,18 @@ export function nombreAmbito(id: string): string {
   return AMBITOS_DESCUENTO.find(ambito => ambito.id === id)?.nombre ?? id;
 }
 
-// ---- Auditoría ----
-
 export type ResultadoAuditoria = 'Exito' | 'Fallido' | 'Denegado';
 
 export interface IAuditoria {
   id: number;
   usuarioId: number | null;
+  // viene armado de la api para quien no puede leer usuarios
+  usuarioNombre?: string | null;
   accion: string;
   entidad: string;
   entidadId: number | null;
   resultado: ResultadoAuditoria | string;
-  /** Fecha en UTC; la API la envía sin zona horaria. */
+  // utc, la api la manda sin zona
   fechaUtc: string;
 }
 
@@ -209,7 +203,7 @@ const NOMBRES_ENTIDAD: Readonly<Record<string, string>> = {
 
 export const NOMBRES_RESULTADO: Readonly<Record<string, string>> = { Exito: 'Éxito', Fallido: 'Fallido', Denegado: 'Denegado' };
 
-/** "EnLimpieza" → "En limpieza": separa los nombres internos escritos todo junto. */
+// EnLimpieza → En limpieza
 export function separarPalabras(texto: string): string {
   const palabras = texto.replace(/([a-záéíóúñ])([A-ZÁÉÍÓÚÑ])/g, '$1 $2').toLowerCase();
   return palabras.charAt(0).toUpperCase() + palabras.slice(1);
@@ -226,12 +220,9 @@ export function nombreEntidad(entidad: string): string {
   return NOMBRES_ENTIDAD[entidad] ?? separarPalabras(entidad);
 }
 
-/** Convierte la fecha UTC sin zona de la API en un Date correcto. */
 export function fechaUtc(texto: string): Date {
   return new Date(/[zZ]|[+-]\d\d:\d\d$/.test(texto) ? texto : `${texto}Z`);
 }
-
-// ---- Reportes ----
 
 export type TipoColumna = 'texto' | 'numero' | 'moneda' | 'fecha' | 'fechaHora' | 'booleano' | 'minutos';
 
@@ -246,11 +237,10 @@ export interface IDefinicionReporte {
   titulo: string;
   descripcion: string;
   grupo: string;
-  /** Ruta bajo /api/Reportes. */
+  // ruta dentro de /api/Reportes
   ruta: string;
   permiso: string;
   columnas: readonly IColumnaReporte[];
-  /** Campo por el que se ordena al abrir el reporte. */
   orden: { campo: string; descendente: boolean };
 }
 
@@ -353,7 +343,6 @@ export const REPORTES: readonly IDefinicionReporte[] = [
 
 const NOMBRES_MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
-/** Agrega a las filas los campos calculados que muestra el reporte. */
 export function prepararFilas(reporte: IDefinicionReporte, filas: FilaReporte[]): FilaReporte[] {
   if (reporte.id === 'ingresos') {
     return filas.map(fila => {
@@ -374,13 +363,13 @@ export function prepararFilas(reporte: IDefinicionReporte, filas: FilaReporte[])
   return filas;
 }
 
-/** "2026-12" → "diciembre 2026". */
+// 2026-12 → diciembre 2026
 export function nombrePeriodo(periodo: string): string {
   const [anio, mes] = periodo.split('-').map(Number);
   return anio && mes ? `${NOMBRES_MES[mes - 1]} ${anio}` : periodo;
 }
 
-/** Compara dos valores de una columna: vacíos al final, números como números y textos sin importar tildes. */
+// vacíos al final, números como números y textos sin importar tildes
 export function compararValores(a: FilaReporte[string], b: FilaReporte[string]): number {
   const vacioA = a === null || a === undefined || a === '';
   const vacioB = b === null || b === undefined || b === '';
@@ -396,7 +385,7 @@ export function compararValores(a: FilaReporte[string], b: FilaReporte[string]):
   return String(a).localeCompare(String(b), 'es', { sensitivity: 'base', numeric: true });
 }
 
-/** Texto CSV (separado por punto y coma, como lo abre Excel en español) con BOM para respetar las tildes. */
+// punto y coma y bom para que excel en español lo abra con tildes
 export function generarCsv(columnas: readonly IColumnaReporte[], filas: readonly FilaReporte[], formatear: (columna: IColumnaReporte, fila: FilaReporte) => string): string {
   const escapar = (valor: string) => /[";\n\r]/.test(valor) ? `"${valor.replace(/"/g, '""')}"` : valor;
   const lineas = [

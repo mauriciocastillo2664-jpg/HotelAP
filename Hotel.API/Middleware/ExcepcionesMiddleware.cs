@@ -31,7 +31,7 @@ public class ExcepcionesMiddleware
         {
             _logger.LogWarning(exception, "Conflicto de concurrencia en {Ruta}.", context.Request.Path);
             await EscribirProblemaAsync(context, StatusCodes.Status409Conflict,
-                "El registro cambió durante la operación. Actualizá los datos e intentá nuevamente.");
+                "El registro cambió durante la operación. Actualice los datos e intente nuevamente.");
         }
         catch (DbUpdateException exception) when (
             exception.InnerException is SqlException { Number: 2601 or 2627 })

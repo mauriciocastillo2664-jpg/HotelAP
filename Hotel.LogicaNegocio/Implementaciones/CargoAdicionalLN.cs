@@ -26,12 +26,12 @@ public class CargoAdicionalLN : BaseHospedajeLN<CargoAdicionalLN>, ICargoAdicion
     {
         if (!PaginacionValida(pagina, tamanoPagina))
         {
-            return Fallar<List<TCargoAdicional>>("Revisá la página y el tamaño solicitado (1 a 100).", 400);
+            return Fallar<List<TCargoAdicional>>("Revise la página y el tamaño solicitado (1 a 100).", 400);
         }
 
         if (!await PuedeConsultarReservacionAsync(reservacionId, usuarioId, cancellationToken))
         {
-            return Fallar<List<TCargoAdicional>>("No tenés permiso para consultar esta reservación.", 403);
+            return Fallar<List<TCargoAdicional>>("No tiene permiso para consultar esta reservación.", 403);
         }
 
         var consulta = _unidadDeTrabajo.Repositorio<CargoAdicional>().Consultar()
@@ -70,12 +70,12 @@ public async Task<Respuesta<bool>> RegistrarAsync(
         if (string.IsNullOrWhiteSpace(concepto) || concepto.Length > 150
             || monto <= 0 || monto > 99999999.99m || decimal.Round(monto, 2) != monto)
         {
-            return Fallar<bool>("Indicá un concepto y un monto positivo con hasta dos decimales.", 400);
+            return Fallar<bool>("Indique un concepto y un monto positivo con hasta dos decimales.", 400);
         }
 
         if (!await TienePermisoAsync(usuarioId, "Cargos.Registrar", cancellationToken))
         {
-            return Fallar<bool>("No tenés permiso para registrar cargos.", 403);
+            return Fallar<bool>("No tiene permiso para registrar cargos.", 403);
         }
 
         var parametros = new Dictionary<string, object?>

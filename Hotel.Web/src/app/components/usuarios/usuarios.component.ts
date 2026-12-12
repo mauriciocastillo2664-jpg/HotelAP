@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize, forkJoin, of, switchMap } from 'rxjs';
@@ -154,6 +154,13 @@ export class UsuariosComponent implements OnInit {
     });
   }
 
+  // showModal deja el formulario encima de todo y atrapa el foco mientras está abierto
+  @ViewChild('ventana') set ventana(ref: ElementRef<HTMLDialogElement> | undefined) {
+    if (ref && !ref.nativeElement.open) {
+      ref.nativeElement.showModal();
+    }
+  }
+
   cerrarEditor(): void {
     if (this.ocupado) {
       return;
@@ -173,7 +180,7 @@ export class UsuariosComponent implements OnInit {
     this.formulario.markAllAsTouched();
     this.error = '';
     if (this.formulario.invalid) {
-      this.error = 'Revisá los campos obligatorios y sus formatos antes de guardar.';
+      this.error = 'Revise los campos obligatorios y sus formatos antes de guardar.';
       return;
     }
     const valores = this.formulario.getRawValue();
@@ -195,7 +202,7 @@ export class UsuariosComponent implements OnInit {
           rowVersion: seleccionAnterior.rowVersion,
           clienteRowVersion: seleccionAnterior.clienteRowVersion
         })
-      : this.usuariosServicio.insertar({ ...datos, enviarInvitacion: true });
+      : this.usuariosServicio.insertar({ ...datos, enviarInvitacion: false });
 
     this.guardando = true;
     this.mensaje = '';
@@ -208,7 +215,7 @@ export class UsuariosComponent implements OnInit {
         this.actualizarFila(usuario);
         this.mensaje = seleccionAnterior
           ? 'Los datos de la cuenta se guardaron correctamente.'
-          : 'Cuenta creada pendiente de activación. La invitación quedó en la cola de correos; asignale los roles que correspondan en la sección de acceso.';
+          : 'Cuenta creada. Asígnele los roles en la sección de acceso. Al iniciar sesión en esta cuenta, debe darle a "¿Olvidó su contraseña?" para crearle una contraseña.';
         this.requiereIngreso = !!seleccionAnterior && this.esCuentaPropia;
         if (this.requiereIngreso) {
           this.autenticacion.finalizarSesion(false);
@@ -238,7 +245,7 @@ export class UsuariosComponent implements OnInit {
       return;
     }
     if (this.formulario.dirty) {
-      this.error = 'Guardá los cambios de la cuenta antes de reenviar la invitación al correo registrado.';
+      this.error = 'Guarde los cambios de la cuenta antes de reenviar la invitación al correo registrado.';
       return;
     }
     this.error = '';
@@ -267,7 +274,7 @@ export class UsuariosComponent implements OnInit {
     const accion = this.accion;
     if (accion.tipo === 'reenviarInvitacion' && this.formulario.dirty) {
       this.accion = null;
-      this.error = 'Guardá los cambios de la cuenta antes de reenviar la invitación al correo registrado.';
+      this.error = 'Guarde los cambios de la cuenta antes de reenviar la invitación al correo registrado.';
       return;
     }
     const cuentaPropia = this.esCuentaPropia;
@@ -284,7 +291,7 @@ export class UsuariosComponent implements OnInit {
     solicitud.pipe(
       switchMap(() => {
         cambioAplicado = true;
-        // Volver a consultar recupera la nueva RowVersion y los roles realmente persistidos.
+        // se vuelve a consultar para tener la nueva rowversion y los roles guardados
         return cuentaPropia ? of(null) : this.usuariosServicio.obtener(usuario.id);
       }),
       takeUntilDestroyed(this.destruir),
@@ -310,13 +317,13 @@ export class UsuariosComponent implements OnInit {
           this.accion = null;
           this.conflicto = true;
           this.error = accion.tipo === 'reenviarInvitacion'
-            ? 'La invitación se preparó, pero no se pudieron consultar los datos actuales. Recargá la cuenta antes de continuar.'
-            : 'El cambio se aplicó, pero no se pudieron consultar los datos actuales. Recargá la cuenta antes de editarla.';
+            ? 'La invitación se preparó, pero no se pudieron consultar los datos actuales. Recargue la cuenta antes de continuar.'
+            : 'El cambio se aplicó, pero no se pudieron consultar los datos actuales. Recargue la cuenta antes de editarla.';
           return;
         }
         if (accion.tipo === 'reenviarInvitacion') {
           this.accion = null;
-          this.error = mensajeErrorApi(error, 'No se pudo preparar la invitación. Revisá la configuración de correo e intentá nuevamente.');
+          this.error = mensajeErrorApi(error, 'No se pudo preparar la invitación. Revise la configuración de correo e intente nuevamente.');
         } else {
           this.mostrarError(error, 'No se pudo cambiar el acceso de la cuenta.');
         }
@@ -329,7 +336,8 @@ export class UsuariosComponent implements OnInit {
   }
 
   nombreEstado(id: number): string {
-    return this.estados.find(estado => estado.id === id)?.nombre ?? `Estado ${id}`;
+    const nombre = this.estados.find(estado => estado.id === id)?.nombre;
+    return nombre === 'PendienteVerificacion' ? 'Pendiente de verificación' : nombre ?? `Estado ${id}`;
   }
 
   campoInvalido(nombre: keyof typeof this.formulario.controls): boolean {
@@ -354,7 +362,7 @@ export class UsuariosComponent implements OnInit {
       telefono: usuario.telefono ?? '',
       clienteId: usuario.clienteId
     });
-    // El vínculo se establece al crear la cuenta; aquí se conserva su versión original.
+    // el vínculo se define al crear la cuenta
     this.formulario.controls.clienteId.disable();
   }
 
@@ -368,7 +376,7 @@ export class UsuariosComponent implements OnInit {
 
   private mostrarError(error: unknown, alternativa: string): void {
     this.error = mensajeErrorApi(error, alternativa);
-    // Un 409 puede indicar unicidad o versión antigua: nunca reenviar sin revisión.
+    // 409: dato repetido o versión vieja, no reenviar sin revisar
     this.conflicto = error instanceof HttpErrorResponse && error.status === 409 && !!this.seleccionado;
   }
 }

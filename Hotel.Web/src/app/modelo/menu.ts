@@ -1,3 +1,5 @@
+import type { AutenticacionService } from '../services/autenticacion.service';
+
 export interface IOpcionMenu {
   titulo: string;
   descripcion: string;
@@ -7,13 +9,9 @@ export interface IOpcionMenu {
 }
 
 export const MENU_PRINCIPAL: readonly IOpcionMenu[] = [
-  { titulo: 'Mi perfil', descripcion: 'Datos personales y seguridad de tu cuenta.', ruta: 'perfil', permiso: 'Perfil.Propio', grupo: 'Mi cuenta' },
-  { titulo: 'Mis reservaciones', descripcion: 'Consulta tus próximas visitas al hotel.', ruta: 'mis-reservaciones', permiso: 'Reservaciones.Propias', grupo: 'Mi cuenta' },
-  { titulo: 'Mis pedidos', descripcion: 'Consulta tus pedidos del restaurante.', ruta: 'mis-pedidos', permiso: 'Pedidos.Propios', grupo: 'Mi cuenta' },
   { titulo: 'Clientes', descripcion: 'Información de clientes y huéspedes.', ruta: 'clientes', permiso: 'Clientes.Leer', grupo: 'Operación' },
   { titulo: 'Habitaciones', descripcion: 'Disponibilidad y estado de las habitaciones.', ruta: 'habitaciones', permiso: 'Habitaciones.Leer', grupo: 'Operación' },
   { titulo: 'Reservaciones', descripcion: 'Organización de las reservaciones del hotel.', ruta: 'reservaciones', permiso: 'Reservaciones.Leer', grupo: 'Operación' },
-  { titulo: 'Crear reservación', descripcion: 'Preparación de una nueva reservación.', ruta: 'crear-reservacion', permiso: 'Reservaciones.Crear', grupo: 'Operación' },
   { titulo: 'Registrar entrada', descripcion: 'Recepción y registro de huéspedes.', ruta: 'entradas', permiso: 'Estadias.CheckIn', grupo: 'Operación' },
   { titulo: 'Registrar salida', descripcion: 'Cierre de la estadía del huésped.', ruta: 'salidas', permiso: 'Estadias.CheckOut', grupo: 'Operación' },
   { titulo: 'Pagos', descripcion: 'Consulta de los pagos registrados.', ruta: 'pagos', permiso: 'Pagos.Leer', grupo: 'Finanzas' },
@@ -32,3 +30,7 @@ export const MENU_PRINCIPAL: readonly IOpcionMenu[] = [
   { titulo: 'Reportes', descripcion: 'Consulta de información para supervisión.', ruta: 'reportes', permiso: 'Reportes.Ver', grupo: 'Administración' },
   { titulo: 'Auditoría', descripcion: 'Registro de actividades del sistema.', ruta: 'auditoria', permiso: 'Auditoria.Ver', grupo: 'Administración' }
 ];
+
+export function opcionVisible(opcion: IOpcionMenu, autenticacion: AutenticacionService): boolean {
+  return !opcion.permiso || autenticacion.tienePermiso(opcion.permiso);
+}

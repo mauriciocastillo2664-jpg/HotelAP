@@ -18,10 +18,8 @@ import { ReservacionService } from '../../services/reservacion.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
 import { TipoHabitacionService } from '../../services/tipo-habitacion.service';
 
-/** Días hacia adelante que se muestran como próximas llegadas. */
 const DIAS_PROXIMOS = 7;
 
-/** Reservaciones que todavía esperan la llegada del huésped. */
 const ESTADOS_RESERVA_ACTIVA: readonly number[] = [ESTADO_RESERVACION.pendientePago, ESTADO_RESERVACION.confirmada];
 
 const NOMBRES_ESTADO_HABITACION: Record<number, string> = {
@@ -50,7 +48,6 @@ export class EntradasComponent implements OnInit {
   private readonly constructorFormulario = inject(FormBuilder);
   private readonly destruir = inject(DestroyRef);
 
-  /** Reloj inyectable para las pruebas. */
   reloj: () => Date = () => new Date();
 
   readonly horaCheckIn = HORA_CHECK_IN;
@@ -81,13 +78,13 @@ export class EntradasComponent implements OnInit {
     return this.guardando || this.cargandoDetalle;
   }
 
-  /** Confirmadas cuya estadía ya empezó y todavía no termina: pueden entrar hoy. */
+  // confirmadas cuya estadía ya empezó y no ha terminado
   get llegadas(): IReservacion[] {
     return this.filtrar(this.todas.filter(reservacion => reservacion.estadoReservacionId === ESTADO_RESERVACION.confirmada
       && this.enFechas(reservacion)));
   }
 
-  /** Llegan hoy, pero todavía no pagaron el anticipo. */
+  // su estadía ya empezó (hoy o antes) pero no han pagado el anticipo
   get sinAnticipo(): IReservacion[] {
     return this.filtrar(this.todas.filter(reservacion => reservacion.estadoReservacionId === ESTADO_RESERVACION.pendientePago
       && this.enFechas(reservacion)));
@@ -104,7 +101,7 @@ export class EntradasComponent implements OnInit {
     return !!this.detalle && ESTADOS_HABITACION_LISTA.includes(this.detalle.habitacion.estadoHabitacionId);
   }
 
-  /** El día de llegada, antes de la hora de check-in, se necesita la autorización de un supervisor. */
+  // antes de la hora de check-in hace falta autorización de un supervisor
   get requiereAutorizacion(): boolean {
     return !!this.seleccionada && this.seleccionada.fechaInicio === this.hoy && horaActual(this.reloj()) < HORA_CHECK_IN;
   }
@@ -147,7 +144,7 @@ export class EntradasComponent implements OnInit {
     this.cargandoDetalle = true;
     this.seleccionada = reservacion;
     this.detalle = null;
-    // Se consulta de nuevo para trabajar con el estado actual de la reservación y de la habitación.
+    // se vuelve a consultar para tener el estado actual
     forkJoin({
       reservacion: this.reservaciones.obtener(reservacion.id),
       detalle: this.cargarHabitacion(reservacion.id)
@@ -204,7 +201,12 @@ export class EntradasComponent implements OnInit {
 
   nombreCliente(id: number): string {
     const cliente = this.clientes.get(id);
-    return cliente ? `${cliente.nombres} ${cliente.apellidos}` : `Cliente #${id}`;
+    if (cliente) {
+      return `${cliente.nombres} ${cliente.apellidos}`;
+    }
+    // sin permiso para leer clientes se usa el nombre que manda la api
+    return [this.seleccionada, ...this.todas].find(registro => registro?.clienteId === id && registro?.clienteNombre)?.clienteNombre
+      ?? `Cliente #${id}`;
   }
 
   correoCliente(id: number): string {
@@ -286,16 +288,16 @@ export class EntradasComponent implements OnInit {
     this.todas = this.todas.map(fila => fila.id === reservacion.id ? reservacion : fila);
   }
 
-  /** La API responde con mensajes genéricos ante reglas de hospedaje; se explican las causas posibles. */
+  // la api da un mensaje genérico, aquí se explican las causas posibles
   private mensajeEntrada(error: unknown): string {
     const estado = (error as { status?: number } | null)?.status;
     const mensaje = mensajeErrorApi(error, 'No se pudo registrar la entrada.');
     if (estado === 409) {
       return 'No se pudo registrar la entrada: la habitación todavía no está lista (ocupada, en limpieza o fuera de servicio) '
-        + 'o la reservación ya tiene la entrada registrada. Actualizá la lista y revisá el estado de la habitación.';
+        + 'o la reservación ya tiene la entrada registrada. Actualice la lista y revise el estado de la habitación.';
     }
     if (mensaje.startsWith('La operación no cumple las reglas del hospedaje')) {
-      return `No se pudo registrar la entrada. Revisá que la reservación esté confirmada, que hoy esté dentro de sus fechas `
+      return `No se pudo registrar la entrada. Revise que la reservación esté confirmada, que hoy esté dentro de sus fechas `
         + `y, si llega antes de las ${HORA_CHECK_IN}, que un supervisor haya autorizado la entrada anticipada.`;
     }
     return mensaje;

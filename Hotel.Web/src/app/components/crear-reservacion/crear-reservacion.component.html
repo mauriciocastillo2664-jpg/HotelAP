@@ -1,13 +1,10 @@
 <section aria-labelledby="crear-titulo">
   <header class="page-header page-actions">
     <div>
-      <p class="eyebrow">OPERACIÓN</p>
-      <h1 id="crear-titulo">Nueva reservación</h1>
-      <p>Buscá una habitación libre para las fechas del cliente, elegí al titular y confirmá la reservación.</p>
+      <h2 id="crear-titulo">Nueva reservación</h2>
+      <p>Busque una habitación libre para las fechas del cliente, elija al titular y confirme la reservación.</p>
     </div>
-    @if (puedeVerReservaciones) {
-      <a class="button button-secondary" routerLink="/modulos/reservaciones">Ver reservaciones</a>
-    }
+    <button type="button" class="button button-secondary" (click)="cerrar.emit()" [disabled]="guardando">Cerrar</button>
   </header>
 
   @if (creada; as reservacion) {
@@ -28,9 +25,7 @@
         <div><dt>Anticipo requerido</dt><dd>{{ reservacion.anticipoRequerido | colones }}</dd></div>
       </dl>
       <div class="option-list">
-        @if (puedeVerReservaciones) {
-          <a class="button button-primary" routerLink="/modulos/reservaciones" [queryParams]="{ reservacion: reservacion.id }">Ver la reservación</a>
-        }
+        <button type="button" class="button button-primary" (click)="verReservacion.emit(reservacion.id)">Ver la reservación</button>
         <button type="button" class="button button-secondary" (click)="nuevaReservacion()">Crear otra reservación</button>
       </div>
     </section>
@@ -42,7 +37,7 @@
       </div>
     }
 
-    <!-- Paso 1: fechas, huéspedes y habitación -->
+    <!-- paso 1: fechas, huéspedes y habitación -->
     <section class="panel" aria-labelledby="paso1-titulo" [attr.aria-busy]="buscandoDisponibilidad">
       <div class="section-heading">
         <h2 id="paso1-titulo"><span class="paso" aria-hidden="true">1</span>Fechas y habitación</h2>
@@ -57,7 +52,7 @@
                      aria-describedby="crear-inicio-error" [attr.aria-invalid]="fechaInicioInvalida">
               <span id="crear-inicio-error" class="field-error">
                 @if (fechaInicioInvalida) {
-                  Elegí hoy o una fecha posterior.
+                  Elija hoy o una fecha posterior.
                 }
               </span>
             </div>
@@ -134,6 +129,9 @@
                 <li>
                   <button type="button" class="habitacion" [class.habitacion-elegida]="habitacion?.id === disponible.id"
                           [attr.aria-pressed]="habitacion?.id === disponible.id" (click)="elegirHabitacion(disponible)" [disabled]="ocupado">
+                    @if (foto(disponible); as url) {
+                      <img class="foto-habitacion" [src]="url" alt="" loading="lazy">
+                    }
                     <span class="habitacion-encabezado">
                       <strong>Habitación {{ disponible.numero }}</strong>
                       <small>{{ disponible.piso === 0 ? 'Planta baja' : 'Piso ' + disponible.piso }}</small>
@@ -157,14 +155,14 @@
             </ul>
           } @else {
             <div class="message message-warning">
-              No hay habitaciones libres con esos criterios. Probá con otras fechas, otro tipo o menos huéspedes.
+              No hay habitaciones libres con esos criterios. Pruebe con otras fechas, otro tipo o menos huéspedes.
             </div>
           }
         </div>
       }
     </section>
 
-    <!-- Paso 2: cliente titular -->
+    <!-- paso 2: titular -->
     <section class="panel" aria-labelledby="paso2-titulo" [attr.aria-busy]="buscandoClientes">
       <div class="section-heading">
         <h2 id="paso2-titulo"><span class="paso" aria-hidden="true">2</span>Cliente titular</h2>
@@ -179,7 +177,7 @@
           <small>{{ cliente.numeroIdentificacion }} · {{ cliente.email }}</small>
         </div>
       } @else if (!puedeBuscarClientes) {
-        <div class="message message-warning">Tu cuenta no tiene permiso para consultar clientes. Pedí a un administrador el permiso Clientes.Leer.</div>
+        <div class="message message-warning">Su cuenta no tiene permiso para consultar clientes. Pida a un administrador el permiso Clientes.Leer.</div>
       } @else {
         <form class="search" role="search" [formGroup]="formularioCliente" (ngSubmit)="buscarClientes()">
           <div class="field">
@@ -217,7 +215,7 @@
       }
     </section>
 
-    <!-- Paso 3: confirmación -->
+    <!-- paso 3: confirmación -->
     <section class="panel" aria-labelledby="paso3-titulo" [attr.aria-busy]="guardando">
       <div class="section-heading">
         <h2 id="paso3-titulo"><span class="paso" aria-hidden="true">3</span>Confirmar</h2>
@@ -250,7 +248,7 @@
               <p class="help">
                 {{ listaParaConfirmar
                   ? 'Sin código se aplica el descuento fijo del cliente, si tiene uno.'
-                  : 'Elegí una habitación y un cliente para confirmar.' }}
+                  : 'Elija una habitación y un cliente para confirmar.' }}
               </p>
               <button type="submit" class="button button-primary" [disabled]="!listaParaConfirmar || ocupado">
                 {{ guardando ? 'Creando…' : 'Confirmar reservación' }}

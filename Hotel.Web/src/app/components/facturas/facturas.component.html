@@ -87,6 +87,9 @@
         <h2>Detalle de la factura</h2>
         <div class="option-list sin-margen">
           <button type="button" class="button button-secondary" (click)="imprimir()" [disabled]="cargandoDetalle">Imprimir</button>
+          <button type="button" class="button button-secondary" (click)="enviarCorreo(factura)" [disabled]="cargandoDetalle || enviando">
+            {{ enviando ? 'Enviando…' : 'Enviar por correo' }}
+          </button>
           <button type="button" class="text-button" (click)="cerrar()">Cerrar</button>
         </div>
       </div>
@@ -117,6 +120,9 @@
           <div><dt>Origen</dt><dd>{{ origen(factura) }}</dd></div>
         </dl>
 
+        @if (mensajeEnvio) {
+          <div class="message message-success no-imprimir" role="status">{{ mensajeEnvio }}</div>
+        }
         @if (error) {
           <div class="message message-error" role="alert">{{ error }}</div>
         }

@@ -24,13 +24,13 @@ describe('ContrasenaService', () => {
     solicitud.flush({ success: true, data: true, error: '', estadoHttp: 200 });
   });
 
-  it('restablece enviando el token solamente en el cuerpo y nunca en la dirección', () => {
-    const token = 'b'.repeat(86);
-    servicio.restablecer({ token, nuevaContrasena: 'UnaContraseñaPrueba' }).subscribe();
+  it('restablece enviando el código solamente en el cuerpo y nunca en la dirección', () => {
+    const datos = { identificador: 'recepcion', codigo: '482913', nuevaContrasena: 'UnaContraseñaPrueba' };
+    servicio.restablecer(datos).subscribe();
     const solicitud = http.expectOne(`${environment.apiUrl}/Contrasena/Restablecer`);
     expect(solicitud.request.method).toBe('POST');
-    expect(solicitud.request.body).toEqual({ token, nuevaContrasena: 'UnaContraseñaPrueba' });
-    expect(solicitud.request.urlWithParams).not.toContain(token);
+    expect(solicitud.request.body).toEqual(datos);
+    expect(solicitud.request.urlWithParams).not.toContain('482913');
     solicitud.flush({ success: true, data: true, error: '', estadoHttp: 200 });
   });
 });

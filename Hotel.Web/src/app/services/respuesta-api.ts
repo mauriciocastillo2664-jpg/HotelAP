@@ -16,16 +16,16 @@ export function mensajeErrorApi(error: unknown, alternativa: string): string {
     return alternativa;
   }
   if (error.status === 0) {
-    return 'No se pudo conectar con el servidor. Revisá la conexión y volvé a intentar.';
+    return 'No se pudo conectar con el servidor. Revise la conexión y vuelva a intentar.';
   }
   if (error.status === 401) {
-    return 'Tu sesión terminó. Volvé a iniciar sesión.';
+    return 'Su sesión terminó. Vuelva a iniciar sesión.';
   }
   if (error.status === 403) {
-    return 'Tu cuenta no tiene permiso para realizar esta operación.';
+    return 'Su cuenta no tiene permiso para realizar esta operación.';
   }
   if (error.status === 429) {
-    return 'Se realizaron demasiadas solicitudes. Esperá un momento antes de volver a intentar.';
+    return 'Se realizaron demasiadas solicitudes. Espere un momento antes de volver a intentar.';
   }
   const cuerpo = error.error;
   if (typeof cuerpo?.error === 'string' && cuerpo.error.length > 0) {

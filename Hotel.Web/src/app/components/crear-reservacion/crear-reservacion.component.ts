@@ -1,10 +1,10 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, output } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import { ICliente } from '../../modelo/cliente';
+import { fotoDelTipo } from '../../modelo/habitacion';
 import { IHabitacionDisponible, IReservacion, contarNoches, fechaIso, sumarDias } from '../../modelo/reservacion';
 import { ITipoHabitacion } from '../../modelo/tipo-habitacion';
 import { IEstadoUsuario } from '../../modelo/usuario';
@@ -16,7 +16,7 @@ import { mensajeErrorApi } from '../../services/respuesta-api';
 import { TipoHabitacionService } from '../../services/tipo-habitacion.service';
 import { UsuarioService } from '../../services/usuario.service';
 
-/** Máximo de noches por reservación que valida la base de datos (parámetro MaxNochesPorReserva). */
+// igual al parámetro MaxNochesPorReserva de la base
 export const MAX_NOCHES = 30;
 
 function enteroValido(control: AbstractControl<number | null>): ValidationErrors | null {
@@ -35,7 +35,6 @@ function fechasValidas(grupo: AbstractControl): ValidationErrors | null {
   return contarNoches(inicio, fin) > MAX_NOCHES ? { demasiadasNoches: true } : null;
 }
 
-/** Criterios con los que se obtuvo la lista de habitaciones disponibles. */
 interface ICriterios {
   fechaInicio: string;
   fechaFin: string;
@@ -47,7 +46,7 @@ interface ICriterios {
 @Component({
   selector: 'app-crear-reservacion',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, ColonesPipe, RouterLink],
+  imports: [ReactiveFormsModule, DatePipe, ColonesPipe],
   templateUrl: './crear-reservacion.component.html',
   styleUrl: './crear-reservacion.component.css'
 })
@@ -62,8 +61,12 @@ export class CrearReservacionComponent implements OnInit {
 
   readonly maxNoches = MAX_NOCHES;
   readonly hoy = fechaIso(new Date());
-  readonly puedeVerReservaciones = this.autenticacion.tienePermiso('Reservaciones.Leer');
   readonly puedeBuscarClientes = this.autenticacion.tienePermiso('Clientes.Leer');
+
+  // se abre en ventana desde reservaciones, que es la que refresca la lista y muestra el detalle
+  readonly reservacionCreada = output<IReservacion>();
+  readonly verReservacion = output<number>();
+  readonly cerrar = output<void>();
 
   readonly formularioBusqueda = this.constructorFormulario.group({
     fechaInicio: this.constructorFormulario.nonNullable.control(this.hoy, Validators.required),
@@ -137,14 +140,14 @@ export class CrearReservacionComponent implements OnInit {
     return !!this.criterios && !!this.habitacion && !!this.cliente && this.clienteActivo(this.cliente);
   }
 
-  /** Estimación del IVA (16 %) sobre el costo sin descuentos; el monto final lo calcula el sistema. */
+  // estimado, el monto real lo calcula la base
   get impuestoEstimado(): number {
     return this.habitacion ? Math.round(this.habitacion.costoSinImpuestos * 0.16 * 100) / 100 : 0;
   }
 
   ngOnInit(): void {
     this.cargarCatalogos();
-    // Si cambian los criterios, la lista anterior deja de ser válida y se debe buscar de nuevo.
+    // si cambian los criterios hay que volver a buscar
     this.formularioBusqueda.valueChanges.pipe(takeUntilDestroyed(this.destruir)).subscribe(() => {
       if (this.criterios) {
         this.criterios = null;
@@ -184,7 +187,7 @@ export class CrearReservacionComponent implements OnInit {
     this.errorDisponibilidad = '';
     const valores = this.formularioBusqueda.getRawValue();
     if (this.formularioBusqueda.invalid || valores.fechaInicio < this.hoy) {
-      this.errorDisponibilidad = 'Revisá las fechas y la cantidad de huéspedes.';
+      this.errorDisponibilidad = 'Revise las fechas y la cantidad de huéspedes.';
       return;
     }
     const criterios: ICriterios = {
@@ -257,7 +260,7 @@ export class CrearReservacionComponent implements OnInit {
 
   clienteActivo(cliente: ICliente): boolean {
     const estado = this.estadosCliente.find(registro => registro.id === cliente.estadoUsuarioId);
-    // Si el catálogo no se conoce, el sistema valida el estado al confirmar.
+    // sin catálogo, la base valida el estado al confirmar
     return estado ? estado.permiteAcceso : true;
   }
 
@@ -275,11 +278,11 @@ export class CrearReservacionComponent implements OnInit {
     this.formularioDatos.markAllAsTouched();
     this.error = '';
     if (this.formularioDatos.invalid) {
-      this.error = 'Revisá el código de descuento y las observaciones.';
+      this.error = 'Revise el código de descuento y las observaciones.';
       return;
     }
     if (criterios.fechaInicio < this.hoy) {
-      this.error = 'La fecha de entrada ya pasó. Buscá la disponibilidad de nuevo.';
+      this.error = 'La fecha de entrada ya pasó. Busque la disponibilidad de nuevo.';
       return;
     }
     const { codigoDescuento, observaciones } = this.formularioDatos.getRawValue();
@@ -297,7 +300,10 @@ export class CrearReservacionComponent implements OnInit {
       takeUntilDestroyed(this.destruir),
       finalize(() => this.guardando = false)
     ).subscribe({
-      next: reservacion => this.creada = reservacion,
+      next: reservacion => {
+        this.creada = reservacion;
+        this.reservacionCreada.emit(reservacion);
+      },
       error: error => this.error = this.mensajeCreacion(error)
     });
   }
@@ -322,7 +328,7 @@ export class CrearReservacionComponent implements OnInit {
     });
   }
 
-  /** Al cambiar la entrada, la salida se mueve para conservar al menos una noche. */
+  // la salida se corre para dejar al menos una noche
   ajustarSalida(): void {
     const { fechaInicio, fechaFin } = this.formularioBusqueda.getRawValue();
     if (fechaInicio && (!fechaFin || fechaFin <= fechaInicio)) {
@@ -333,6 +339,11 @@ export class CrearReservacionComponent implements OnInit {
   textoHuespedes(adultos: number, ninos: number): string {
     const textoAdultos = `${adultos} ${adultos === 1 ? 'adulto' : 'adultos'}`;
     return ninos > 0 ? `${textoAdultos} · ${ninos} ${ninos === 1 ? 'niño' : 'niños'}` : textoAdultos;
+  }
+
+  // la foto guardada manda; si no hay, la del tipo
+  foto(habitacion: IHabitacionDisponible): string | null {
+    return habitacion.fotoPrincipal ?? fotoDelTipo(habitacion.tipo);
   }
 
   amenidades(habitacion: IHabitacionDisponible): string[] {
@@ -349,7 +360,7 @@ export class CrearReservacionComponent implements OnInit {
     return campo.touched && campo.invalid;
   }
 
-  /** La API responde con un mensaje genérico ante reglas de hospedaje; se explican las causas posibles. */
+  // la api da un mensaje genérico, aquí se explican las causas posibles
   private mensajeCreacion(error: unknown): string {
     const estado = (error as { status?: number } | null)?.status;
     const mensaje = mensajeErrorApi(error, 'No se pudo crear la reservación.');
@@ -357,10 +368,10 @@ export class CrearReservacionComponent implements OnInit {
       this.criterios = null;
       this.disponibles = [];
       this.habitacion = null;
-      return 'La habitación se reservó para esas fechas mientras completabas los datos. Buscá la disponibilidad de nuevo.';
+      return 'La habitación se reservó para esas fechas mientras completaba los datos. Busque la disponibilidad de nuevo.';
     }
     if (mensaje.startsWith('La operación no cumple las reglas del hospedaje')) {
-      return 'No se pudo crear la reservación. Revisá que el código de descuento sea válido y esté vigente, '
+      return 'No se pudo crear la reservación. Revise que el código de descuento sea válido y esté vigente, '
         + 'que el cliente esté activo y que la cantidad de huéspedes quepa en la habitación.';
     }
     return mensaje;

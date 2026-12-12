@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Observable, finalize, forkJoin } from 'rxjs';
@@ -17,7 +17,7 @@ function conDosDecimales(control: AbstractControl<number | null>): ValidationErr
   return control.value === null || montoValido(control.value) ? null : { decimales: true };
 }
 
-/** La fecha final no puede quedar antes de la inicial (la final está incluida). */
+// la fecha final se incluye, puede ser igual a la inicial
 function rangoValido(grupo: AbstractControl): ValidationErrors | null {
   const inicio = grupo.get('fechaInicio')?.value as string;
   const fin = grupo.get('fechaFin')?.value as string;
@@ -47,20 +47,17 @@ export class ConfiguracionComponent implements OnInit {
 
   parametros: IParametro[] = [];
   temporadas: ITemporada[] = [];
-  /** Hoy en formato AAAA-MM-DD; se puede reemplazar en las pruebas. */
   hoy = fechaIso(new Date());
 
   cargando = false;
   errorLista = '';
 
-  // ---- Edición de un parámetro ----
   editandoParametro: IParametro | null = null;
   readonly formularioParametro = this.constructorFormulario.nonNullable.group({ valor: '' });
   errorParametro = '';
   guardandoParametro = false;
   mensajeParametros = '';
 
-  // ---- Temporadas ----
   readonly formularioTemporada = this.constructorFormulario.group({
     nombre: this.constructorFormulario.nonNullable.control('', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(60)]),
     fechaInicio: this.constructorFormulario.nonNullable.control('', Validators.required),
@@ -72,7 +69,6 @@ export class ConfiguracionComponent implements OnInit {
 
   editorTemporadaAbierto = false;
   temporadaEditada: ITemporada | null = null;
-  /** Temporada que se va a desactivar o reactivar, a la espera de confirmación. */
   cambioTemporada: { temporada: ITemporada; activar: boolean } | null = null;
   mostrarFinalizadas = false;
   guardandoTemporada = false;
@@ -96,14 +92,13 @@ export class ConfiguracionComponent implements OnInit {
       .filter(temporada => !['finalizado', 'inactivo'].includes(this.vigencia(temporada))).length;
   }
 
-  /** Temporada activa que aplica hoy, si la hay (si se traslapan, gana el recargo mayor). */
+  // si se traslapan gana el recargo mayor
   get temporadaActual(): ITemporada | null {
     return this.temporadas
       .filter(temporada => this.vigencia(temporada) === 'vigente')
       .sort((a, b) => b.porcentajeRecargo - a.porcentajeRecargo)[0] ?? null;
   }
 
-  /** Aviso cuando las fechas del formulario se cruzan con otra temporada activa. */
   get traslapes(): ITemporada[] {
     const { fechaInicio, fechaFin } = this.formularioTemporada.getRawValue();
     if (!fechaInicio || !fechaFin || fechaFin < fechaInicio) {
@@ -150,8 +145,6 @@ export class ConfiguracionComponent implements OnInit {
   claseVigencia(estado: EstadoVigencia): string {
     return { vigente: 'estado-confirmada', programado: 'estado-curso', finalizado: 'estado-cerrada', inactivo: 'estado-cancelada' }[estado];
   }
-
-  // ---- Parámetros ----
 
   editarParametro(parametro: IParametro): void {
     if (this.guardandoParametro) {
@@ -209,8 +202,6 @@ export class ConfiguracionComponent implements OnInit {
     });
   }
 
-  // ---- Temporadas ----
-
   nuevaTemporada(): void {
     this.limpiarTemporada();
     this.temporadaEditada = null;
@@ -228,6 +219,13 @@ export class ConfiguracionComponent implements OnInit {
       porcentajeRecargo: temporada.porcentajeRecargo
     });
     this.enfocar('temporada-editor-titulo');
+  }
+
+  // showModal deja el formulario encima de todo y atrapa el foco mientras está abierto
+  @ViewChild('ventana') set ventana(ref: ElementRef<HTMLDialogElement> | undefined) {
+    if (ref && !ref.nativeElement.open) {
+      ref.nativeElement.showModal();
+    }
   }
 
   cerrarEditorTemporada(): void {
@@ -253,7 +251,7 @@ export class ConfiguracionComponent implements OnInit {
     this.formularioTemporada.markAllAsTouched();
     this.limpiarTemporada();
     if (this.formularioTemporada.invalid) {
-      this.errorTemporada = 'Revisá los datos de la temporada.';
+      this.errorTemporada = 'Revise los datos de la temporada.';
       return;
     }
     const valores = this.formularioTemporada.getRawValue();

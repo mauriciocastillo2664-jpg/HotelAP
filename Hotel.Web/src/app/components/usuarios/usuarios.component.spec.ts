@@ -62,8 +62,8 @@ describe('UsuariosComponent', () => {
     componente.ngOnInit();
   });
 
-  it('crea una cuenta mediante invitación sin pedir ni enviar contraseña', () => {
-    usuarios.insertar.and.returnValue(of({ ...cuenta(), estadoUsuarioId: 5, invitacionPendiente: true }));
+  it('crea la cuenta activa sin contraseña y avisa que se use "¿Olvidó su contraseña?"', () => {
+    usuarios.insertar.and.returnValue(of({ ...cuenta(), invitacionPendiente: false }));
     componente.nuevaCuenta();
     componente.formulario.patchValue({
       numeroIdentificacion: '123456789',
@@ -74,10 +74,10 @@ describe('UsuariosComponent', () => {
     });
     componente.guardar();
     const datos = usuarios.insertar.calls.mostRecent().args[0];
-    expect(datos.enviarInvitacion).toBeTrue();
+    expect(datos.enviarInvitacion).toBeFalse();
     expect('contrasena' in datos).toBeFalse();
-    expect(componente.invitacionPendiente).toBeTrue();
-    expect(componente.mensaje).toContain('cola de correos');
+    expect(componente.invitacionPendiente).toBeFalse();
+    expect(componente.mensaje).toContain('¿Olvidó su contraseña?');
   });
 
   it('exige guardar cambios antes de preparar el reenvío', () => {
@@ -87,7 +87,7 @@ describe('UsuariosComponent', () => {
     componente.prepararReenvio();
     expect(componente.accion).toBeNull();
     expect(invitaciones.reenviar).not.toHaveBeenCalled();
-    expect(componente.error).toContain('Guardá los cambios');
+    expect(componente.error).toContain('Guarde los cambios');
   });
 
   it('reenvía una invitación solo después de confirmar y conserva el error del servidor', () => {

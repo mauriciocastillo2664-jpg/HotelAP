@@ -123,7 +123,7 @@ describe('PedidosComponent', () => {
       status: 400, error: { error: 'La operación no cumple las reglas del restaurante.' }
     })));
     componente.avanzar(base.get(2)!);
-    expect(componente.error).toContain('Actualizá el tablero');
+    expect(componente.error).toContain('Actualice el tablero');
   });
 
   it('muestra el detalle y cobra un pedido de pago directo', () => {

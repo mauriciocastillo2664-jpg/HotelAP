@@ -6,6 +6,9 @@ public class TPedidoRestaurante
 
     public int ClienteId { get; set; }
 
+    // la cocina no lee clientes; el nombre viaja con el pedido
+    public string? ClienteNombre { get; set; }
+
     public int? ReservacionId { get; set; }
 
     public int? HabitacionId { get; set; }

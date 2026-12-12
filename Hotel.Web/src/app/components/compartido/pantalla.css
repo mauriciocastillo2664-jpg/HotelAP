@@ -1,4 +1,4 @@
-/* Estilos comunes de las pantallas de operación y finanzas (paneles, tablas, estados, montos y formularios). */
+/* estilos compartidos de las pantallas de operación y finanzas */
 :host {
   display: block;
 }
@@ -32,7 +32,6 @@ h2 {
   font-size: 20px;
 }
 
-/* Buscador: campo amplio y botones alineados abajo. */
 .search {
   display: flex;
   align-items: flex-end;
@@ -148,7 +147,6 @@ fieldset {
   white-space: nowrap;
 }
 
-/* Filtros por estado de la página actual. */
 .filtros {
   display: flex;
   flex-wrap: wrap;
@@ -247,7 +245,6 @@ tr.inactive td {
   margin-top: 14px;
 }
 
-/* Secciones del detalle, separadas como la sección de acceso en Usuarios. */
 .detail-section {
   margin-top: 32px;
   padding-top: 28px;
@@ -454,7 +451,6 @@ tr.inactive td {
   }
 }
 
-/* Estados de la habitación (mismos colores que en Habitaciones). */
 .estado-disponible {
   color: var(--color-success);
   background: var(--color-success-soft);
@@ -498,7 +494,6 @@ td a {
   font-weight: 600;
 }
 
-/* Datos de la reservación seleccionada. */
 .datos {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -627,7 +622,6 @@ td a {
   }
 }
 
-/* Cuenta de la estadía: datos a la izquierda y montos a la derecha. */
 .resumen {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr);
@@ -678,7 +672,6 @@ td a {
   }
 }
 
-/* Listas de movimientos (abonos, cargos, ajustes). */
 .movimientos {
   margin: 0;
   padding: 0;
@@ -798,12 +791,34 @@ td a {
   margin-bottom: 20px;
 }
 
-/* Las opciones de radio no deben heredar el ancho completo de los campos. */
+/* los radio no toman el ancho completo de los campos */
 .radio input {
   width: auto;
 }
 
-/* Los campos de una misma fila no se estiran cuando el vecino es más alto (por ejemplo, con atajos). */
+/* que un campo no se estire si el de al lado es más alto */
 .form-grid > .field {
   align-content: start;
+}
+
+/* detalle de lo que se cobra en Registrar pago */
+.subtitulo-cuenta {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.detalle-cuenta {
+  max-width: 640px;
+  margin-bottom: 20px;
+}
+
+.detalle-cuenta dt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.detalle-cuenta dt small {
+  color: var(--color-muted);
+  font-size: 12px;
 }

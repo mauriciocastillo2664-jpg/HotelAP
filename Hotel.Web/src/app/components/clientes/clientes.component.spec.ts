@@ -69,7 +69,7 @@ describe('ClientesComponent', () => {
     componente.nuevoCliente();
     componente.guardar();
     expect(clientes.insertar).not.toHaveBeenCalled();
-    expect(componente.error).toContain('Revisá');
+    expect(componente.error).toContain('Revise');
   });
 
   it('rechaza una fecha de nacimiento en el futuro', () => {
@@ -93,6 +93,8 @@ describe('ClientesComponent', () => {
       descuentoId: null
     }));
     expect(componente.mensaje).toContain('registró');
+    // al guardar se cierra la ventana y el aviso queda en la pantalla
+    expect(componente.editorAbierto).toBeFalse();
   });
 
   it('al editar consulta la versión actual y conserva el descuento y la RowVersion', () => {
@@ -112,7 +114,7 @@ describe('ClientesComponent', () => {
     crear(['Clientes.Leer', 'Clientes.Editar']);
     clientes.obtener.and.returnValue(of(cliente));
     clientes.modificar.and.returnValue(throwError(() => new HttpErrorResponse({
-      status: 409, error: { error: 'El registro cambió. Actualizá los datos antes de modificarlo.' }
+      status: 409, error: { error: 'El registro cambió. Actualice los datos antes de modificarlo.' }
     })));
     componente.seleccionar(cliente);
     componente.guardar();

@@ -22,7 +22,7 @@ public class EnvioCorreosService : BackgroundService
         _scopes = scopes;
         _envio = envio;
         _logger = logger;
-        _minutosRecuperacion = Math.Clamp(configuracion.GetValue<int?>("Recuperacion:MinutosVigencia") ?? 30, 1, 60);
+        _minutosRecuperacion = Math.Clamp(configuracion.GetValue<int?>("Recuperacion:MinutosVigencia") ?? 15, 1, 60);
         _minutosInvitacion = Math.Clamp(configuracion.GetValue<int?>("Invitaciones:MinutosVigencia") ?? 60, 1, 1440);
         _intervaloSegundos = Math.Clamp(configuracion.GetValue<int?>("Correo:IntervaloSegundos") ?? 15, 1, 300);
     }
@@ -95,7 +95,9 @@ public class EnvioCorreosService : BackgroundService
             .Select(tipo => tipo.Nombre)
             .SingleOrDefaultAsync(cancellationToken);
         bool contenidoSeguridad = tipoCorreo == "RecuperarContrasena" || tipoCorreo == "VerificacionCuenta";
-        int minutosVigencia = tipoCorreo == "VerificacionCuenta" ? _minutosInvitacion : _minutosRecuperacion;
+        int minutosVigencia = tipoCorreo == "VerificacionCuenta"
+            ? await ParametrosCorreoAD.MinutosInvitacionAsync(contexto, _minutosInvitacion, cancellationToken)
+            : await ParametrosCorreoAD.MinutosRecuperacionAsync(contexto, _minutosRecuperacion, cancellationToken);
 
         try
         {

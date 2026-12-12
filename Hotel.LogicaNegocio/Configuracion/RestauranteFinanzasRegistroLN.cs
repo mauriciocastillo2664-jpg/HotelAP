@@ -16,6 +16,7 @@ public static class RestauranteFinanzasRegistroLN
         servicios.AddScoped<IFacturaLN, FacturaLN>();
         servicios.AddScoped<IFacturaDetalleLN, FacturaDetalleLN>();
         servicios.AddScoped<ICorreoLN, CorreoLN>();
+        servicios.AddScoped<ICorreoFacturaLN, CorreoFacturaLN>();
 
         return servicios;
     }

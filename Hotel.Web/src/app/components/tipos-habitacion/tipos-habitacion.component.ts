@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { finalize, switchMap } from 'rxjs';
@@ -7,7 +7,7 @@ import { ColonesPipe } from '../../pipes/colones.pipe';
 import { mensajeErrorApi } from '../../services/respuesta-api';
 import { TipoHabitacionService } from '../../services/tipo-habitacion.service';
 
-/** Monto máximo que admite la columna DECIMAL(10,2) de la base de datos. */
+// máximo de DECIMAL(10,2)
 const MONTO_MAXIMO = 99999999.99;
 
 function enteroValido(control: AbstractControl<number | null>): ValidationErrors | null {
@@ -100,6 +100,13 @@ export class TiposHabitacionComponent implements OnInit {
     this.mostrarDetalle(tipo);
   }
 
+  // showModal deja el formulario encima de todo y atrapa el foco mientras está abierto
+  @ViewChild('ventana') set ventana(ref: ElementRef<HTMLDialogElement> | undefined) {
+    if (ref && !ref.nativeElement.open) {
+      ref.nativeElement.showModal();
+    }
+  }
+
   cerrarEditor(): void {
     if (this.guardando) {
       return;
@@ -118,7 +125,7 @@ export class TiposHabitacionComponent implements OnInit {
     this.error = '';
     this.mensaje = '';
     if (this.formulario.invalid) {
-      this.error = 'Revisá los campos marcados antes de guardar.';
+      this.error = 'Revise los campos marcados antes de guardar.';
       return;
     }
     const valores = this.formulario.getRawValue();
@@ -162,7 +169,7 @@ export class TiposHabitacionComponent implements OnInit {
       return;
     }
     const { tipo, activar } = this.accion;
-    // Reactivar se hace modificando el registro; desactivar usa el endpoint de eliminación lógica.
+    // reactivar = modificar, desactivar = borrado lógico
     const solicitud = activar
       ? this.servicio.obtener(tipo.id).pipe(switchMap(actual => this.servicio.modificar({ ...actual, activo: true })))
       : this.servicio.desactivar(tipo.id).pipe(switchMap(() => this.servicio.obtener(tipo.id)));
@@ -179,7 +186,7 @@ export class TiposHabitacionComponent implements OnInit {
         }
         this.mensaje = activar
           ? `“${actualizado.nombre}” está activo otra vez y puede asignarse a habitaciones.`
-          : `“${actualizado.nombre}” quedó inactivo. No se borró y podés reactivarlo cuando quieras.`;
+          : `“${actualizado.nombre}” quedó inactivo. No se borró y puede reactivarlo cuando quiera.`;
       },
       error: error => {
         this.accion = null;

@@ -25,12 +25,12 @@ public class HuespedReservacionLN : BaseHospedajeLN<HuespedReservacionLN>, IHues
     {
         if (!PaginacionValida(pagina, tamanoPagina))
         {
-            return Fallar<List<THuespedReservacion>>("Revisá la página y el tamaño solicitado (1 a 100).", 400);
+            return Fallar<List<THuespedReservacion>>("Revise la página y el tamaño solicitado (1 a 100).", 400);
         }
 
         if (!await PuedeConsultarReservacionAsync(reservacionId, usuarioId, cancellationToken))
         {
-            return Fallar<List<THuespedReservacion>>("No tenés permiso para consultar esta reservación.", 403);
+            return Fallar<List<THuespedReservacion>>("No tiene permiso para consultar esta reservación.", 403);
         }
 
         var consulta = _unidadDeTrabajo.Repositorio<HuespedReservacion>().Consultar()

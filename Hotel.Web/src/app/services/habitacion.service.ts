@@ -32,7 +32,7 @@ export class HabitacionService {
       .pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
-  /** El backend no borra la habitación: la deja inactiva. Falla si tiene reservaciones vigentes. */
+  // borrado lógico, falla si tiene reservaciones vigentes
   desactivar(id: number): Observable<boolean> {
     return this.http.delete<IRespuesta<boolean>>(`${this.url}/Eliminar/${id}`)
       .pipe(map(respuesta => extraerDatos(respuesta)));
@@ -72,7 +72,7 @@ export class HabitacionService {
     }).pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
-  /** Catálogo completo de amenidades; el backend lo restringe a Habitaciones.Editar. */
+  // la api lo limita a Habitaciones.Editar
   listarCatalogoAmenidades(): Observable<IAmenidad[]> {
     return this.http.get<IRespuesta<IAmenidad[]>>(`${environment.apiUrl}/Amenidad/Listar`, {
       params: { pagina: 1, tamanoPagina: 100 }

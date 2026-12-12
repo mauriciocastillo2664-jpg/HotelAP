@@ -63,7 +63,7 @@ export class AjustesComponent {
     return this.formulario.controls.tipo.value === 'rebaja';
   }
 
-  /** Una rebaja no puede dejar la cuenta con saldo negativo. */
+  // una rebaja no puede dejar saldo negativo
   get superaSaldo(): boolean {
     const monto = this.formulario.controls.monto.value;
     return this.esRebaja && monto !== null && this.saldo !== null && monto > this.saldo;
@@ -125,7 +125,7 @@ export class AjustesComponent {
     if (this.formulario.invalid || this.motivoInvalido || this.superaSaldo) {
       this.error = this.superaSaldo
         ? 'La rebaja no puede ser mayor que el saldo pendiente de la cuenta.'
-        : 'Revisá el monto y el motivo del ajuste.';
+        : 'Revise el monto y el motivo del ajuste.';
       return;
     }
     const valores = this.formulario.getRawValue();

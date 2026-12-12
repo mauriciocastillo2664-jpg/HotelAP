@@ -3,6 +3,7 @@ export interface ISolicitarRecuperacion {
 }
 
 export interface IRestablecerContrasena {
-  token: string;
+  identificador: string;
+  codigo: string;
   nuevaContrasena: string;
 }

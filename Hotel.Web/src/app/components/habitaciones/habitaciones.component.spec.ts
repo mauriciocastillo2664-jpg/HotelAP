@@ -14,7 +14,7 @@ describe('HabitacionesComponent', () => {
   let servicioTipos: jasmine.SpyObj<TipoHabitacionService>;
 
   const habitacion: IHabitacion = {
-    id: 4, numero: '201', piso: 2, tipoHabitacionId: 2, estadoHabitacionId: 1, activo: true, rowVersion: 'AAAAAAAAB9E='
+    id: 4, numero: 'A-201', piso: 2, tipoHabitacionId: 2, estadoHabitacionId: 1, activo: true, rowVersion: 'AAAAAAAAB9E='
   };
   const tipos: ITipoHabitacion[] = [
     { id: 2, nombre: 'Doble', descripcion: null, capacidadAdultos: 2, capacidadNinos: 1,
@@ -90,7 +90,7 @@ describe('HabitacionesComponent', () => {
   it('ante un conflicto al editar bloquea el formulario hasta recargar', () => {
     crear(['Habitaciones.Editar']);
     servicio.modificar.and.returnValue(throwError(() => new HttpErrorResponse({
-      status: 409, error: { error: 'El registro cambió. Actualizá los datos antes de modificarlo.' }
+      status: 409, error: { error: 'El registro cambió. Actualice los datos antes de modificarlo.' }
     })));
     componente.seleccionar(habitacion);
     componente.guardar();
@@ -103,12 +103,41 @@ describe('HabitacionesComponent', () => {
 
   it('crea la habitación con el número recortado', () => {
     crear(['Habitaciones.Editar']);
-    servicio.insertar.and.returnValue(of({ ...habitacion, id: 9, numero: '305' }));
+    servicio.insertar.and.returnValue(of({ ...habitacion, id: 9, numero: 'B-305' }));
     componente.nuevaHabitacion();
-    componente.formulario.patchValue({ numero: ' 305 ', piso: 3, tipoHabitacionId: 2 });
+    componente.formulario.patchValue({ edificio: 'B', numero: ' 305 ', piso: 3, tipoHabitacionId: 2 });
     componente.guardar();
-    expect(servicio.insertar).toHaveBeenCalledOnceWith(jasmine.objectContaining({ id: 0, numero: '305', piso: 3, tipoHabitacionId: 2 }));
+    expect(servicio.insertar).toHaveBeenCalledOnceWith(jasmine.objectContaining({ id: 0, numero: 'B-305', piso: 3, tipoHabitacionId: 2 }));
     expect(componente.habitaciones.length).toBe(2);
+  });
+
+  it('no deja crear una habitación en un edificio que ya tiene 50', () => {
+    crear(['Habitaciones.Editar']);
+    const llenas = Array.from({ length: 50 }, (_, indice) => ({ ...habitacion, id: 100 + indice, numero: `C-${indice + 1}` }));
+    servicio.buscar.and.returnValue(of(llenas));
+    componente.nuevaHabitacion();
+    expect(componente.ocupacionEdificios['C']).toBe(50);
+    expect(componente.edificioLleno('C')).toBeTrue();
+    componente.formulario.patchValue({ edificio: 'C', numero: '99', piso: 1, tipoHabitacionId: 2 });
+    componente.guardar();
+    expect(servicio.insertar).not.toHaveBeenCalled();
+    expect(componente.error).toContain('ya tiene 50');
+  });
+
+  it('al editar separa el edificio del número y no cuenta su propio edificio como lleno', () => {
+    crear(['Habitaciones.Editar']);
+    componente.seleccionar(habitacion);
+    expect(componente.formulario.controls.edificio.value).toBe('A');
+    expect(componente.formulario.controls.numero.value).toBe('201');
+    componente.ocupacionEdificios = { A: 50 };
+    expect(componente.edificioLleno('A')).toBeFalse();
+  });
+
+  it('filtra por edificio consultando el prefijo y muestra la capacidad del tipo', () => {
+    crear(['Habitaciones.Leer']);
+    componente.filtrarEdificio('B');
+    expect(servicio.buscar).toHaveBeenCalledWith('B-', 1, 20);
+    expect(componente.textoCapacidad(2)).toBe('2 adultos · 1 niño');
   });
 
   it('al modificar envía la versión de concurrencia recibida', () => {

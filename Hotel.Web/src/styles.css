@@ -1,5 +1,5 @@
 :root {
-  /* Paleta de Hotel Palmera Dorada: café oscuro, dorado de la palmera y crema. */
+  /* paleta de la marca: café, dorado y crema */
   --color-dark: #2b2118;
   --color-dark-soft: #43352a;
   --color-primary: #8a6a1f;
@@ -69,8 +69,8 @@ a {
 }
 
 button:disabled {
-  cursor: wait;
-  opacity: .65;
+  cursor: not-allowed;
+  opacity: .5;
 }
 
 ::selection {
@@ -231,7 +231,7 @@ button:disabled {
   }
 }
 
-/* Impresión: solo se imprime el bloque marcado como .imprimible (por ejemplo, una factura). */
+/* al imprimir solo sale lo marcado con .imprimible */
 @media print {
   body * {
     visibility: hidden;
@@ -253,4 +253,117 @@ button:disabled {
   .no-imprimir {
     display: none !important;
   }
+}
+
+/* formularios de edición en ventana sobre la pantalla */
+dialog.ventana {
+  width: min(100% - 32px, 760px);
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: transparent;
+}
+
+dialog.ventana::backdrop {
+  background: #2b211873;
+}
+
+dialog.ventana > .ventana-panel {
+  margin: 0;
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+}
+
+/* nueva reservación: trae sus propios paneles, por eso el fondo va en la ventana */
+dialog.ventana.ventana-ancha {
+  width: min(100% - 32px, 1120px);
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  background: var(--color-background);
+  box-shadow: var(--shadow-raised);
+}
+
+/* fotos de platillos: miniatura en listas y una más grande en el formulario y al pedir */
+.foto-platillo {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: var(--color-background);
+}
+
+.foto-platillo-grande {
+  width: 88px;
+  height: 88px;
+}
+
+.foto-platillo-tarjeta {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+}
+
+.foto-vacia {
+  display: grid;
+  place-items: center;
+  color: var(--color-muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+.platillo-con-foto,
+.imagen-platillo {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.imagen-platillo-opciones {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* fotos de habitación: aquí y no en cada pantalla porque esas hojas ya pasan el presupuesto */
+.foto-habitacion {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: var(--color-background);
+}
+
+.fotos-habitacion {
+  margin-top: 16px;
+}
+
+.galeria-habitacion {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* recuperar contraseña: reenviar código y cambiar de cuenta */
+.acciones-codigo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 4px 0 8px;
+}
+
+/* columnas de montos alineadas a la derecha en cualquier tabla */
+td.numero,
+th.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }

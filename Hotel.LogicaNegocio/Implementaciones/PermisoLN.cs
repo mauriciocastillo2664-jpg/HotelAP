@@ -29,7 +29,7 @@ public class PermisoLN : BaseLN<PermisoLN>, IPermisoLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", cancellationToken))
         {
-            return Fallar<List<TPermiso>>("No tenés permiso para consultar estos registros.", 403);
+            return Fallar<List<TPermiso>>("No tiene permiso para consultar estos registros.", 403);
         }
 
         if (!PaginacionValida(pagina, tamanoPagina))
@@ -55,7 +55,7 @@ public class PermisoLN : BaseLN<PermisoLN>, IPermisoLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", cancellationToken))
         {
-            return Fallar<TPermiso>("No tenés permiso para consultar estos registros.", 403);
+            return Fallar<TPermiso>("No tiene permiso para consultar estos registros.", 403);
         }
 
         var datos = await _unidadDeTrabajo.Repositorio<Permiso>().Consultar()

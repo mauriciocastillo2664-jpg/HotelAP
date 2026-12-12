@@ -2,9 +2,11 @@ export interface IReservacion {
   id: number;
   codigo: string;
   clienteId: number;
-  /** Fecha en formato AAAA-MM-DD. */
+  // viene armado de la api para quien no puede leer clientes
+  clienteNombre?: string | null;
+  // AAAA-MM-DD
   fechaInicio: string;
-  /** Fecha en formato AAAA-MM-DD. */
+  // AAAA-MM-DD
   fechaFin: string;
   cantidadAdultos: number;
   cantidadNinos: number;
@@ -72,9 +74,9 @@ export interface IHabitacionDisponible {
   tipo: string;
   precioBasePorNoche: number;
   noches: number;
-  /** Costo del hospedaje antes de descuentos e impuestos (incluye recargos de temporada y fin de semana). */
+  // antes de descuentos e impuestos, con recargos de temporada y fin de semana
   costoSinImpuestos: number;
-  /** Nombres separados por coma. */
+  // separados por coma
   amenidades: string | null;
   fotoPrincipal: string | null;
 }
@@ -98,7 +100,7 @@ export interface IModificarReservacion {
   cantidadNinos: number;
 }
 
-/** Identificadores fijos del catálogo EstadosReservacion. */
+// ids fijos del catálogo EstadosReservacion
 export const ESTADO_RESERVACION = {
   pendientePago: 1,
   confirmada: 2,
@@ -107,10 +109,10 @@ export const ESTADO_RESERVACION = {
   cancelada: 5
 } as const;
 
-/** Solo las reservaciones pendientes de pago o confirmadas se pueden modificar o cancelar. */
+// solo pendientes o confirmadas se pueden modificar o cancelar
 export const ESTADOS_EDITABLES: readonly number[] = [ESTADO_RESERVACION.pendientePago, ESTADO_RESERVACION.confirmada];
 
-/** Nombres legibles del catálogo (la base guarda "PendientePago", "EnCurso"). */
+// la base guarda PendientePago, EnCurso…
 const NOMBRES_ESTADO: Record<string, string> = {
   PendientePago: 'Pendiente de pago',
   EnCurso: 'En curso'
@@ -120,7 +122,6 @@ export function nombreEstadoReservacion(nombre: string): string {
   return NOMBRES_ESTADO[nombre] ?? nombre;
 }
 
-/** Fecha local en formato AAAA-MM-DD, el mismo que usan los campos de fecha y la API. */
 export function fechaIso(fecha: Date): string {
   const mes = String(fecha.getMonth() + 1).padStart(2, '0');
   const dia = String(fecha.getDate()).padStart(2, '0');
@@ -132,7 +133,7 @@ export function sumarDias(fechaTexto: string, dias: number): string {
   return fechaIso(new Date(anio, mes - 1, dia + dias));
 }
 
-/** Noches entre dos fechas AAAA-MM-DD; 0 si alguna falta o el orden es inválido. */
+// 0 si falta una fecha o el orden está mal
 export function contarNoches(inicio: string, fin: string): number {
   if (!inicio || !fin) {
     return 0;

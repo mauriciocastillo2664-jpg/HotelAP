@@ -15,7 +15,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Comprobante: se ve igual en pantalla y al imprimir. */
+/* el comprobante se ve igual en pantalla y al imprimir */
 .comprobante {
   padding: 28px;
   border: 1px solid var(--color-border);

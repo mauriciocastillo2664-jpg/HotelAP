@@ -150,6 +150,10 @@ public class PagoSimuladoAD : IPagoSimuladoAD
             await auditoria.ExecuteNonQueryAsync(cancellationToken);
 
             var comprobante = await ObtenerComprobanteAsync(conexion, transaccion, referencia, usuarioId, cancellationToken);
+            if (comprobante != null)
+            {
+                comprobante.RecienRegistrado = true;
+            }
             await transaccion.CommitAsync(cancellationToken);
             return new Respuesta<TComprobantePagoSimulado> { Data = comprobante };
         }

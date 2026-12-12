@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Observable, finalize } from 'rxjs';
@@ -14,7 +14,6 @@ import { mensajeErrorApi } from '../../services/respuesta-api';
 
 const VALOR_MAXIMO = 99999999.99;
 
-/** Filtros de la lista: por vigencia y por forma de aplicarse. */
 export type FiltroDescuentos = 'todos' | 'vigentes' | 'codigo' | 'cliente' | 'inactivos';
 
 function valorValido(grupo: AbstractControl): ValidationErrors | null {
@@ -76,7 +75,6 @@ export class DescuentosComponent implements OnInit {
 
   editorAbierto = false;
   seleccionado: IDescuento | null = null;
-  /** Descuento que se va a desactivar o reactivar, a la espera de confirmación. */
   cambio: { descuento: IDescuento; activar: boolean } | null = null;
 
   cargando = false;
@@ -98,14 +96,13 @@ export class DescuentosComponent implements OnInit {
     return this.formulario.controls.tipo.value === 'Porcentaje';
   }
 
-  /** Mensaje del valor: obligatorio, con dos decimales o porcentaje mayor que 100. */
   get errorValor(): string {
     const control = this.formulario.controls.valor;
     if (!control.touched) {
       return '';
     }
     if (control.hasError('required')) {
-      return 'Indicá el valor del descuento.';
+      return 'Indique el valor del descuento.';
     }
     if (this.formulario.hasError('porcentaje')) {
       return 'Un porcentaje no puede pasar de 100.';
@@ -159,8 +156,6 @@ export class DescuentosComponent implements OnInit {
     return descuento.fechaFin ? `Hasta el ${formato(descuento.fechaFin)}` : 'Sin fecha límite';
   }
 
-  // ---- Edición ----
-
   nuevo(): void {
     this.limpiarMensajes();
     this.cambio = null;
@@ -182,6 +177,13 @@ export class DescuentosComponent implements OnInit {
     this.enfocar();
   }
 
+  // showModal deja el formulario encima de todo y atrapa el foco mientras está abierto
+  @ViewChild('ventana') set ventana(ref: ElementRef<HTMLDialogElement> | undefined) {
+    if (ref && !ref.nativeElement.open) {
+      ref.nativeElement.showModal();
+    }
+  }
+
   cerrarEditor(): void {
     if (!this.guardando) {
       this.editorAbierto = false;
@@ -194,7 +196,6 @@ export class DescuentosComponent implements OnInit {
     return control.touched && control.invalid;
   }
 
-  /** Escribe el código en mayúsculas, como lo digita el cliente al reservar o pedir. */
   normalizarCodigo(): void {
     const control = this.formulario.controls.codigo;
     const limpio = control.value.trim().toUpperCase();
@@ -211,7 +212,7 @@ export class DescuentosComponent implements OnInit {
     this.formulario.markAllAsTouched();
     this.limpiarMensajes();
     if (this.formulario.invalid) {
-      this.error = 'Revisá los datos del descuento.';
+      this.error = 'Revise los datos del descuento.';
       return;
     }
     const valores = this.formulario.getRawValue();
@@ -243,8 +244,6 @@ export class DescuentosComponent implements OnInit {
         : mensajeErrorApi(error, 'No se pudo guardar el descuento.')
     });
   }
-
-  // ---- Activar y desactivar ----
 
   prepararCambio(descuento: IDescuento): void {
     this.limpiarMensajes();

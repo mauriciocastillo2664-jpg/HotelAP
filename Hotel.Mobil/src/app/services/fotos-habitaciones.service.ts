@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable } from '@angular/core';
 
 @Injectable({ providedIn: 'root' })
@@ -8,6 +9,10 @@ export class FotosHabitacionesService {
     }
     if (/^\/?assets\/habitaciones\/[a-zA-Z0-9_./-]+$/.test(ruta) && !ruta.split('/').includes('..')) {
       return new URL(ruta.replace(/^\//, ''), document.baseURI).href;
+    }
+    if (/^\/?imagenes\/[a-zA-Z0-9_./-]+$/.test(ruta) && !ruta.split('/').includes('..')) {
+      const baseApi = environment.apiUrl.replace(/\/api\/?$/, '/');
+      return new URL(ruta.replace(/^\//, ''), baseApi).href;
     }
     try {
       const url = new URL(ruta);
