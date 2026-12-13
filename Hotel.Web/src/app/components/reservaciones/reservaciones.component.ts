@@ -1,3 +1,4 @@
+import { HuespedesReservaComponent } from '../huespedes-reserva/huespedes-reserva.component';
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -38,7 +39,7 @@ function fechasValidas(grupo: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-reservaciones',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, ColonesPipe, CrearReservacionComponent],
+  imports: [HuespedesReservaComponent, ReactiveFormsModule, DatePipe, ColonesPipe, CrearReservacionComponent],
   templateUrl: './reservaciones.component.html',
   styleUrl: './reservaciones.component.css'
 })

@@ -1,0 +1,64 @@
+.huespedes {
+  margin: 24px 0;
+  padding: 20px;
+  border: 1px solid #c8d1c9;
+  border-radius: 12px;
+  min-width: 0;
+}
+p {
+  line-height: 1.6;
+}
+fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+.persona {
+  border: 1px solid #c8d1c9;
+  border-radius: 8px;
+  margin: 16px 0;
+  padding: 16px;
+}
+label {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  min-width: 0;
+}
+input,
+select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  border: 1px solid #aebbb5;
+  border-radius: 6px;
+  background: #fff;
+  color: #183c34;
+}
+.documento {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.titular {
+  padding: 12px;
+  background: #edf2eb;
+  color: #183c34;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.error {
+  color: #9a2c28;
+}
+.exito {
+  color: #216247;
+}
+@media (max-width: 550px) {
+  .documento {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .huespedes {
+    padding: 12px;
+  }
+}

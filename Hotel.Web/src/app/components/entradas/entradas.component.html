@@ -176,6 +176,15 @@
           </div>
         </dl>
 
+        <app-huespedes-reserva [reservacionId]="reservacion.id" [version]="reservacion.rowVersion"
+          (completoChange)="actualizarHuespedes($event)" (versionChange)="versionHuespedes = $event"
+          (ocupadoChange)="actualizandoHuespedes = $event" />
+        <label class="check">
+          <input type="checkbox" [formControl]="identidadVerificada" [attr.disabled]="!huespedesCompletos || ocupado ? true : null">
+          <span>Verifiqué la identidad del titular y los documentos de los huéspedes registrados.</span>
+        </label>
+        @if (!huespedesCompletos) { <p class="message message-warning">Complete y guarde la lista de huéspedes antes de registrar la entrada.</p> }
+
         @if (reservacion.observaciones) {
           <p class="nota"><strong>Observaciones:</strong> {{ reservacion.observaciones }}</p>
         }

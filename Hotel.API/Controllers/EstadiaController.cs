@@ -1,4 +1,5 @@
-﻿
+using Hotel.Utilitarios;
+
 using Hotel.Dominio.InterfazLN;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -43,16 +44,27 @@ public class EstadiaController : ControllerBase
 	public async Task<IActionResult> CheckIn(
 		int reservacionId,
 		[FromQuery] bool autorizarAnticipado = false,
+        [FromQuery] bool identidadVerificada = false,
+        [FromQuery] string? versionHuespedes = null,
 		CancellationToken cancellationToken = default)
 	{
 		if (!IntentarObtenerUsuarioId(out int usuarioId))
 			return Unauthorized();
 
+        byte[]? version = null;
+        if (versionHuespedes != null)
+        {
+            try { version = Convert.FromBase64String(versionHuespedes); }
+            catch (FormatException) { return VersionDeHuespedesInvalida(); }
+            if (version.Length != 8) return VersionDeHuespedesInvalida();
+        }
 		var resultado = await _estadiaLN.CheckInAsync(
 			reservacionId,
 			usuarioId,
 			autorizarAnticipado,
-			cancellationToken);
+            identidadVerificada,
+            version,
+            cancellationToken);
 
 		return StatusCode(resultado.EstadoHttp, resultado);
 	}
@@ -73,6 +85,16 @@ public class EstadiaController : ControllerBase
 
 		return StatusCode(resultado.EstadoHttp, resultado);
 	}
+
+    private IActionResult VersionDeHuespedesInvalida()
+    {
+        return BadRequest(new Respuesta<bool>
+        {
+            Success = false,
+            EstadoHttp = 400,
+            Error = "La versión de los huéspedes no es válida. Recargue la lista."
+        });
+    }
 
 	private bool IntentarObtenerUsuarioId(out int usuarioId)
 	{

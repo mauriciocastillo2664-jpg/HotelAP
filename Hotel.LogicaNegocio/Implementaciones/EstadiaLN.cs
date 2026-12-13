@@ -65,6 +65,8 @@ public async Task<Respuesta<bool>> CheckInAsync(
         int reservacionId,
         int usuarioId,
         bool autorizarAnticipado = false,
+        bool identidadVerificada = false,
+        byte[]? versionHuespedes = null,
         CancellationToken cancellationToken = default)
     {
         if (!await TienePermisoAsync(usuarioId, "Estadias.CheckIn", cancellationToken))
@@ -76,7 +78,9 @@ public async Task<Respuesta<bool>> CheckInAsync(
         {
             ["@ReservacionId"] = reservacionId,
             ["@UsuarioId"] = usuarioId,
-            ["@AutorizarAnticipado"] = autorizarAnticipado
+            ["@AutorizarAnticipado"] = autorizarAnticipado,
+            ["@IdentidadVerificada"] = identidadVerificada,
+            ["@VersionHuespedes"] = versionHuespedes
         };
 
         return await _hospedaje.EjecutarOperacionAsync(

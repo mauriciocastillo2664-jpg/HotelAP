@@ -59,7 +59,11 @@ internal static class ConsultasReportePeriodo
         SELECT pl.Id id,pl.Nombre platillo,c.Nombre categoria,
             SUM(CONVERT(bigint,d.Cantidad)) cantidad,
             COUNT(DISTINCT p.Id) pedidos,
-            SUM(COALESCE(d.Subtotal,d.PrecioUnitario*d.Cantidad)) subtotalPlatillos
+            SUM(COALESCE(d.Subtotal,d.PrecioUnitario*d.Cantidad)) subtotalPlatillos,
+            SUM(CASE WHEN p.TodoIncluido=1 THEN CONVERT(bigint,d.Cantidad) ELSE 0 END) cantidadIncluida,
+            SUM(CASE WHEN p.TodoIncluido=0 THEN CONVERT(bigint,d.Cantidad) ELSE 0 END) cantidadFueraPlan,
+            SUM(CASE WHEN p.TodoIncluido=1 THEN COALESCE(d.Subtotal,d.PrecioUnitario*d.Cantidad) ELSE 0 END) valorIncluido,
+            SUM(CASE WHEN p.TodoIncluido=0 THEN COALESCE(d.Subtotal,d.PrecioUnitario*d.Cantidad) ELSE 0 END) valorFueraPlan
         FROM dbo.DetallePedidos d
         JOIN dbo.PedidosRestaurante p ON p.Id=d.PedidoId
         JOIN dbo.EstadosPedido ep ON ep.Id=p.EstadoPedidoId

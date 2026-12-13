@@ -1,0 +1,95 @@
+<section class="huespedes" [attr.aria-busy]="cargando || guardando">
+  <h3>Registro de huéspedes</h3>
+  <button type="button" (click)="cargar()" [disabled]="guardando || cargando">{{ formulario.dirty ? 'Descartar cambios y actualizar' : 'Actualizar huéspedes' }}</button>
+  <p>
+    Registrá los acompañantes antes de la llegada. Los adultos necesitan
+    identificación; para menores es opcional.
+  </p>
+  @if (cargando) {
+    <p role="status">Consultando huéspedes…</p>
+  }
+  @if (error) {
+    <p class="error" role="alert">{{ error }}</p>
+    <button type="button" (click)="cargar()" [disabled]="guardando">
+      Descartar cambios y recargar
+    </button>
+  }
+  @if (registro; as datos) {
+    <p>
+      Reservados: {{ datos.cantidadAdultos }} adultos y
+      {{ datos.cantidadNinos }} niños.
+    </p>
+    @if (titular; as persona) {
+      <div class="titular">
+        <strong>Titular: {{ persona.nombreCompleto }}</strong>
+        <p>Documento: {{ persona.numeroIdentificacion }}</p>
+      </div>
+    }
+    <form [formGroup]="formulario" (ngSubmit)="guardar()">
+      <fieldset [disabled]="guardando || cargando || !datos.permiteEditar">
+        <legend>Acompañantes</legend>
+        <div formArrayName="acompanantes">
+          @for (fila of filas.controls; track fila; let i = $index) {
+            <fieldset [formGroupName]="i" class="persona">
+              <legend>
+                {{
+                  fila.controls.esMenor.value
+                    ? 'Menor de edad'
+                    : 'Adulto acompañante'
+                }}
+                · {{ i + 1 }}
+              </legend>
+              <label
+                >Nombre completo<input
+                  formControlName="nombreCompleto"
+                  maxlength="200"
+                  autocomplete="off"
+                  required
+              /></label>
+              <div class="documento">
+                <label
+                  >Tipo de identificación<select
+                    formControlName="tipoIdentificacionId" aria-label="Tipo de identificación"
+                  >
+                    <option [ngValue]="null">
+                      {{
+                        fila.controls.esMenor.value
+                          ? 'Sin documento'
+                          : 'Seleccioná un tipo'
+                      }}
+                    </option>
+                    @for (tipo of tipos; track tipo.id) {
+                      <option [ngValue]="tipo.id">{{ tipo.nombre }}</option>
+                    }
+                  </select></label
+                >
+                <label
+                  >Número de identificación<input
+                    formControlName="numeroIdentificacion"
+                    maxlength="30"
+                    autocomplete="off"
+                /></label>
+              </div>
+            </fieldset>
+          } @empty {
+            <p>La reservación solo incluye al titular.</p>
+          }
+        </div>
+        @if (datos.permiteEditar) {
+          <button type="submit" [disabled]="guardando || cargando">
+            {{ guardando ? 'Guardando…' : 'Guardar huéspedes' }}
+          </button>
+        }
+      </fieldset>
+    </form>
+    @if (!datos.permiteEditar) {
+      <p>
+        Este registro es de consulta; los cambios se permiten antes del
+        check-in.
+      </p>
+    }
+    @if (mensaje) {
+      <p class="exito" role="status">{{ mensaje }}</p>
+    }
+  }
+</section>

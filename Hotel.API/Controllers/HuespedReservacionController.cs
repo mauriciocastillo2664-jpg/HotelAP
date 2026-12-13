@@ -1,3 +1,4 @@
+using Hotel.Dominio.EntidadesTipadas;
 using Hotel.Dominio.InterfazLN;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -36,6 +37,23 @@ public class HuespedReservacionController : ControllerBase
             tamanoPagina: tamanoPagina,
             cancellationToken: cancellationToken);
 
+        return StatusCode(resultado.EstadoHttp, resultado);
+    }
+
+    [HttpGet("reservacion/{reservacionId:int}/registro")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> ObtenerRegistro(int reservacionId, CancellationToken cancellationToken)
+    {
+        if (!IntentarObtenerUsuarioId(out int usuarioId)) return Unauthorized();
+        var resultado = await _logicaNegocio.ObtenerRegistroAsync(reservacionId, usuarioId, cancellationToken);
+        return StatusCode(resultado.EstadoHttp, resultado);
+    }
+
+    [HttpPut("reservacion/{reservacionId:int}/acompanantes")]
+    public async Task<IActionResult> GuardarAcompanantes(int reservacionId, [FromBody] TGuardarAcompanantes datos, CancellationToken cancellationToken)
+    {
+        if (!IntentarObtenerUsuarioId(out int usuarioId)) return Unauthorized();
+        var resultado = await _logicaNegocio.GuardarAsync(reservacionId, datos, usuarioId, cancellationToken);
         return StatusCode(resultado.EstadoHttp, resultado);
     }
 

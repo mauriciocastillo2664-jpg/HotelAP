@@ -16,9 +16,9 @@ export class EstadiaService {
       .pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
-  registrarEntrada(reservacionId: number, autorizarAnticipado = false): Observable<boolean> {
+  registrarEntrada(reservacionId: number, autorizarAnticipado = false, identidadVerificada = false, versionHuespedes = ''): Observable<boolean> {
     return this.http.post<IRespuesta<boolean>>(`${this.api}/Estadia/${reservacionId}/check-in`, null, {
-      params: { autorizarAnticipado }
+      params: { autorizarAnticipado, identidadVerificada, versionHuespedes }
     }).pipe(map(respuesta => extraerDatos(respuesta)));
   }
 

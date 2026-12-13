@@ -11,7 +11,7 @@ conservan las consultas generales existentes.
 | Ocupación | Una fila por día, tipo y estado actual de habitación. Noches de estadías reales, reservas vigentes y porcentaje sobre habitaciones activas actuales. |
 | Reservaciones | Reservas cuya estadía intersecta el período; filtros por cliente, tipo y estado. El total es el de la reserva completa. |
 | Cobros | Abonos actualmente confirmados por fecha de registro, método y origen. Excluye reversados, reembolsados y pagos simulados; estos últimos se pueden incluir expresamente. |
-| Ventas | Unidades y subtotal de platillos de pedidos entregados creados en el período; ordenados por unidades. El subtotal no incluye impuestos, descuentos ni recargos. |
+| Ventas | Unidades y subtotal de platillos de pedidos entregados creados en el período; ordenados por unidades. El valor de catálogo no incluye impuestos, descuentos ni recargos. Separa unidades y valor de consumos cubiertos por todo incluido y fuera del plan; los cobros se consultan en su reporte específico. |
 | Saldos | Saldo actual positivo de cuentas de reservaciones que intersectan el período; excluye cuentas anuladas. |
 | Preparación | Historial desde EnPreparacion hasta Listo de pedidos que pasaron a Listo dentro del período; excluye cancelados. La estimación proviene del menú actual. |
 
@@ -54,3 +54,5 @@ auditoría y rechazo de exportaciones de más de 10 000 filas. El navegador se p
 en 390 y 1366 píxeles, incluyendo pérdida de conexión, reintento y errores de descarga.
 Los archivos se abrieron con un lector XLSX para comprobar filas completas,
 importes numéricos, acentos y protección frente a fórmulas en textos.
+
+El Excel incluye las mismas columnas de cobertura del todo incluido que la pantalla. Las cantidades y valores de ambas categorías suman sus totales; los pedidos cancelados no se incluyen.

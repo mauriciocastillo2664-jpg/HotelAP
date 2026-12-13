@@ -306,6 +306,7 @@
           <div class="message message-error">Motivo de la cancelación: {{ reservacion.motivoCancelacion }}</div>
         }
 
+        <app-huespedes-reserva [reservacionId]="reservacion.id" [version]="reservacion.rowVersion" />
         <div class="resumen">
           <dl class="datos">
             <div>

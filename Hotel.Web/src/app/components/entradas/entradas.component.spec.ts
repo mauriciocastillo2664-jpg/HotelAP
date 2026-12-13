@@ -80,9 +80,26 @@ describe('EntradasComponent', () => {
     expect(componente.llegadas.map(r => r.id)).toEqual([2]);
   });
 
+  it('exige la lista completa y una nueva verificación cuando cambian los huéspedes', () => {
+    crear();
+    componente.seleccionar(hoy);
+    expect(componente.puedeRegistrar).toBeFalse();
+    componente.actualizarHuespedes(true);
+    componente.versionHuespedes = 'AQIDBAUGBwg=';
+    expect(componente.puedeRegistrar).toBeFalse();
+    componente.identidadVerificada.setValue(true);
+    expect(componente.puedeRegistrar).toBeTrue();
+    componente.actualizarHuespedes(false);
+    expect(componente.puedeRegistrar).toBeFalse();
+    expect(componente.identidadVerificada.value).toBeFalse();
+  });
+
   it('registra la entrada y muestra el código de acceso', () => {
     crear();
     componente.seleccionar(hoy);
+    componente.actualizarHuespedes(true);
+    componente.versionHuespedes = 'AQIDBAUGBwg=';
+    componente.identidadVerificada.setValue(true);
     expect(componente.habitacionLista).toBeTrue();
     expect(componente.requiereAutorizacion).toBeFalse();
     estadias.registrarEntrada.and.returnValue(of(true));
@@ -90,7 +107,7 @@ describe('EntradasComponent', () => {
       usuarioCheckInId: 1, usuarioCheckOutId: null, codigoAcceso: '482913' }]));
     reservaciones.obtener.and.returnValue(of({ ...hoy, estadoReservacionId: 3 }));
     componente.registrarEntrada();
-    expect(estadias.registrarEntrada).toHaveBeenCalledWith(1, false);
+    expect(estadias.registrarEntrada).toHaveBeenCalledWith(1, false, true, 'AQIDBAUGBwg=');
     expect(componente.registrada?.estadia?.codigoAcceso).toBe('482913');
     expect(componente.seleccionada).toBeNull();
     expect(componente.llegadas.map(r => r.id)).toEqual([2]);
@@ -99,6 +116,9 @@ describe('EntradasComponent', () => {
   it('antes de la hora de entrada exige la autorización de un supervisor', () => {
     crear('10:30');
     componente.seleccionar(hoy);
+    componente.actualizarHuespedes(true);
+    componente.versionHuespedes = 'AQIDBAUGBwg=';
+    componente.identidadVerificada.setValue(true);
     expect(componente.requiereAutorizacion).toBeTrue();
     expect(componente.puedeRegistrar).toBeFalse();
     componente.autorizacion.setValue(true);
@@ -106,12 +126,15 @@ describe('EntradasComponent', () => {
     estadias.registrarEntrada.and.returnValue(of(true));
     estadias.listar.and.returnValue(of([]));
     componente.registrarEntrada();
-    expect(estadias.registrarEntrada).toHaveBeenCalledWith(1, true);
+    expect(estadias.registrarEntrada).toHaveBeenCalledWith(1, true, true, 'AQIDBAUGBwg=');
   });
 
   it('una llegada atrasada no necesita autorización aunque sea temprano', () => {
     crear('09:00');
     componente.seleccionar(atrasada);
+    componente.actualizarHuespedes(true);
+    componente.versionHuespedes = 'AQIDBAUGBwg=';
+    componente.identidadVerificada.setValue(true);
     expect(componente.requiereAutorizacion).toBeFalse();
     expect(componente.puedeRegistrar).toBeTrue();
   });
@@ -120,6 +143,9 @@ describe('EntradasComponent', () => {
     crear();
     habitaciones.obtener.and.returnValue(of({ ...habitacion, estadoHabitacionId: 4 }));
     componente.seleccionar(hoy);
+    componente.actualizarHuespedes(true);
+    componente.versionHuespedes = 'AQIDBAUGBwg=';
+    componente.identidadVerificada.setValue(true);
     expect(componente.habitacionLista).toBeFalse();
     expect(componente.puedeRegistrar).toBeFalse();
     componente.registrarEntrada();
@@ -130,6 +156,9 @@ describe('EntradasComponent', () => {
   it('explica el conflicto cuando la API lo rechaza', () => {
     crear();
     componente.seleccionar(hoy);
+    componente.actualizarHuespedes(true);
+    componente.versionHuespedes = 'AQIDBAUGBwg=';
+    componente.identidadVerificada.setValue(true);
     estadias.registrarEntrada.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
     componente.registrarEntrada();
     expect(componente.error).toContain('la habitación todavía no está lista');

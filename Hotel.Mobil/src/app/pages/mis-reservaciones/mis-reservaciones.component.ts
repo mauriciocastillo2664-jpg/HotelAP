@@ -1,3 +1,4 @@
+import { HuespedesReservaComponent } from '../../components/huespedes-reserva/huespedes-reserva.component';
 import { IComprobantePagoSimulado } from '../../models/pago-simulado';
 import { PagoTarjetaComponent } from '../../components/pago-tarjeta/pago-tarjeta.component';
 import { ConectividadService } from '../../services/conectividad.service';
@@ -56,7 +57,7 @@ interface IDetalleReservacion {
 @Component({
   selector: 'app-mis-reservaciones',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, ColonesPipe, PagoTarjetaComponent],
+  imports: [HuespedesReservaComponent, ReactiveFormsModule, DatePipe, ColonesPipe, PagoTarjetaComponent],
   templateUrl: './mis-reservaciones.component.html',
   styleUrls: ['../compartido/pantalla.css', './mis-reservaciones.component.css']
 })

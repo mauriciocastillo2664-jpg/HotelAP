@@ -49,6 +49,7 @@ builder.Services.AddSingleton(new PagosSimuladosConfiguracion
     Habilitado = builder.Configuration.GetValue<bool>("PagosSimulados:Habilitado")
 });
 builder.Services.AddScoped<IPagoSimuladoAD, PagoSimuladoAD>();
+builder.Services.AddScoped<IHuespedReservacionAD, HuespedReservacionAD>();
 builder.Services.AddScoped<IPagoSimuladoLN, PagoSimuladoLN>();
 builder.Services.AddScoped<ICatalogoHabitacionesAD, CatalogoHabitacionesAD>();
 builder.Services.AddScoped<ICatalogoHabitacionesLN, CatalogoHabitacionesLN>();

@@ -1,3 +1,4 @@
+import { HuespedesReservaComponent } from '../huespedes-reserva/huespedes-reserva.component';
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -34,7 +35,7 @@ interface IHabitacionDetalle {
 @Component({
   selector: 'app-entradas',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, ColonesPipe, RouterLink],
+  imports: [HuespedesReservaComponent, ReactiveFormsModule, DatePipe, ColonesPipe, RouterLink],
   templateUrl: './entradas.component.html',
   styleUrl: './entradas.component.css'
 })
@@ -54,6 +55,10 @@ export class EntradasComponent implements OnInit {
   readonly puedeVerClientes = this.autenticacion.tienePermiso('Clientes.Leer');
   readonly puedeVerReservaciones = this.autenticacion.tienePermiso('Reservaciones.Leer');
   readonly filtro = this.constructorFormulario.nonNullable.control('');
+  huespedesCompletos = false;
+  actualizandoHuespedes = false;
+  versionHuespedes = '';
+  readonly identidadVerificada = this.constructorFormulario.nonNullable.control(false);
   readonly autorizacion = this.constructorFormulario.nonNullable.control(false);
 
   todas: IReservacion[] = [];
@@ -75,7 +80,7 @@ export class EntradasComponent implements OnInit {
   }
 
   get ocupado(): boolean {
-    return this.guardando || this.cargandoDetalle;
+    return this.guardando || this.cargandoDetalle || this.actualizandoHuespedes;
   }
 
   // confirmadas cuya estadía ya empezó y no ha terminado
@@ -107,9 +112,15 @@ export class EntradasComponent implements OnInit {
   }
 
   get puedeRegistrar(): boolean {
-    return !!this.seleccionada && this.seleccionada.estadoReservacionId === ESTADO_RESERVACION.confirmada
+    return this.huespedesCompletos && this.identidadVerificada.value && !!this.versionHuespedes
+      && !!this.seleccionada && this.seleccionada.estadoReservacionId === ESTADO_RESERVACION.confirmada
       && this.enFechas(this.seleccionada) && (this.habitacionLista || !this.detalle)
       && (!this.requiereAutorizacion || this.autorizacion.value);
+  }
+
+  actualizarHuespedes(completo: boolean): void {
+    this.huespedesCompletos = completo;
+    this.identidadVerificada.setValue(false);
   }
 
   ngOnInit(): void {
@@ -140,6 +151,9 @@ export class EntradasComponent implements OnInit {
     }
     this.error = '';
     this.registrada = null;
+    this.huespedesCompletos = false;
+    this.versionHuespedes = '';
+    this.identidadVerificada.setValue(false);
     this.autorizacion.setValue(false);
     this.cargandoDetalle = true;
     this.seleccionada = reservacion;
@@ -180,7 +194,8 @@ export class EntradasComponent implements OnInit {
     }
     this.error = '';
     this.guardando = true;
-    this.estadias.registrarEntrada(reservacion.id, this.requiereAutorizacion && this.autorizacion.value).pipe(
+    this.estadias.registrarEntrada(reservacion.id, this.requiereAutorizacion && this.autorizacion.value,
+      this.identidadVerificada.value, this.versionHuespedes).pipe(
       switchMap(() => forkJoin({
         reservacion: this.reservaciones.obtener(reservacion.id).pipe(catchError(() => of(reservacion))),
         estadias: this.estadias.listar(reservacion.id).pipe(catchError(() => of<IEstadia[]>([])))

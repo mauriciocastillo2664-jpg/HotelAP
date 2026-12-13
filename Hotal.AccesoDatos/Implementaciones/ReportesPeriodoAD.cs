@@ -195,12 +195,16 @@ public class ReportesPeriodoAD : IReportesPeriodoAD
                 break;
             case "ventas":
                 reporte.Titulo = "Platillos de pedidos entregados";
-                reporte.Descripcion = "Pedidos entregados que fueron creados en el período. El subtotal de los platillos es anterior a impuestos, descuentos y recargos; no es un reporte de cobros.";
+                reporte.Descripcion = "Pedidos entregados creados en el período. Separa unidades y valor de catálogo cubiertos por todo incluido y fuera del plan, antes de impuestos, descuentos y recargos. Los pagos registrados se consultan en Cobros.";
                 Columna("platillo", "Platillo");
                 Columna("categoria", "Categoría");
                 Columna("cantidad", "Unidades", "entero");
                 Columna("pedidos", "Pedidos", "entero");
-                Columna("subtotalPlatillos", "Subtotal de platillos (CRC)", "moneda");
+                Columna("subtotalPlatillos", "Valor de catálogo total (CRC)", "moneda");
+                Columna("cantidadIncluida", "Unidades todo incluido", "entero");
+                Columna("valorIncluido", "Valor cubierto por el plan (CRC)", "moneda");
+                Columna("cantidadFueraPlan", "Unidades fuera del plan", "entero");
+                Columna("valorFueraPlan", "Valor fuera del plan (CRC)", "moneda");
                 break;
             case "saldos":
                 reporte.Titulo = "Saldos pendientes actuales";
