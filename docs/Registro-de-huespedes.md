@@ -20,6 +20,8 @@ Respaldar HotelBD y aplicar Base de datos/RegistroHuespedes.sql después de las 
 
 Si la base se actualizó con versiones anteriores de los scripts, aplicar también `Base de datos/CorregirOpcionesProcedimientos.sql`. Ver [corrección de publicación SQL](Correccion-publicacion-sql.md).
 
+Si IIS responde 405 al guardar huéspedes, publicar también el `web.config` de Hotel.API. Ver [corrección de WebDAV en IIS](Correccion-IIS-WebDAV.md).
+
 El nuevo check-in requiere identidadVerificada y versionHuespedes. La web actualizada los envía después de completar y revisar la lista. Las pantallas antiguas de recepción deben actualizarse; los endpoints anteriores de consulta se conservan.
 
 ## Contratos
