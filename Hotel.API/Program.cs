@@ -42,6 +42,7 @@ builder.Services.AddScoped<IMesasAD, MesasAD>();
 builder.Services.AddScoped<IMesasLN, MesasLN>();
 builder.Services.AddSignalR();
 builder.Services.AddHostedService<EmisionNotificacionesService>();
+builder.Services.AddHostedService<ReservasAusentesService>();
 builder.Services.AddScoped<IMenuHuespedLN, MenuHuespedLN>();
 builder.Services.AddSingleton(new PagosSimuladosConfiguracion
 {

@@ -2,6 +2,9 @@
   <div><p class="eyebrow">ENCONTRÁ TU ESPACIO</p><h1>Habitaciones</h1><p>Elegí tu próxima estadía en Palmera Dorada.</p></div>
   <button type="button" class="button button-primary" (click)="filtrosAbiertos = !filtrosAbiertos" [attr.aria-expanded]="filtrosAbiertos" aria-controls="filtros-catalogo">{{ filtrosAbiertos ? 'Ocultar filtros' : 'Filtrar habitaciones' }}</button>
 </header>
+@if (actualizado) {
+  <p class="help">Disponibilidad actualizada a las {{ actualizado | date:'HH:mm:ss' }}. Se revisa cada 15 segundos y nuevamente al confirmar la reserva.</p>
+}
 @if (!conectividad.enLinea()) { <p class="message message-warning" role="status">Sin conexión. Podés revisar los resultados cargados, pero necesitás internet para actualizar la disponibilidad o reservar.</p> }
 @if (cargandoFiltros) { <p role="status">Cargando los filtros del hotel…</p> }
 @if (error) {

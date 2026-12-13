@@ -1539,6 +1539,14 @@ BEGIN
 
     BEGIN TRANSACTION;
     BEGIN TRY
+        DECLARE @CuentaBloqueada INT;
+        SELECT @CuentaBloqueada = Id FROM dbo.Pagos WITH (UPDLOCK, HOLDLOCK)
+        WHERE ReservacionId = @ReservacionId;
+        SELECT @Estado = EstadoReservacionId FROM dbo.Reservaciones WITH (UPDLOCK, HOLDLOCK)
+        WHERE Id = @ReservacionId;
+        IF @Estado <> 2 OR EXISTS (SELECT 1 FROM dbo.Estadias WHERE ReservacionId = @ReservacionId)
+            THROW 50002, 'La reserva cambió o ya tiene una llegada registrada. Actualice los datos.', 1;
+
         EXEC sp_set_session_context N'UsuarioId', @UsuarioId;   -- para la bitácora de la habitación
         EXEC sp_set_session_context N'Motivo', N'Check-in';
 
@@ -2387,4 +2395,60 @@ GO
 IF NOT EXISTS (SELECT 1 FROM dbo.MetodosPago WHERE Nombre=N'Pago simulado')
     INSERT INTO dbo.MetodosPago (Nombre, RequiereReferencia, Activo)
     VALUES (N'Pago simulado', 1, 1);
+GO
+
+CREATE PROCEDURE dbo.sp_ProcesarAusencias
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    -- Medianoche de Costa Rica, independiente de la zona horaria de Windows.
+    DECLARE @Hoy DATE = CONVERT(DATE, DATEADD(HOUR, -6, SYSUTCDATETIME()));
+    DECLARE @Id INT, @Estado INT, @Cuenta INT, @Procesadas INT = 0;
+    DECLARE @Motivo NVARCHAR(300) = N'Ausencia: no se registró la llegada durante el día de entrada. Sin devolución automática.';
+    DECLARE pendientes CURSOR LOCAL FAST_FORWARD FOR
+        SELECT TOP (100) Id FROM dbo.Reservaciones
+        WHERE EstadoReservacionId IN (1, 2) AND FechaInicio < @Hoy
+            AND NOT EXISTS (SELECT 1 FROM dbo.Estadias e WHERE e.ReservacionId = Reservaciones.Id)
+            AND NOT EXISTS (SELECT 1 FROM dbo.Facturas f WHERE f.ReservacionId = Reservaciones.Id)
+        ORDER BY Id;
+    OPEN pendientes;
+    FETCH NEXT FROM pendientes INTO @Id;
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        BEGIN TRY
+            BEGIN TRANSACTION;
+            -- El mismo orden que los pagos y el check-in: cuenta, luego reserva.
+            SELECT @Cuenta = Id FROM dbo.Pagos WITH (UPDLOCK, HOLDLOCK)
+            WHERE ReservacionId = @Id;
+            SET @Estado = NULL;
+            SELECT @Estado = EstadoReservacionId FROM dbo.Reservaciones WITH (UPDLOCK, HOLDLOCK)
+            WHERE Id = @Id AND FechaInicio < @Hoy AND EstadoReservacionId IN (1, 2);
+            IF @Estado IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM dbo.Estadias WITH (HOLDLOCK) WHERE ReservacionId = @Id)
+                AND NOT EXISTS (SELECT 1 FROM dbo.Facturas WHERE ReservacionId = @Id)
+            BEGIN
+                -- Reutiliza Cancelada para que todos los clientes existentes liberen el cupo.
+                UPDATE dbo.Reservaciones SET EstadoReservacionId = 5, MotivoCancelacion = @Motivo
+                WHERE Id = @Id;
+                -- Conserva cada abono y su estado. No ejecuta reembolsos ni cargos adicionales.
+                EXEC dbo.sp_ActualizarPago @ReservacionId = @Id;
+                INSERT INTO dbo.HistorialReservacion (ReservacionId, EstadoAnteriorId, EstadoNuevoId, Motivo)
+                VALUES (@Id, @Estado, 5, @Motivo);
+                INSERT INTO dbo.Auditoria (Accion, Entidad, EntidadId, Datos)
+                VALUES (N'RegistrarAusencia', N'Reservacion', @Id, @Motivo);
+                SET @Procesadas += 1;
+            END;
+            COMMIT;
+        END TRY
+        BEGIN CATCH
+            IF @@TRANCOUNT > 0 ROLLBACK;
+            THROW;
+        END CATCH;
+        FETCH NEXT FROM pendientes INTO @Id;
+    END;
+    CLOSE pendientes;
+    DEALLOCATE pendientes;
+    SELECT @Procesadas;
+END;
 GO

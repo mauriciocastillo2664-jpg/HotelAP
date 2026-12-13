@@ -3,7 +3,7 @@ import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@a
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Subscription, finalize } from 'rxjs';
+import { Subscription, filter, finalize, fromEvent, merge, timer } from 'rxjs';
 import { FotoHabitacionComponent } from '../../components/foto-habitacion/foto-habitacion.component';
 import { GaleriaHabitacionComponent } from '../../components/galeria-habitacion/galeria-habitacion.component';
 import { IConsultaCatalogo, IDetalleHabitacionCatalogo, IFiltrosCatalogo, IHabitacionCatalogo, IPaginaCatalogo } from '../../models/catalogo-habitaciones';
@@ -51,6 +51,7 @@ export class HabitacionesComponent implements OnInit {
   cargandoFiltros = false;
   cargando = false;
   error = '';
+  actualizado: Date | null = null;
   seleccionada: IHabitacionCatalogo | null = null;
   detalle: IDetalleHabitacionCatalogo | null = null;
   cargandoDetalle = false;
@@ -64,6 +65,12 @@ export class HabitacionesComponent implements OnInit {
   ngOnInit(): void
   {
       this.cargarFiltros();
+      merge(timer(15000, 15000), fromEvent(document, 'visibilitychange'), fromEvent(window, 'online'))
+        .pipe(
+          filter(() => document.visibilityState === 'visible' && this.conectividad.enLinea()),
+          takeUntilDestroyed(this.destruir)
+        )
+        .subscribe(() => this.cargarPagina(this.resultado?.pagina ?? 1, true));
   }
 
   cargarFiltros(): void {
@@ -108,16 +115,21 @@ export class HabitacionesComponent implements OnInit {
     this.cargarPagina(1);
   }
 
-  cargarPagina(pagina: number): void {
+  cargarPagina(pagina: number, enSegundoPlano = false): void {
     if (!this.consultaAplicada || this.cargando || !this.conectividad.enLinea())
     {
         return;
     }
     this.cargando = true;
     this.error = '';
-    this.resultado = null;
+    if (!enSegundoPlano) {
+      this.resultado = null;
+    }
     this.servicio.buscar(this.consultaAplicada, pagina).pipe(takeUntilDestroyed(this.destruir), finalize(() => this.cargando = false)).subscribe({
-      next: resultado => this.resultado = resultado,
+      next: resultado => {
+        this.resultado = resultado;
+        this.actualizado = new Date();
+      },
       error: error => this.error = mensajeErrorApi(error, 'No se pudo consultar la disponibilidad.')
     });
   }
