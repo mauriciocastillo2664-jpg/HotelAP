@@ -144,6 +144,38 @@ public class AlmacenSesionCifradaTest {
         }
     }
 
+    // Prueba de red opcional, separada de las pruebas que se ejecutan sin conexión.
+    @Test
+    public void apiLocalValidaHttpsDesdeAndroid() throws Exception {
+        org.junit.Assume.assumeTrue("Requiere la API local disponible.",
+                "true".equals(InstrumentationRegistry.getArguments().getString("verificarApiLocal")));
+        String api;
+        try (java.io.InputStream entrada = contexto.getAssets().open("public/configuracion-api.json")) {
+            api = new JSONObject(new String(entrada.readAllBytes(), StandardCharsets.UTF_8)).getString("apiAndroid");
+        }
+        javax.net.ssl.HttpsURLConnection conexion = (javax.net.ssl.HttpsURLConnection)
+                new java.net.URL(api + "/RegistroCliente/TiposIdentificacion").openConnection();
+        conexion.setConnectTimeout(8000);
+        conexion.setReadTimeout(8000);
+        try {
+            assertEquals(200, conexion.getResponseCode());
+            assertTrue(conexion.getContentType().contains("application/json"));
+            try (java.io.InputStream entrada = conexion.getInputStream()) {
+                JSONObject respuesta = new JSONObject(new String(entrada.readAllBytes(), StandardCharsets.UTF_8));
+                assertTrue(respuesta.getBoolean("success"));
+            }
+        } finally {
+            conexion.disconnect();
+        }
+        try (ActivityScenario<MainActivity> pantalla = ActivityScenario.launch(MainActivity.class)) {
+            esperarJavascript(pantalla, "Boolean(document.querySelector('app-root ion-app'))", "true");
+            String url = JSONObject.quote(api + "/RegistroCliente/TiposIdentificacion");
+            evaluar(pantalla, "window.__pruebaApi='pendiente';fetch(" + url
+                    + ").then(r=>r.json()).then(r=>window.__pruebaApi=r.success?'correcto':'fallo').catch(()=>window.__pruebaApi='fallo');");
+            esperarJavascript(pantalla, "window.__pruebaApi", "\"correcto\"");
+        }
+    }
+
     private String evaluar(ActivityScenario<MainActivity> pantalla, String codigo) throws Exception {
         CountDownLatch lista = new CountDownLatch(1);
         AtomicReference<String> resultado = new AtomicReference<>();

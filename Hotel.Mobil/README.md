@@ -22,7 +22,7 @@ La configuración se carga antes de Angular. En la web publicada puede actualiza
 
 Ejecutar `npm run android:sync` y `npm run android:open`. Android Studio abre la carpeta `android`; usar JDK 21 para Gradle y el SDK de Android 36. Hay un JDK 21 instalado en `C:\Users\mauri\.jdks\jbr-21.0.11`.
 
-El APK de pruebas se genera con `assembleDebug`, en `android/app/build/outputs/apk/debug/app-debug.apk`. La API utiliza HTTPS. Solo la variante debug admite la CA de pruebas instalada por el usuario; no se desactiva la validación TLS. Para una versión de distribución hay que configurar una API HTTPS con certificado válido y firmar la aplicación.
+El APK de pruebas se genera con `assembleDebug`, en `android/app/build/outputs/apk/debug/app-debug.apk`. La API utiliza HTTPS. La variante debug incluye el certificado público de nuestra CA de pruebas; este APK se conecta al IIS local sin instalar una CA adicional en el teléfono. Se conserva la validación TLS, del nombre del servidor y del vencimiento. La clave privada no forma parte del APK ni del repositorio. Para una versión de distribución hay que configurar una API HTTPS con certificado válido y firmar la aplicación.
 
 ## Publicar la versión web
 
@@ -45,7 +45,7 @@ Hotel.Mobil confirma el carrito mediante `POST /api/PedidoHuesped`. Pedido, lín
 ## Pendiente
 
 - Prueba completa con una cuenta real de huésped y Android físico.
-- Instalar la CA de pruebas en los celulares que utilicen la publicación HTTPS local.
+- Para la web HTTPS de pruebas, el navegador debe confiar en la CA local. El APK debug ya incluye su certificado público.
 - El usuario ya confirmó registro, recepción del correo y acceso con su cuenta; falta la prueba completa en el APK Android físico.
 - Catálogo, filtros y fotografías implementados; verificar las fotografías reales y el contenido definitivo del hotel.
 - SignalR y notificaciones, previstos para después de completar las pantallas.

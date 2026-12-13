@@ -3,8 +3,11 @@
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors><certificates src="system" /></trust-anchors>
     </base-config>
-    <!-- Solo el APK debug admite la CA de pruebas instalada por el usuario. -->
+    <!-- Solo el APK debug admite la CA pública del hotel, incluida en este APK de pruebas. -->
     <debug-overrides>
-        <trust-anchors><certificates src="user" /></trust-anchors>
+        <trust-anchors>
+            <certificates src="@raw/hotelap_ca_pruebas" />
+            <certificates src="user" />
+        </trust-anchors>
     </debug-overrides>
 </network-security-config>

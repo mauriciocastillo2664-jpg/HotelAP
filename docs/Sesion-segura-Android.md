@@ -36,8 +36,10 @@ planas. Si tampoco se puede borrar un registro, se informa al usuario.
 - Si la API rotó un refresh pero se perdió su respuesta, el cliente puede necesitar
   ingresar de nuevo. Se mantiene la política del backend contra reutilización.
 - Este almacén está implementado para Android. No se añade persistencia a iOS.
-- El APK de pruebas conserva HTTPS y la confianza de certificados configurada para
-  desarrollo. No acepta automáticamente certificados inválidos.
+- El APK debug incluye únicamente el certificado público de HotelAP CA pruebas,
+  en sus recursos de debug. No requiere instalar esa CA en el sistema Android.
+  Conserva HTTPS y la comprobación de identidad y vigencia del servidor. La clave
+  privada permanece en el servidor y esta confianza adicional no se añade al release.
 
 ## Comprobaciones reproducibles
 
@@ -61,9 +63,17 @@ al recuperar, pérdida de conexión, reintento y logout. El puente de ese ensayo
 navegador es un doble de pruebas; el cifrado real se valida en el emulador Android.
 La prueba física en el teléfono sigue pendiente.
 
+La prueba opcional `apiLocalValidaHttpsDesdeAndroid`, habilitada mediante el
+argumento `verificarApiLocal=true`, consulta el catálogo público de identificaciones
+por HTTPS con la configuración SSL predeterminada de la app. Requiere el emulador
+con red y la API local accesible; debe ejecutarse separada del ensayo sin conexión.
+No utiliza cuentas ni contraseñas. Permite comprobar el certificado desde Android.
+
 ## Referencias
 
 - [Plugins locales de Capacitor 8](https://capacitorjs.com/docs/v8/android/custom-code)
 - [Android Keystore](https://developer.android.com/privacy-and-security/keystore)
 - [Exclusión de copias de seguridad](https://developer.android.com/identity/data/autobackup)
 - [AtomicFile](https://developer.android.com/reference/android/util/AtomicFile)
+
+- [Certificados de desarrollo específicos de Android](https://developer.android.com/privacy-and-security/security-config)
