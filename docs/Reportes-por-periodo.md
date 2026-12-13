@@ -56,3 +56,6 @@ Los archivos se abrieron con un lector XLSX para comprobar filas completas,
 importes numéricos, acentos y protección frente a fórmulas en textos.
 
 El Excel incluye las mismas columnas de cobertura del todo incluido que la pantalla. Las cantidades y valores de ambas categorías suman sus totales; los pedidos cancelados no se incluyen.
+
+
+Las etiquetas visibles de cobros distinguen recepción y app. Los registros del canal interno de demostración se presentan como «Tarjeta (app)»; no se cambia la clasificación interna, el criterio de inclusión ni los importes. El Excel usa las mismas etiquetas que la consulta. La auditoría presenta nombres de acciones de pago legibles y conserva los registros originales.

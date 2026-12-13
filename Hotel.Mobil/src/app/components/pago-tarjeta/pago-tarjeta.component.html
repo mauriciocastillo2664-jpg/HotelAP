@@ -104,9 +104,9 @@
           >Número de tarjeta<input
             formControlName="numero"
             inputmode="numeric"
-            maxlength="19"
+            maxlength="23"
             autocomplete="off"
-            placeholder="0000 0000 0000 0000"
+            placeholder="Número de tarjeta"
             required
         /></label>
         <div class="campos-cortos">
@@ -124,24 +124,12 @@
               formControlName="codigo"
               type="password"
               inputmode="numeric"
-              maxlength="3"
+              maxlength="4"
               autocomplete="off"
-              placeholder="000"
+              placeholder="CVV"
               required
           /></label>
         </div>
-        <p class="ayuda">
-          Usá la tarjeta de prueba. Esta demostración no realiza cargos
-          bancarios.
-        </p>
-        <button
-          type="button"
-          class="secundario"
-          (click)="usarTarjetaPrueba()"
-          [disabled]="procesando || bloqueado"
-        >
-          Usar tarjeta de prueba
-        </button>
         <button
           type="submit"
           [disabled]="procesando || bloqueado || !conectividad.enLinea()"

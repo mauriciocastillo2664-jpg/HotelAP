@@ -189,6 +189,9 @@ export interface IAuditoria {
 
 const NOMBRES_ACCION: Readonly<Record<string, string>> = {
   Login: 'Inició sesión',
+  PagarAnticipoSimulado: 'Pagó el anticipo desde la app',
+  PagarSaldoSimulado: 'Pagó el saldo desde la app',
+  PagarPedidoSimulado: 'Pagó un pedido desde la app',
   Logout: 'Cerró sesión',
   CrearReservacion: 'Creó una reservación',
   ModificarReservacion: 'Modificó una reservación',

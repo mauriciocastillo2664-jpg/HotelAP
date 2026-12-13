@@ -88,3 +88,6 @@ El bloqueo por intentos fallidos permanece activo en el servidor. Llegar al máx
 La recuperación por correo no desbloquea cuentas bloqueadas en la implementación actual: primero debe revisarlas el administrador. La app no informa si una cuenta existe a partir del identificador ingresado.
 
 Se agregaron pruebas de mensaje de login, errores de conexión y límites, y del recorrido iniciar sesión → salir → intento rechazado → nuevo inicio correcto. Las 22 pruebas de sesión pasan. El desbloqueo puntual de soporte se registra en auditoría sin incluir contraseña ni documentos.
+
+
+También se comprobó en navegador el envío del formulario tres veces mientras la primera solicitud estaba pendiente: salió una sola solicitud de login y, después de su rechazo, se pudo iniciar sesión correctamente. No se encontró un reintento automático del login en este recorrido. Esta prueba no determina el origen de los cinco fallos registrados anteriormente en la cuenta reportada.

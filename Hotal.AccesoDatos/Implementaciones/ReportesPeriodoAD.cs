@@ -96,7 +96,7 @@ public class ReportesPeriodoAD : IReportesPeriodoAD
         var grupos = abonos.GroupBy(a => new
         {
             Fecha = a.FechaAbono.Date,
-            Metodo = a.MetodoPago.Nombre,
+            Metodo = a.MetodoPago.Nombre == "Pago simulado" ? "Tarjeta (app)" : a.MetodoPago.Nombre,
             Origen = a.Pago.ReservacionId.HasValue ? "Hospedaje" : "Restaurante"
         }).Select(grupo => new
         {
@@ -186,7 +186,7 @@ public class ReportesPeriodoAD : IReportesPeriodoAD
             case "cobros":
                 reporte.Titulo = "Cobros registrados por día";
                 reporte.Descripcion = "Abonos actualmente confirmados por fecha de registro. Los reversados se excluyen. "
-                    + (datos.IncluirSimulados ? "Incluye pagos simulados." : "Excluye pagos simulados.");
+                    + (datos.IncluirSimulados ? "Incluye pagos realizados desde la app." : "Excluye pagos realizados desde la app.");
                 Columna("fecha", "Fecha", "fecha");
                 Columna("metodo", "Método");
                 Columna("origen", "Origen");

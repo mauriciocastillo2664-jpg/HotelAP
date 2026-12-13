@@ -47,7 +47,7 @@ export class PagoSimuladoService {
   }
 
   confirmar(solicitud: IPagoSimulado): Observable<IComprobantePagoSimulado> {
-    // La tarjeta de prueba no forma parte del contrato HTTP.
+    // Los datos de la tarjeta no forman parte del contrato HTTP.
     const { tipo, ...datos } = solicitud;
     return this.http
       .post<IRespuesta<IComprobantePagoSimulado>>(`${this.url}/${tipo}`, datos)

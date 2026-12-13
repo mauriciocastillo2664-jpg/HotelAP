@@ -21,7 +21,7 @@ import { ColonesPipe } from '../../pipes/colones.pipe';
 import { ConectividadService } from '../../services/conectividad.service';
 import { PagoSimuladoService } from '../../services/pago-simulado.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
-import { tarjetaDePrueba, vencimientoValido } from './tarjeta-prueba';
+import { numeroTarjetaValido, vencimientoValido } from './validacion-tarjeta';
 
 @Component({
   selector: 'app-pago-tarjeta',
@@ -49,7 +49,7 @@ export class PagoTarjetaComponent implements OnInit, OnChanges {
     ],
     numero: ['', Validators.required],
     vencimiento: ['', Validators.required],
-    codigo: ['', [Validators.required, Validators.pattern(/^000$/)]]
+    codigo: ['', [Validators.required, Validators.pattern(/^\d{3,4}$/)]]
   });
   habilitado = false;
   cargandoConfiguracion = true;
@@ -150,16 +150,6 @@ export class PagoTarjetaComponent implements OnInit, OnChanges {
     }
   }
 
-  usarTarjetaPrueba(): void {
-    const ano = String((new Date().getFullYear() + 2) % 100).padStart(2, '0');
-    this.formulario.setValue({
-      titular: 'Persona de prueba',
-      numero: '0000 0000 0000 0000',
-      vencimiento: `12/${ano}`,
-      codigo: '000'
-    });
-  }
-
   confirmar(): void {
     if (this.procesando || this.bloqueado || !this.conectividad.enLinea()) {
       return;
@@ -167,13 +157,16 @@ export class PagoTarjetaComponent implements OnInit, OnChanges {
     if (!this.solicitud) {
       this.formulario.markAllAsTouched();
       const tarjeta = this.formulario.getRawValue();
-      if (
-        this.formulario.invalid ||
-        !tarjetaDePrueba(tarjeta.numero) ||
-        !vencimientoValido(tarjeta.vencimiento)
-      ) {
-        this.error =
-          'Completá los datos de prueba: número 0000 0000 0000 0000, código 000 y un vencimiento válido.';
+      if (this.formulario.invalid || tarjeta.titular.trim().length < 3) {
+        this.error = 'Completá el nombre en la tarjeta y un código de seguridad de 3 o 4 dígitos.';
+        return;
+      }
+      if (!numeroTarjetaValido(tarjeta.numero)) {
+        this.error = 'Ingresá un número de tarjeta de entre 13 y 19 dígitos.';
+        return;
+      }
+      if (!vencimientoValido(tarjeta.vencimiento)) {
+        this.error = 'Ingresá un vencimiento vigente en formato MM/AA, por ejemplo 12/29.';
         return;
       }
       this.solicitud = this.servicio.preparar(

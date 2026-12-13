@@ -101,7 +101,7 @@
               <li [class.anulado]="abono.estado !== 'Confirmado'">
                 <time [attr.datetime]="abono.fechaAbono">{{ abono.fechaAbono | date: 'dd/MM/yyyy HH:mm' }}</time>
                 <div>
-                  <strong>{{ abono.referencia?.startsWith('SIM-') ? 'Pago simulado · sin cobro real' : nombreMetodo(abono.metodoPagoId) }}</strong>
+                  <strong>{{ abono.referencia?.startsWith('SIM-') ? 'Tarjeta · app' : nombreMetodo(abono.metodoPagoId) }}</strong>
                   @if (abono.referencia || abono.ultimosDigitosTarjeta) {
                     <small>
                       {{ abono.referencia ? 'Ref. ' + abono.referencia : '' }}

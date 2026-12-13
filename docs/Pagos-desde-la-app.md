@@ -8,11 +8,15 @@
 - Elegir «Pagar en el hotel» informa el saldo y no registra un abono. Recepción utiliza los controladores existentes de abonos y pagos de pedidos.
 - Pagar por adelantado la reservación no adelanta el check-in, check-out ni la factura de salida. Los cargos posteriores vuelven a aparecer en el saldo.
 
-## Tarjeta de prueba
+## Formulario de tarjeta
 
-El formulario utiliza exclusivamente el número `0000 0000 0000 0000`, código `000` y un vencimiento vigente en formato MM/AA. El botón «Usar tarjeta de prueba» completa un ejemplo.
+El formulario acepta números inventados de 13 a 19 dígitos, con espacios o guiones opcionales, nombre de al menos tres caracteres, código de seguridad de tres o cuatro dígitos y vencimiento vigente en MM/AA o MMAA. Valida el formato, sin exigir un número prefijado ni una marca de tarjeta.
 
-Es una demostración sin cargos bancarios. Los datos del formulario se borran antes de enviar la confirmación y no se transmiten, almacenan ni registran en el servidor. El método interno «Pago simulado» y las referencias `SIM-` permiten distinguir estos movimientos en la auditoría y los reportes.
+No muestra un botón de autocompletado ni mensajes de tarjeta de prueba. Las pantallas usan «Tarjeta», «Pago desde la app» y «Cobros en recepción». Los reportes distinguen los canales con esas etiquetas, también al descargar Excel.
+
+El funcionamiento del proyecto sigue siendo una simulación sin pasarela bancaria. No se transmiten, almacenan ni registran el nombre de la tarjeta, el número, el código o el vencimiento: el formulario se borra antes de confirmar el pago. Los contratos de la API continúan recibiendo solamente recurso, monto esperado e identificador de solicitud.
+
+El método interno «Pago simulado», las referencias SIM- y los eventos de auditoría se conservan para distinguir estos movimientos. Los registros históricos no se reescriben. Los filtros financieros mantienen su clasificación y los pagos desde app se incluyen al seleccionar su opción en el reporte.
 
 ## Instalación del backend
 
@@ -30,6 +34,13 @@ Las cuentas se consultan directamente mediante GET `/api/Pago/reservacion/{id}/c
 
 ## Verificación
 
-Desde `Hotel.Mobil`, ejecutar `npm run test:pagos` y `npm run build:web`. Las pruebas cubren tarjeta ficticia, recepción sin abono, anticipo, saldo completo, reintentos, doble clic, cambio de recurso y formato de importes.
+Desde `Hotel.Mobil`, ejecutar `npm run test:pagos` y `npm run build:web`. Las pruebas cubren formato de tarjeta, recepción sin abono, anticipo, saldo completo, reintentos, doble clic, cambio de recurso y formato de importes.
 
 También se verificaron contra una base temporal aislada: permisos, propiedad, saldo cambiado, app y recepción simultáneas, solicitud repetida, pedido con abonos previos, factura y cancelación concurrente. En navegador se comprobaron los tamaños de 320, 390 y 1280 píxeles y una respuesta perdida después de registrar el pago.
+
+
+## Verificación del formulario actualizado
+
+Se verificaron 13 pruebas del formulario y 22 de sesión. En una base temporal aislada pasaron 77 comprobaciones SQL/API, incluyendo clasificación y etiquetas de los reportes. El recorrido de navegador utilizó el número inventado 1122334455667788, vencimiento 1229 y código 428: anticipo, saldo, respuesta perdida con reintento sin duplicar y pedido independiente con factura. Se revisaron anchos de 320, 390 y 1280 píxeles. La captura de solicitudes confirmó que no se enviaron los campos de tarjeta.
+
+La web de empleados informó 283 pruebas correctas; su ejecutor permaneció abierto después del resultado y se cerraron únicamente los procesos de esa ejecución. La compilación de producción se completó por separado. La API y ambas webs fueron publicadas conservando la configuración privada de IIS y se comprobaron sus respuestas.

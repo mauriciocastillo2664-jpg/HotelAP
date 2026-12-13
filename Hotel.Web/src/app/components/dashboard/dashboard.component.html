@@ -55,14 +55,14 @@
         <p>{{ actual.pedidosConDemora }} superaron su hora prevista.</p>
       </article>
       <article>
-        <h3>Cobros registrados hoy</h3>
+        <h3>Cobros en recepción hoy</h3>
         <strong>{{ actual.cobrosRegistradosHoy | colones }}</strong>
-        <p>Abonos confirmados. Excluye pagos simulados y reversados.</p>
+        <p>Abonos confirmados por el personal. Excluye reversados.</p>
       </article>
       <article>
-        <h3>Pagos simulados hoy</h3>
+        <h3>Pagos desde la app hoy</h3>
         <strong>{{ actual.cobrosSimuladosHoy | colones }}</strong>
-        <p>Demostraciones; no representan dinero recibido.</p>
+        <p>Abonos confirmados desde la aplicación.</p>
       </article>
       <article>
         <h3>Saldo pendiente actual</h3>

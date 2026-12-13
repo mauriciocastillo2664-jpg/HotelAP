@@ -149,7 +149,7 @@ public class ReportesLN : BaseLN<ReportesLN>, IReportesLN
                 NumeroFactura = registro.NumeroFactura,
                 AbonoId = registro.AbonoId,
                 FechaAbono = registro.FechaAbono,
-                MetodoPago = registro.MetodoPago,
+                MetodoPago = registro.MetodoPago == "Pago simulado" ? "Tarjeta (app)" : registro.MetodoPago,
                 Referencia = registro.Referencia,
                 UltimosDigitosTarjeta = registro.UltimosDigitosTarjeta,
                 Monto = registro.Monto,
@@ -312,7 +312,7 @@ public class ReportesLN : BaseLN<ReportesLN>, IReportesLN
             {
                 Anio = registro.Anio,
                 Mes = registro.Mes,
-                MetodoPago = registro.MetodoPago,
+                MetodoPago = registro.MetodoPago == "Pago simulado" ? "Tarjeta (app)" : registro.MetodoPago,
                 Origen = registro.Origen,
                 Total = registro.Total
             })
