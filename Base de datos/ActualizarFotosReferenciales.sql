@@ -1,4 +1,7 @@
-﻿SET QUOTED_IDENTIFIER ON;
+﻿SET ANSI_NULLS ON;
+GO
+
+SET QUOTED_IDENTIFIER ON;
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 UPDATE dbo.HabitacionFotos SET Url = N'/assets/habitaciones/referenciales/simple.png', Descripcion = N'Imagen referencial de habitación' WHERE Url = N'/assets/habitaciones/simple.jpg';

@@ -1,4 +1,7 @@
-﻿SET QUOTED_IDENTIFIER ON;   -- necesario para los índices filtrados
+﻿SET ANSI_NULLS ON;
+GO
+
+SET QUOTED_IDENTIFIER ON;   -- necesario para los índices filtrados
 GO
 
 CREATE DATABASE HotelBD;

@@ -18,6 +18,8 @@ Los documentos se guardan únicamente donde corresponden, en el registro de hué
 
 Respaldar HotelBD y aplicar Base de datos/RegistroHuespedes.sql después de las migraciones anteriores. El esquema principal incluye este bloque para instalaciones nuevas. Publicar API y ambas webs juntas, y actualizar el APK.
 
+Si la base se actualizó con versiones anteriores de los scripts, aplicar también `Base de datos/CorregirOpcionesProcedimientos.sql`. Ver [corrección de publicación SQL](Correccion-publicacion-sql.md).
+
 El nuevo check-in requiere identidadVerificada y versionHuespedes. La web actualizada los envía después de completar y revisar la lista. Las pantallas antiguas de recepción deben actualizarse; los endpoints anteriores de consulta se conservan.
 
 ## Contratos

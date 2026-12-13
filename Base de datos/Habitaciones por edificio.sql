@@ -1,4 +1,8 @@
-﻿-- borra las habitaciones de prueba sin edificio y agrega las nuevas por edificio
+﻿SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
+
+-- borra las habitaciones de prueba sin edificio y agrega las nuevas por edificio
 USE HotelBD;
 GO
 SET XACT_ABORT ON;

@@ -1,4 +1,8 @@
-﻿USE HotelBD;
+﻿SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
+
+USE HotelBD;
 GO
 IF COL_LENGTH(N'dbo.Reservaciones', N'TodoIncluido') IS NULL
     ALTER TABLE dbo.Reservaciones ADD TodoIncluido BIT NOT NULL DEFAULT 0;

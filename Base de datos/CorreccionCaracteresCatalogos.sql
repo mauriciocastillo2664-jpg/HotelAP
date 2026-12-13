@@ -1,4 +1,8 @@
-﻿SET XACT_ABORT ON;
+﻿SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
+
+SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 
 -- Reparar únicamente textos dañados conocidos del catálogo original.

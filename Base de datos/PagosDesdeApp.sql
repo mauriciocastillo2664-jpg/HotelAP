@@ -1,4 +1,8 @@
-﻿USE HotelBD;
+﻿SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
+
+USE HotelBD;
 GO
 CREATE OR ALTER PROCEDURE dbo.sp_PagarPedido
     @PedidoId INT,

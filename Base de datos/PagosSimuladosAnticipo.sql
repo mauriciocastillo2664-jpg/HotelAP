@@ -1,3 +1,6 @@
+﻿SET ANSI_NULLS ON;
+GO
+
 SET QUOTED_IDENTIFIER ON;
 GO
 IF NOT EXISTS (SELECT 1 FROM dbo.MetodosPago WHERE Nombre=N'Pago simulado')
