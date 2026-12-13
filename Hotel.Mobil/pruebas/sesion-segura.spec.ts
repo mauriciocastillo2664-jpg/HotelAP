@@ -13,6 +13,7 @@ import {
 } from '../src/app/services/almacen-sesion-segura.service';
 import { AutenticacionService } from '../src/app/services/autenticacion.service';
 import { ISesionAutenticada } from '../src/app/models/autenticacion';
+import { mensajeErrorApi, mensajeErrorInicioSesion } from '../src/app/services/respuesta-api';
 
 environment.apiUrl = 'https://hotel.example.invalid/api';
 const fechaFutura = () => new Date(Date.now() + 86400000).toISOString();
@@ -380,4 +381,42 @@ test('un fallo temporal de renovación no cierra una sesión activa en memoria',
   await assert.rejects(firstValueFrom(p.auth.renovarSesion()));
   assert.equal(p.auth.autenticado(), true);
   assert.ok(p.disco());
+});
+
+
+test('un rechazo de login explica las credenciales y el posible bloqueo, no una sesión vencida', () => {
+  for (const error of [
+    new HttpErrorResponse({ status: 401 }),
+    new HttpErrorResponse({ status: 401, error: { error: 'Credenciales rechazadas.' } })
+  ]) {
+    const mensaje = mensajeErrorInicioSesion(error);
+    assert.match(mensaje, /bloqueada/);
+    assert.doesNotMatch(mensaje, /Tu sesión terminó/);
+  }
+  assert.match(mensajeErrorInicioSesion(new HttpErrorResponse({
+    status: 401, error: { error: 'Credenciales rechazadas.' }
+  })), /Credenciales rechazadas/);
+  assert.match(mensajeErrorApi(errorHttp(401), 'Alternativa'), /Tu sesión terminó/);
+});
+
+test('el login distingue un rechazo de credenciales de conexión, permisos y límite de solicitudes', () => {
+  assert.match(mensajeErrorInicioSesion(errorHttp(0)), /conectar con el servidor/);
+  assert.match(mensajeErrorInicioSesion(errorHttp(403)), /permiso/);
+  assert.match(mensajeErrorInicioSesion(errorHttp(429)), /demasiadas solicitudes/);
+  assert.match(mensajeErrorInicioSesion(errorHttp(500)), /No pudimos ingresar/);
+});
+
+test('se puede ingresar de nuevo después de salir o de un intento rechazado', async () => {
+  const p = preparar();
+  await firstValueFrom(p.auth.login('prueba', 'contraseña de prueba'));
+  await firstValueFrom(p.auth.cerrarSesion());
+  assert.equal(p.auth.autenticado(), false);
+  p.responder(() => throwError(() => errorHttp(401)));
+  await assert.rejects(firstValueFrom(p.auth.login('prueba', 'incorrecta')));
+  assert.equal(p.auth.autenticado(), false);
+  p.responder(() => of(respuesta(sesion('c'))));
+  await firstValueFrom(p.auth.login('prueba', 'contraseña de prueba'));
+  assert.equal(p.auth.autenticado(), true);
+  assert.equal(p.auth.obtenerAccessToken(), sesion('c').accessToken);
+  assert.equal(JSON.parse(p.disco()!).refreshToken, token('c'));
 });

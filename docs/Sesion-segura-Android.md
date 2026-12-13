@@ -77,3 +77,14 @@ No utiliza cuentas ni contraseñas. Permite comprobar el certificado desde Andro
 - [AtomicFile](https://developer.android.com/reference/android/util/AtomicFile)
 
 - [Certificados de desarrollo específicos de Android](https://developer.android.com/privacy-and-security/security-config)
+
+
+## Rechazo de acceso y bloqueo por intentos fallidos
+
+Un rechazo 401 del endpoint de login se muestra como un problema de acceso, conservando el mensaje de la API y una indicación para revisar con recepción si hubo bloqueo. No se presenta como una sesión vencida. Los 401 de las operaciones privadas siguen indicando que la sesión terminó cuando corresponde.
+
+El bloqueo por intentos fallidos permanece activo en el servidor. Llegar al máximo configurado bloquea la cuenta y revoca sus sesiones; escribir luego la contraseña correcta no la desbloquea. Un administrador debe revisar la cuenta en Administración → Usuarios y cambiarla a Activo. El procedimiento existente reinicia los intentos y registra la operación en auditoría. No se necesita cambiar la contraseña para desbloquearla.
+
+La recuperación por correo no desbloquea cuentas bloqueadas en la implementación actual: primero debe revisarlas el administrador. La app no informa si una cuenta existe a partir del identificador ingresado.
+
+Se agregaron pruebas de mensaje de login, errores de conexión y límites, y del recorrido iniciar sesión → salir → intento rechazado → nuevo inicio correcto. Las 22 pruebas de sesión pasan. El desbloqueo puntual de soporte se registra en auditoría sin incluir contraseña ni documentos.

@@ -39,3 +39,19 @@ export function mensajeErrorApi(error: unknown, alternativa: string): string {
   }
   return alternativa;
 }
+
+// Un 401 al ingresar rechaza las credenciales; no describe una sesión vencida.
+export function mensajeErrorInicioSesion(error: unknown): string {
+  if (error instanceof HttpErrorResponse && error.status === 401) {
+    const detalle = error.error?.error;
+    const mensaje = typeof detalle === 'string' && detalle.trim().length > 0
+      ? detalle.trim()
+      : 'No pudimos iniciar sesión. Revisá el usuario y la contraseña.';
+    return `${mensaje} Si hiciste varios intentos fallidos, pedí a recepción que revise si tu cuenta está bloqueada.`;
+  }
+
+  return mensajeErrorApi(
+    error,
+    'No pudimos ingresar. Revisá tus datos y la conexión con el servidor.'
+  );
+}

@@ -5,7 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { IonContent } from '@ionic/angular/standalone';
 import { AutenticacionService } from '../../services/autenticacion.service';
-import { mensajeErrorApi } from '../../services/respuesta-api';
+import { mensajeErrorInicioSesion } from '../../services/respuesta-api';
 
 @Component({
   standalone: true,
@@ -50,7 +50,7 @@ export class LoginComponent {
         void this.router.navigateByUrl('/inicio');
       },
       error: error => {
-        this.error = mensajeErrorApi(error, 'No pudimos ingresar. Revisá tus datos y la conexión con el servidor.');
+        this.error = mensajeErrorInicioSesion(error);
       }
     });
   }
