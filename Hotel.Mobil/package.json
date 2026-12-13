@@ -8,7 +8,8 @@
     "build:web": "ng build --base-href=/Hotel.Mobil/",
     "android:sync": "npm run build && cap sync android",
     "android:open": "cap open android",
-    "test:sesion": "node pruebas/ejecutar-sesion.cjs"
+    "test:sesion": "node pruebas/ejecutar-sesion.cjs",
+    "test:pagos": "node pruebas/ejecutar-pagos.cjs"
   },
   "dependencies": {
     "@angular/common": "^20.0.0",

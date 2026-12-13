@@ -36,4 +36,25 @@ public class PagoSimuladoController : ControllerBase
         var resultado = await _pagos.PagarAnticipoAsync(datos, usuarioId, cancellationToken);
         return StatusCode(resultado.EstadoHttp, resultado);
     }
+    [HttpPost("saldo")]
+    public async Task<IActionResult> PagarSaldo([FromBody] TPagoSimulado datos, CancellationToken cancellationToken)
+    {
+        if (!int.TryParse(User.FindFirst("sub")?.Value, out int usuarioId))
+        {
+            return Unauthorized();
+        }
+        var resultado = await _pagos.PagarSaldoAsync(datos, usuarioId, cancellationToken);
+        return StatusCode(resultado.EstadoHttp, resultado);
+    }
+
+    [HttpPost("pedido")]
+    public async Task<IActionResult> PagarPedido([FromBody] TPagoPedidoSimulado datos, CancellationToken cancellationToken)
+    {
+        if (!int.TryParse(User.FindFirst("sub")?.Value, out int usuarioId))
+        {
+            return Unauthorized();
+        }
+        var resultado = await _pagos.PagarPedidoAsync(datos, usuarioId, cancellationToken);
+        return StatusCode(resultado.EstadoHttp, resultado);
+    }
 }

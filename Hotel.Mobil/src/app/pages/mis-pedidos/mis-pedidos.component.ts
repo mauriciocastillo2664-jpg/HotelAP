@@ -1,9 +1,11 @@
+import { PagoTarjetaComponent } from '../../components/pago-tarjeta/pago-tarjeta.component';
+import { IComprobantePagoSimulado } from '../../models/pago-simulado';
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Observable, catchError, finalize, forkJoin, map, of, switchMap } from 'rxjs';
-import { IFactura } from '../../models/finanzas';
+import { IFactura, IPago } from '../../models/finanzas';
 import { GRUPOS_PEDIDO, GrupoPedido, compararFechasDesc, grupoPedido, nombresPlatillos, pasosPedido } from '../../models/huesped';
 import { IReservacion } from '../../models/reservacion';
 import {
@@ -33,7 +35,7 @@ interface ILineaPedido {
 @Component({
   selector: 'app-mis-pedidos',
   standalone: true,
-  imports: [DatePipe, ColonesPipe, RouterLink],
+  imports: [DatePipe, ColonesPipe, RouterLink, PagoTarjetaComponent],
   templateUrl: './mis-pedidos.component.html',
   styleUrls: ['../compartido/pantalla.css', './mis-pedidos.component.css']
 })
@@ -58,6 +60,8 @@ export class MisPedidosComponent implements OnInit {
   actualizado: Date | null = null;
 
   seleccionado: IPedido | null = null;
+  pagoPedido: IPago | null = null;
+  pagando = false;
   lineas: ILineaPedido[] = [];
   pasos: IPasoPedido[] = [];
   fechaCancelacion: string | null = null;
@@ -71,7 +75,7 @@ export class MisPedidosComponent implements OnInit {
   mensaje = '';
 
   get ocupado(): boolean {
-    return this.guardando || this.cargandoDetalle;
+    return this.guardando || this.pagando || this.cargandoDetalle;
   }
 
   get visibles(): IPedido[] {
@@ -83,7 +87,8 @@ export class MisPedidosComponent implements OnInit {
   }
 
   get cancelable(): boolean {
-    return !!this.seleccionado && ESTADOS_MODIFICABLES.includes(this.seleccionado.estadoPedidoId);
+    return !!this.seleccionado && !this.facturaPedido(this.seleccionado) && !this.pagoPedido?.facturaId
+      && ESTADOS_MODIFICABLES.includes(this.seleccionado.estadoPedidoId);
   }
 
   get lineasSinNombre(): boolean {
@@ -157,7 +162,7 @@ export class MisPedidosComponent implements OnInit {
     if (this.facturaPedido(pedido)) {
       return 'Pagado';
     }
-    return pedido.cargoAhabitacion ? 'Cargado a tu habitación' : 'Se paga al recibirlo';
+    return pedido.cargoAhabitacion ? 'Cargado a tu habitación' : 'Pendiente de pago';
   }
 
   seleccionar(id: number): void {
@@ -166,11 +171,13 @@ export class MisPedidosComponent implements OnInit {
     }
     this.error = '';
     this.mensaje = '';
+    this.pagoPedido = null;
     this.confirmandoCancelacion = false;
     this.cargandoDetalle = true;
     this.restaurante.obtenerPedido(id).pipe(
       switchMap(pedido => forkJoin({
         pedido: of(pedido),
+        pago: pedido.cargoAhabitacion ? of(null) : this.finanzas.obtenerPagoPedido(id).pipe(catchError(() => of(null))),
         detalles: this.restaurante.listarDetalles(id),
         historial: this.restaurante.listarHistorial(id).pipe(catchError(() => of<IHistorialPedido[]>([])))
       })),
@@ -178,7 +185,8 @@ export class MisPedidosComponent implements OnInit {
       takeUntilDestroyed(this.destruir),
       finalize(() => this.cargandoDetalle = false)
     ).subscribe({
-      next: ({ pedido, detalles, historial, nombres }) => {
+      next: ({ pedido, pago, detalles, historial, nombres }) => {
+        this.pagoPedido = pago;
         this.mostrarDetalle(pedido, detalles, historial, nombres);
         setTimeout(() => document.getElementById('pedido-titulo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
       },
@@ -187,15 +195,36 @@ export class MisPedidosComponent implements OnInit {
   }
 
   cerrarDetalle(): void {
-    if (this.guardando) {
+    if (this.guardando || this.pagando) {
       return;
     }
+    this.pagoPedido = null;
     this.seleccionado = null;
     this.lineas = [];
     this.pasos = [];
     this.confirmandoCancelacion = false;
     this.error = '';
     this.mensaje = '';
+  }
+
+  get saldoPedido(): number {
+    const pago = this.pagoPedido;
+    return pago ? Math.max(0, pago.saldo ?? pago.montoTotal - pago.totalAbonado) : 0;
+  }
+
+  pagoRegistrado(comprobante: IComprobantePagoSimulado): void {
+    this.pagando = false;
+    if (comprobante.pedidoId) {
+      this.seleccionar(comprobante.pedidoId);
+      this.cargar();
+      this.mensaje = 'Tu pago quedó registrado y la factura está disponible.';
+    }
+  }
+
+  actualizarCuenta(): void {
+    if (this.seleccionado) {
+      this.seleccionar(this.seleccionado.id);
+    }
   }
 
   pedirCancelacion(): void {

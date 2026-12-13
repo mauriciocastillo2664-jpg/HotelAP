@@ -194,7 +194,8 @@ legend {
   }
 }
 @media (max-width: 700px) {
-  .catalogo-cabecera, .resumen-busqueda {
+  .catalogo-cabecera,
+  .resumen-busqueda {
     align-items: start;
     flex-direction: column;
   }
@@ -206,7 +207,8 @@ legend {
   }
 }
 @media (max-width: 480px) {
-  .habitaciones-grid, .campos-filtros {
+  .habitaciones-grid,
+  .campos-filtros {
     grid-template-columns: 1fr;
   }
   .dialogo-habitacion {
@@ -215,4 +217,16 @@ legend {
   .detalle-cabecera h2 {
     font-size: 19px;
   }
+}
+
+.precio strong {
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  font-size: clamp(20px, 5.5vw, 25px);
+}
+.costo-estadia {
+  overflow-wrap: anywhere;
 }

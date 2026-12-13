@@ -20,10 +20,15 @@ export class FinanzasService {
       .pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
-  /** La API lista los pagos por cliente (del más reciente al más antiguo); se busca el de la reservación. */
-  obtenerPagoReservacion(clienteId: number, reservacionId: number): Observable<IPago | null> {
-    return this.listarPagosCliente(clienteId)
-      .pipe(map(pagos => pagos.find(pago => pago.reservacionId === reservacionId) ?? null));
+  /** Consulta la cuenta exacta; la API valida la pertenencia al cliente autenticado. */
+  obtenerPagoReservacion(_clienteId: number, reservacionId: number): Observable<IPago | null> {
+    return this.http.get<IRespuesta<IPago>>(`${this.api}/Pago/reservacion/${reservacionId}/cuenta`)
+      .pipe(map(extraerDatos));
+  }
+
+  obtenerPagoPedido(pedidoId: number): Observable<IPago> {
+    return this.http.get<IRespuesta<IPago>>(`${this.api}/Pago/pedido/${pedidoId}/cuenta`)
+      .pipe(map(extraerDatos));
   }
 
   listarAbonos(pagoId: number): Observable<IAbono[]> {

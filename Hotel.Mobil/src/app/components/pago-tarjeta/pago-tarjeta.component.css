@@ -1,0 +1,91 @@
+.pago {
+  margin: 24px 0;
+  padding: 22px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  min-width: 0;
+}
+h3,
+h4 {
+  margin-top: 0;
+}
+p {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.acciones,
+.campos-cortos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.acciones button {
+  flex: 1 1 180px;
+}
+form {
+  display: grid;
+  gap: 16px;
+  max-width: 520px;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.campos-cortos label {
+  flex: 1 1 140px;
+}
+input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: white;
+  color: var(--color-text);
+}
+.secundario {
+  border: 1px solid var(--color-primary);
+  background: transparent;
+  color: var(--color-primary);
+}
+.opciones-monto {
+  border: 0;
+  padding: 0;
+  margin-bottom: 20px;
+}
+.opciones-monto label {
+  flex-direction: row;
+  align-items: center;
+  line-height: 1.6;
+  margin: 12px 0;
+}
+.opciones-monto input {
+  width: 20px;
+  flex: 0 0 20px;
+}
+.importe {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.ayuda {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+.volver {
+  margin-top: 16px;
+}
+.error {
+  padding: 12px;
+  background: #fff0eb;
+  border-radius: 8px;
+  color: #7c2823;
+}
+@media (max-width: 480px) {
+  .pago {
+    padding: 16px;
+  }
+}

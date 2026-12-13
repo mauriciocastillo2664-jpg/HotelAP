@@ -1,12 +1,19 @@
+export type TipoPagoAplicacion = 'anticipo' | 'saldo' | 'pedido';
+
 export interface IPagoSimulado {
-  reservacionId: number;
+  tipo: TipoPagoAplicacion;
+  reservacionId?: number;
+  pedidoId?: number;
   solicitudId: string;
   montoEsperado: number;
 }
 
 export interface IComprobantePagoSimulado {
   abonoId: number;
+  pagoId: number;
   reservacionId: number;
+  pedidoId: number | null;
+  facturaId: number | null;
   monto: number;
   totalAbonado: number;
   saldo: number;

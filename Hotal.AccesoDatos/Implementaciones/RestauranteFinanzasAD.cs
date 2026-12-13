@@ -29,7 +29,12 @@ public class RestauranteFinanzasAD : IRestauranteFinanzasAD
         int estado = 400;
         string mensaje = "La operación no cumple las reglas del estado actual. Revise los datos enviados.";
 
-        if (numero == 50002)
+        if (numero == 1205)
+        {
+            estado = 409;
+            mensaje = "Otra operación cambió la cuenta. Actualice el saldo antes de volver a pagar.";
+        }
+        else if (numero == 50002)
         {
             estado = 409;
             mensaje = "La operación ya fue registrada o sus datos únicos están en uso.";
@@ -74,7 +79,7 @@ public class RestauranteFinanzasAD : IRestauranteFinanzasAD
                 Data = Convert.ToInt32(identificador)
             };
         }
-        catch (SqlException exception) when (exception.Number is >= 50001 and <= 50004)
+        catch (SqlException exception) when (exception.Number is >= 50001 and <= 50004 or 1205)
         {
             return ErrorDeNegocio<int>(exception.Number);
         }
@@ -102,7 +107,7 @@ public class RestauranteFinanzasAD : IRestauranteFinanzasAD
                 Data = true
             };
         }
-        catch (SqlException exception) when (exception.Number is >= 50001 and <= 50004)
+        catch (SqlException exception) when (exception.Number is >= 50001 and <= 50004 or 1205)
         {
             return ErrorDeNegocio<bool>(exception.Number);
         }
@@ -130,7 +135,7 @@ public class RestauranteFinanzasAD : IRestauranteFinanzasAD
                 Data = true
             };
         }
-        catch (SqlException exception) when (exception.Number is >= 50001 and <= 50004)
+        catch (SqlException exception) when (exception.Number is >= 50001 and <= 50004 or 1205)
         {
             return ErrorDeNegocio<bool>(exception.Number);
         }
@@ -160,7 +165,7 @@ public class RestauranteFinanzasAD : IRestauranteFinanzasAD
                 Data = Convert.ToInt32(identificador)
             };
         }
-        catch (SqlException exception) when (exception.Number is >= 50001 and <= 50004)
+        catch (SqlException exception) when (exception.Number is >= 50001 and <= 50004 or 1205)
         {
             return ErrorDeNegocio<int>(exception.Number);
         }
@@ -194,7 +199,7 @@ public class RestauranteFinanzasAD : IRestauranteFinanzasAD
                 Data = true
             };
         }
-        catch (SqlException exception) when (exception.Number is >= 50001 and <= 50004)
+        catch (SqlException exception) when (exception.Number is >= 50001 and <= 50004 or 1205)
         {
             return ErrorDeNegocio<bool>(exception.Number);
         }
@@ -222,7 +227,7 @@ public class RestauranteFinanzasAD : IRestauranteFinanzasAD
                 Data = true
             };
         }
-        catch (SqlException exception) when (exception.Number is >= 50001 and <= 50004)
+        catch (SqlException exception) when (exception.Number is >= 50001 and <= 50004 or 1205)
         {
             return ErrorDeNegocio<bool>(exception.Number);
         }
@@ -258,7 +263,7 @@ public class RestauranteFinanzasAD : IRestauranteFinanzasAD
                 Data = Convert.ToInt32(identificador)
             };
         }
-        catch (SqlException exception) when (exception.Number is >= 50001 and <= 50004)
+        catch (SqlException exception) when (exception.Number is >= 50001 and <= 50004 or 1205)
         {
             return ErrorDeNegocio<int>(exception.Number);
         }
@@ -286,7 +291,7 @@ public class RestauranteFinanzasAD : IRestauranteFinanzasAD
                 Data = true
             };
         }
-        catch (SqlException exception) when (exception.Number is >= 50001 and <= 50004)
+        catch (SqlException exception) when (exception.Number is >= 50001 and <= 50004 or 1205)
         {
             return ErrorDeNegocio<bool>(exception.Number);
         }

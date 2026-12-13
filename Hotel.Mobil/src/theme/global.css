@@ -43,7 +43,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .tarjetas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 .tarjeta { display: block; padding: 28px; background: #fffef9; border: 1px solid #d9dfd7; border-radius: 20px; text-decoration: none; }
 .tarjeta p { line-height: 1.7; color: #576963; }
-.numero { display: inline-grid; place-items: center; width: 42px; height: 42px; background: #eaf1e9; border-radius: 50%; }
+.numero-inicio { display: inline-grid; place-items: center; width: 42px; height: 42px; background: #eaf1e9; border-radius: 50%; }
 .acceso { max-width: 1200px; min-height: 100%; margin: auto; padding: 48px 24px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; }
 .presentacion { border-radius: 28px; background: #163f3a; color: #fffdf5; padding: clamp(30px, 5vw, 70px); }
 .presentacion h1 { font-size: clamp(2.5rem, 5vw, 4.5rem); line-height: 1.1; font-weight: 500; }

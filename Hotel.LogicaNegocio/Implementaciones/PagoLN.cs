@@ -276,6 +276,28 @@ public class PagoLN : BaseLN<PagoLN>, IPagoLN
         };
     }
 
+    public async Task<Respuesta<TPago>> ObtenerPorOrigenAsync(
+        int? reservacionId, int? pedidoId, int usuarioId, CancellationToken cancellationToken = default)
+    {
+        if (reservacionId.HasValue == pedidoId.HasValue || reservacionId <= 0 || pedidoId <= 0)
+        {
+            return Fallar<TPago>("Indique una reservación o un pedido válido.", 400);
+        }
+        var cuenta = await _unidadDeTrabajo.Repositorio<Pago>().Consultar()
+            .Where(p => reservacionId.HasValue ? p.ReservacionId == reservacionId : p.PedidoId == pedidoId)
+            .Select(p => new { p.Id, p.ClienteId })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (cuenta == null)
+        {
+            return Fallar<TPago>("No encontramos la cuenta solicitada.", 404);
+        }
+        if (!await PuedeConsultarClienteAsync(cuenta.ClienteId, usuarioId, cancellationToken))
+        {
+            return Fallar<TPago>("No tiene permiso para consultar esta cuenta.", 403);
+        }
+        return await ObtenerAsync(cuenta.Id, usuarioId, cancellationToken);
+    }
+
     private async Task<bool> PuedeConsultarClienteAsync(
         int? clienteId,
         int usuarioId,

@@ -9,21 +9,21 @@
 <section class="tarjetas" aria-label="Tu estadía">
   @if (autenticacion.tienePermiso('Reservaciones.Propias')) {
     <a class="tarjeta" routerLink="/habitaciones">
-      <span class="numero">01</span><h2>Tu próxima visita</h2>
+      <span class="numero-inicio">01</span><h2>Tu próxima visita</h2>
       <p>Buscá disponibilidad, reservá una habitación y consultá los detalles de tu visita.</p>
       <strong>Buscar habitación y reservar →</strong>
     </a>
   }
   @if (autenticacion.tienePermiso('Pedidos.Propios')) {
     <a class="tarjeta" routerLink="/pedidos">
-      <span class="numero">02</span><h2>Sabores del hotel</h2>
+      <span class="numero-inicio">02</span><h2>Sabores del hotel</h2>
       <p>Consultá el estado de tus pedidos y el historial del restaurante.</p>
       <strong>Ver mis pedidos →</strong>
     </a>
   }
   @if (autenticacion.tienePermiso('Perfil.Propio')) {
     <a class="tarjeta" routerLink="/perfil">
-      <span class="numero">03</span><h2>Todo sobre vos</h2>
+      <span class="numero-inicio">03</span><h2>Todo sobre vos</h2>
       <p>Mantené tus datos al día y administrá la seguridad de tu cuenta.</p>
       <strong>Abrir mi perfil →</strong>
     </a>

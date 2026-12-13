@@ -1,6 +1,5 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { IPagoSimulado } from '../../models/pago-simulado';
-import { PagoSimuladoService } from '../../services/pago-simulado.service';
+import { IComprobantePagoSimulado } from '../../models/pago-simulado';
+import { PagoTarjetaComponent } from '../../components/pago-tarjeta/pago-tarjeta.component';
 import { ConectividadService } from '../../services/conectividad.service';
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
@@ -57,7 +56,7 @@ interface IDetalleReservacion {
 @Component({
   selector: 'app-mis-reservaciones',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, ColonesPipe],
+  imports: [ReactiveFormsModule, DatePipe, ColonesPipe, PagoTarjetaComponent],
   templateUrl: './mis-reservaciones.component.html',
   styleUrls: ['../compartido/pantalla.css', './mis-reservaciones.component.css']
 })
@@ -65,11 +64,8 @@ export class MisReservacionesComponent implements OnInit {
   private readonly servicio = inject(ReservacionService);
   private readonly catalogo = inject(CatalogoHabitacionesService);
   private readonly finanzas = inject(FinanzasService);
-  private readonly pagosSimulados = inject(PagoSimuladoService);
   readonly conectividad = inject(ConectividadService);
-  simulacionHabilitada = false;
-  solicitudPago: IPagoSimulado | null = null;
-  errorPago = '';
+  pagando = false;
   private readonly habitaciones = inject(HabitacionService);
   private readonly autenticacion = inject(AutenticacionService);
   private readonly ruta = inject(ActivatedRoute);
@@ -140,7 +136,7 @@ export class MisReservacionesComponent implements OnInit {
   mensaje = '';
 
   get ocupado(): boolean {
-    return this.guardando || this.cargandoDetalle || this.buscando;
+    return this.guardando || this.pagando || this.cargandoDetalle || this.buscando;
   }
 
   get visibles(): IReservacion[] {
@@ -170,48 +166,29 @@ export class MisReservacionesComponent implements OnInit {
     return Math.max(0, Math.round((reservacion.anticipoRequerido - abonado) * 100) / 100);
   }
 
-  get puedeSimularAnticipo(): boolean {
-    return this.simulacionHabilitada && this.editable && this.detalle?.pago != null
-      && this.seleccionada?.estadoReservacionId === ESTADO_RESERVACION.pendientePago
-      && this.anticipoPendiente > 0;
+  get saldoActual(): number {
+    const pago = this.detalle?.pago;
+    return pago ? Math.max(0, pago.saldo ?? pago.montoTotal - pago.totalAbonado) : 0;
   }
 
-  abrirPagoSimulado(): void {
-    if (!this.seleccionada || !this.puedeSimularAnticipo || this.ocupado) {
-      return;
-    }
-    this.errorPago = '';
-    this.solicitudPago = this.pagosSimulados.preparar(this.seleccionada.id, this.anticipoPendiente);
+  get puedePagar(): boolean {
+    const reservacion = this.seleccionada;
+    return !!reservacion && [1, 2, 3].includes(reservacion.estadoReservacionId)
+      && (reservacion.estadoReservacionId === 3 || reservacion.fechaFin >= this.hoy)
+      && this.saldoActual > 0 && this.detalle?.pago?.facturaId == null;
   }
 
-  confirmarPagoSimulado(): void {
-    const solicitud = this.solicitudPago;
-    if (!solicitud || this.ocupado || !this.conectividad.enLinea()) {
-      return;
+  pagoRegistrado(comprobante: IComprobantePagoSimulado): void {
+    this.pagando = false;
+    this.recargar(comprobante.reservacionId, comprobante.estadoAbono === 'Confirmado'
+      ? 'Tu pago quedó registrado. El saldo de la cuenta está actualizado.'
+      : 'Este pago fue reversado por el personal. Revisá los abonos antes de realizar otro pago.');
+  }
+
+  actualizarCuenta(): void {
+    if (this.seleccionada) {
+      this.recargar(this.seleccionada.id, 'La cuenta se actualizó. Revisá el importe pendiente.');
     }
-    this.guardando = true;
-    this.errorPago = '';
-    this.pagosSimulados.confirmar(solicitud).pipe(
-      takeUntilDestroyed(this.destruir),
-      finalize(() => this.guardando = false)
-    ).subscribe({
-      next: comprobante => {
-        this.pagosSimulados.finalizar(solicitud.reservacionId);
-        this.solicitudPago = null;
-        const mensaje = comprobante.estadoAbono === 'Confirmado'
-          ? 'Anticipo simulado registrado. No se cobró dinero real. Revisá el estado y saldo actualizados.'
-          : 'Este pago simulado ya fue procesado y luego reversado por recepción. Revisá los abonos.';
-        this.recargar(solicitud.reservacionId, mensaje);
-      },
-      error: (error: HttpErrorResponse) => {
-        this.errorPago = mensajeErrorApi(error, 'No pudimos confirmar el resultado. Reintentá esta misma confirmación para evitar duplicados.');
-        if ([400, 403, 404, 409, 503].includes(error.status)) {
-          this.pagosSimulados.finalizar(solicitud.reservacionId);
-          this.solicitudPago = null;
-          this.recargar(solicitud.reservacionId, 'La cuenta se actualizó. Revisá el anticipo antes de intentarlo de nuevo.');
-        }
-      }
-    });
   }
 
   get nochesBusqueda(): number {
@@ -234,10 +211,6 @@ export class MisReservacionesComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.pagosSimulados.configuracion().pipe(takeUntilDestroyed(this.destruir)).subscribe({
-      next: configuracion => this.simulacionHabilitada = configuracion.habilitado,
-      error: () => this.simulacionHabilitada = false
-    });
     if (this.clienteId === null) {
       return;
     }
@@ -344,8 +317,6 @@ export class MisReservacionesComponent implements OnInit {
     if (this.ocupado) {
       return;
     }
-    this.solicitudPago = null;
-    this.errorPago = '';
     this.limpiarAvisos();
     this.accion = null;
     this.factura = null;
@@ -368,11 +339,9 @@ export class MisReservacionesComponent implements OnInit {
   }
 
   cerrarDetalle(): void {
-    if (this.guardando) {
+    if (this.guardando || this.pagando) {
       return;
     }
-    this.solicitudPago = null;
-    this.errorPago = '';
     this.seleccionada = null;
     this.detalle = null;
     this.factura = null;
@@ -630,7 +599,7 @@ export class MisReservacionesComponent implements OnInit {
         this.grupo = 'proximas';
         this.seleccionar(reservacion.id);
         this.mensaje = `¡Listo! Tu reservación ${reservacion.codigo} quedó registrada. `
-          + 'Se confirma al cubrir el anticipo desde recepción o mediante la opción de pago simulado, cuando esté habilitada.';
+          + 'Podés pagar el anticipo o el saldo completo desde la app, o hacerlo en recepción. La reserva se confirma al cubrir el anticipo.';
       },
       error: error => this.errorReserva = this.mensajeCreacion(error)
     });

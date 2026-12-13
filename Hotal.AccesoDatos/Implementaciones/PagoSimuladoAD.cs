@@ -10,6 +10,13 @@ namespace Hotel.AccesoDatos.Implementaciones;
 
 public class PagoSimuladoAD : IPagoSimuladoAD
 {
+    private enum TipoPago
+    {
+        Anticipo,
+        Saldo,
+        Pedido
+    }
+
     private readonly string _cadenaConexion;
 
     public PagoSimuladoAD(HotelContext contexto)
@@ -18,19 +25,39 @@ public class PagoSimuladoAD : IPagoSimuladoAD
             ?? throw new InvalidOperationException("Falta configurar HotelBD.");
     }
 
-    public async Task<Respuesta<TComprobantePagoSimulado>> PagarAnticipoAsync(
-        TPagoSimulado datos,
-        int usuarioId,
-        CancellationToken cancellationToken = default)
+    public Task<Respuesta<TComprobantePagoSimulado>> PagarAnticipoAsync(
+        TPagoSimulado datos, int usuarioId, CancellationToken cancellationToken = default)
     {
-        string referencia = $"SIM-{usuarioId}-{datos.SolicitudId:N}";
+        return RegistrarAsync(datos.ReservacionId, null, datos.SolicitudId, datos.MontoEsperado,
+            TipoPago.Anticipo, usuarioId, cancellationToken);
+    }
+
+    public Task<Respuesta<TComprobantePagoSimulado>> PagarSaldoAsync(
+        TPagoSimulado datos, int usuarioId, CancellationToken cancellationToken = default)
+    {
+        return RegistrarAsync(datos.ReservacionId, null, datos.SolicitudId, datos.MontoEsperado,
+            TipoPago.Saldo, usuarioId, cancellationToken);
+    }
+
+    public Task<Respuesta<TComprobantePagoSimulado>> PagarPedidoAsync(
+        TPagoPedidoSimulado datos, int usuarioId, CancellationToken cancellationToken = default)
+    {
+        return RegistrarAsync(null, datos.PedidoId, datos.SolicitudId, datos.MontoEsperado,
+            TipoPago.Pedido, usuarioId, cancellationToken);
+    }
+
+    private async Task<Respuesta<TComprobantePagoSimulado>> RegistrarAsync(
+        int? reservacionId, int? pedidoId, Guid solicitudId, decimal montoEsperado,
+        TipoPago tipo, int usuarioId, CancellationToken cancellationToken)
+    {
+        // Conserva las referencias del endpoint de anticipo usado por los APK anteriores.
+        string sufijo = tipo == TipoPago.Anticipo ? string.Empty : tipo == TipoPago.Saldo ? "S-" : "P-";
+        string referencia = $"SIM-{usuarioId}-{sufijo}{solicitudId:N}";
         await using var conexion = new SqlConnection(_cadenaConexion);
         await conexion.OpenAsync(cancellationToken);
         await using var transaccion = (SqlTransaction)await conexion.BeginTransactionAsync(cancellationToken);
-
         try
         {
-            // Serializa reintentos de la misma solicitud, incluso desde dos pestañas.
             await using var bloqueo = new SqlCommand("""
                 DECLARE @resultado int;
                 EXEC @resultado = sys.sp_getapplock @Resource=@recurso,
@@ -43,20 +70,20 @@ public class PagoSimuladoAD : IPagoSimuladoAD
                 return Rechazar("El pago sigue en proceso. Reintentá la misma confirmación.", 409);
             }
 
-            // La identidad, el cliente activo y los permisos se vuelven a comprobar dentro de la transacción.
+            // La autorización se comprueba también dentro de la transacción del pago.
             await using var permiso = new SqlCommand("""
                 SELECT COUNT(*) FROM dbo.Usuarios u WITH (HOLDLOCK)
-                INNER JOIN dbo.EstadosUsuario eu ON eu.Id=u.EstadoUsuarioId
-                INNER JOIN dbo.Clientes c WITH (HOLDLOCK) ON c.Id=u.ClienteId
-                INNER JOIN dbo.EstadosUsuario ec ON ec.Id=c.EstadoUsuarioId
+                JOIN dbo.EstadosUsuario eu ON eu.Id=u.EstadoUsuarioId
+                JOIN dbo.Clientes c WITH (HOLDLOCK) ON c.Id=u.ClienteId
+                JOIN dbo.EstadosUsuario ec ON ec.Id=c.EstadoUsuarioId
                 WHERE u.Id=@usuario AND eu.PermiteAcceso=1 AND ec.PermiteAcceso=1
-                    AND EXISTS (
-                        SELECT 1 FROM dbo.UsuarioRoles ur WITH (HOLDLOCK)
-                        INNER JOIN dbo.RolPermisos rp WITH (HOLDLOCK) ON rp.RolId=ur.RolId
-                        INNER JOIN dbo.Permisos p ON p.Id=rp.PermisoId
-                        WHERE ur.UsuarioId=u.Id AND p.Codigo=N'Reservaciones.Propias');
+                    AND EXISTS (SELECT 1 FROM dbo.UsuarioRoles ur WITH (HOLDLOCK)
+                        JOIN dbo.RolPermisos rp WITH (HOLDLOCK) ON rp.RolId=ur.RolId
+                        JOIN dbo.Permisos p ON p.Id=rp.PermisoId
+                        WHERE ur.UsuarioId=u.Id AND p.Codigo=@permiso);
                 """, conexion, transaccion);
             permiso.Parameters.AddWithValue("@usuario", usuarioId);
+            permiso.Parameters.AddWithValue("@permiso", tipo == TipoPago.Pedido ? "Pedidos.Propios" : "Reservaciones.Propias");
             if (Convert.ToInt32(await permiso.ExecuteScalarAsync(cancellationToken)) != 1)
             {
                 return Rechazar("Tu cuenta no está habilitada para esta operación.", 403);
@@ -65,54 +92,76 @@ public class PagoSimuladoAD : IPagoSimuladoAD
             var anterior = await ObtenerComprobanteAsync(conexion, transaccion, referencia, usuarioId, cancellationToken);
             if (anterior != null)
             {
-                if (anterior.ReservacionId != datos.ReservacionId || anterior.Monto != datos.MontoEsperado)
+                if (anterior.ReservacionId != (reservacionId ?? 0) || anterior.PedidoId != pedidoId || anterior.Monto != montoEsperado)
                 {
-                    return Rechazar("La confirmación ya corresponde a otro pago. Actualizá la reservación.", 409);
+                    return Rechazar("La confirmación ya corresponde a otro pago. Actualizá la cuenta.", 409);
                 }
                 await transaccion.CommitAsync(cancellationToken);
                 return new Respuesta<TComprobantePagoSimulado> { Data = anterior };
             }
 
-            // Recepción bloquea esta misma cuenta. El monto se calcula después de tomar el bloqueo.
+            // Todos los canales bloquean primero la cuenta y luego la reserva o el pedido.
             await using var cuenta = new SqlCommand("""
                 SELECT p.Id FROM dbo.Pagos p WITH (UPDLOCK, HOLDLOCK)
-                INNER JOIN dbo.Usuarios u ON u.ClienteId=p.ClienteId
-                WHERE p.ReservacionId=@reservacion AND u.Id=@usuario;
+                JOIN dbo.Usuarios u ON u.ClienteId=p.ClienteId
+                WHERE u.Id=@usuario AND ((@reserva IS NOT NULL AND p.ReservacionId=@reserva)
+                    OR (@pedido IS NOT NULL AND p.PedidoId=@pedido));
                 """, conexion, transaccion);
-            cuenta.Parameters.AddWithValue("@reservacion", datos.ReservacionId);
             cuenta.Parameters.AddWithValue("@usuario", usuarioId);
-            object? pago = await cuenta.ExecuteScalarAsync(cancellationToken);
-            if (pago == null)
+            cuenta.Parameters.Add("@reserva", SqlDbType.Int).Value = (object?)reservacionId ?? DBNull.Value;
+            cuenta.Parameters.Add("@pedido", SqlDbType.Int).Value = (object?)pedidoId ?? DBNull.Value;
+            if (await cuenta.ExecuteScalarAsync(cancellationToken) == null)
             {
-                return Rechazar("No encontramos una cuenta propia para esta reservación.", 404);
+                return Rechazar("No encontramos una cuenta propia para este pago.", 404);
             }
 
-            await using var consultar = new SqlCommand("""
-                SELECT r.EstadoReservacionId, r.AnticipoRequerido-p.TotalAbonado AS Pendiente, p.Saldo
-                FROM dbo.Reservaciones r WITH (UPDLOCK, HOLDLOCK)
-                INNER JOIN dbo.Pagos p ON p.ReservacionId=r.Id
-                INNER JOIN dbo.Usuarios u ON u.ClienteId=r.ClienteId
-                WHERE r.Id=@reservacion AND u.Id=@usuario
-                    AND r.FechaFin >= CONVERT(date, DATEADD(hour,-6,SYSUTCDATETIME()));
-                """, conexion, transaccion);
-            consultar.Parameters.AddWithValue("@reservacion", datos.ReservacionId);
-            consultar.Parameters.AddWithValue("@usuario", usuarioId);
             decimal monto;
-            await using (var lector = await consultar.ExecuteReaderAsync(cancellationToken))
+            bool pendienteAntes = false;
+            string consulta = tipo == TipoPago.Pedido ? """
+                SELECT pr.EstadoPedidoId, p.Saldo, p.Saldo, pr.CargoAHabitacion, p.FacturaId,
+                    p.EstadoPagoId, CONVERT(date,GETDATE()) fechaFin
+                FROM dbo.PedidosRestaurante pr WITH (UPDLOCK, HOLDLOCK)
+                JOIN dbo.Pagos p ON p.PedidoId=pr.Id
+                WHERE pr.Id=@id AND EXISTS(SELECT 1 FROM dbo.Usuarios u WHERE u.Id=@usuario AND u.ClienteId=pr.ClienteId);
+                """ : """
+                SELECT r.EstadoReservacionId, r.AnticipoRequerido-p.TotalAbonado, p.Saldo,
+                    CONVERT(bit,0) cargoHabitacion, p.FacturaId, p.EstadoPagoId, r.FechaFin
+                FROM dbo.Reservaciones r WITH (UPDLOCK, HOLDLOCK)
+                JOIN dbo.Pagos p ON p.ReservacionId=r.Id
+                WHERE r.Id=@id AND EXISTS(SELECT 1 FROM dbo.Usuarios u WHERE u.Id=@usuario AND u.ClienteId=r.ClienteId);
+                """;
+            await using (var consultar = new SqlCommand(consulta, conexion, transaccion))
             {
+                consultar.Parameters.AddWithValue("@id", reservacionId ?? pedidoId!.Value);
+                consultar.Parameters.AddWithValue("@usuario", usuarioId);
+                await using var lector = await consultar.ExecuteReaderAsync(cancellationToken);
                 if (!await lector.ReadAsync(cancellationToken))
                 {
-                    return Rechazar("La reservación ya no admite pagos de anticipo.", 409);
+                    return Rechazar("La cuenta ya no está disponible.", 409);
                 }
-                monto = lector.GetDecimal(1);
-                if (lector.GetInt32(0) != 1 || monto <= 0 || monto > lector.GetDecimal(2))
+                int estado = lector.GetInt32(0);
+                decimal saldo = lector.GetDecimal(2);
+                pendienteAntes = tipo != TipoPago.Pedido && estado == 1;
+                bool cerrada = !lector.IsDBNull(4) || lector.GetInt32(5) == 4 || saldo <= 0;
+                if (tipo == TipoPago.Pedido)
                 {
-                    return Rechazar("El anticipo ya está cubierto o la reservación cambió. Actualizá los datos.", 409);
+                    cerrada |= estado == 7 || lector.GetBoolean(3);
+                }
+                else
+                {
+                    DateTime hoy = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-6)).Date;
+                    cerrada |= estado is not (1 or 2 or 3) || estado != 3 && lector.GetDateTime(6).Date < hoy;
+                    cerrada |= tipo == TipoPago.Anticipo && estado != 1;
+                }
+                monto = tipo == TipoPago.Anticipo ? lector.GetDecimal(1) : saldo;
+                if (cerrada || monto <= 0 || monto > saldo)
+                {
+                    return Rechazar("La cuenta ya está pagada, cerrada o cambió. Actualizá los datos.", 409);
                 }
             }
-            if (monto != datos.MontoEsperado)
+            if (monto != montoEsperado)
             {
-                return Rechazar("El anticipo cambió, posiblemente por un abono de recepción. Actualizá y confirmá el monto nuevo.", 409);
+                return Rechazar("El monto cambió, posiblemente por un pago en recepción. Actualizá y confirmá el importe nuevo.", 409);
             }
 
             await using var metodo = new SqlCommand("""
@@ -122,19 +171,25 @@ public class PagoSimuladoAD : IPagoSimuladoAD
             object? metodoId = await metodo.ExecuteScalarAsync(cancellationToken);
             if (metodoId == null)
             {
-                return Rechazar("Falta configurar el método de pago simulado.", 503);
+                return Rechazar("El pago desde la app todavía no está configurado.", 503);
             }
-
-            // Reutiliza exactamente el registro, los saldos y la confirmación que utiliza recepción.
-            await using var registrar = new SqlCommand("dbo.sp_RegistrarAbono", conexion, transaccion)
+            // Sólo se registran importes e identificadores. Nunca se reciben datos de tarjeta.
+            await using var registrar = new SqlCommand(tipo == TipoPago.Pedido ? "dbo.sp_PagarPedido" : "dbo.sp_RegistrarAbono", conexion, transaccion)
             {
                 CommandType = CommandType.StoredProcedure
             };
-            registrar.Parameters.AddWithValue("@ReservacionId", datos.ReservacionId);
-            var parametroMonto = registrar.Parameters.Add("@Monto", SqlDbType.Decimal);
-            parametroMonto.Precision = 10;
-            parametroMonto.Scale = 2;
-            parametroMonto.Value = monto;
+            if (tipo == TipoPago.Pedido)
+            {
+                registrar.Parameters.AddWithValue("@PedidoId", pedidoId!.Value);
+            }
+            else
+            {
+                registrar.Parameters.AddWithValue("@ReservacionId", reservacionId!.Value);
+                var importe = registrar.Parameters.Add("@Monto", SqlDbType.Decimal);
+                importe.Precision = 10;
+                importe.Scale = 2;
+                importe.Value = monto;
+            }
             registrar.Parameters.AddWithValue("@MetodoPagoId", Convert.ToInt32(metodoId));
             registrar.Parameters.Add("@Referencia", SqlDbType.NVarChar, 100).Value = referencia;
             registrar.Parameters.AddWithValue("@UsuarioId", usuarioId);
@@ -142,42 +197,45 @@ public class PagoSimuladoAD : IPagoSimuladoAD
 
             await using var auditoria = new SqlCommand("""
                 INSERT INTO dbo.Auditoria (UsuarioId, Accion, Entidad, EntidadId, Datos, Resultado, FechaUtc)
-                VALUES (@usuario, N'PagarAnticipoSimulado', N'Reservacion', @reservacion,
-                    N'Demostración sin cobro real', N'Exito', SYSUTCDATETIME());
+                VALUES (@usuario, @accion, @entidad, @id, N'Demostración sin cobro real', N'Exito', SYSUTCDATETIME());
                 """, conexion, transaccion);
             auditoria.Parameters.AddWithValue("@usuario", usuarioId);
-            auditoria.Parameters.AddWithValue("@reservacion", datos.ReservacionId);
+            auditoria.Parameters.AddWithValue("@accion", tipo == TipoPago.Anticipo ? "PagarAnticipoSimulado" : "Pagar" + tipo + "Simulado");
+            auditoria.Parameters.AddWithValue("@entidad", tipo == TipoPago.Pedido ? "Pedido" : "Reservacion");
+            auditoria.Parameters.AddWithValue("@id", reservacionId ?? pedidoId!.Value);
             await auditoria.ExecuteNonQueryAsync(cancellationToken);
 
             var comprobante = await ObtenerComprobanteAsync(conexion, transaccion, referencia, usuarioId, cancellationToken);
-            if (comprobante != null)
+            if (comprobante == null)
             {
-                comprobante.RecienRegistrado = true;
+                return Rechazar("No se pudo comprobar el pago. Reintentá la misma confirmación.", 409);
             }
+            if (comprobante.Monto != montoEsperado)
+            {
+                return Rechazar("El importe se actualizó. Revisá la cuenta antes de confirmar el pago.", 409);
+            }
+            comprobante.RecienRegistrado = true;
+            comprobante.ConfirmoReservacion = pendienteAntes && comprobante.EstadoReservacionId == 2;
             await transaccion.CommitAsync(cancellationToken);
             return new Respuesta<TComprobantePagoSimulado> { Data = comprobante };
         }
-        catch (SqlException error) when (error.Number is >= 50001 and <= 50004 || error.Number == 1205)
+        catch (SqlException error) when (error.Number is >= 50001 and <= 50004 || error.Number is 1205 or 2601 or 2627)
         {
-            return Rechazar("No se pudo registrar el anticipo. Actualizá la cuenta y reintentá la misma confirmación.", 409);
+            return Rechazar("La cuenta cambió mientras se registraba el pago. Actualizá los datos y reintentá.", 409);
         }
-        // Si no se hizo Commit, DisposeAsync revierte todas las escrituras.
     }
 
     private static async Task<TComprobantePagoSimulado?> ObtenerComprobanteAsync(
-        SqlConnection conexion,
-        SqlTransaction transaccion,
-        string referencia,
-        int usuarioId,
-        CancellationToken cancellationToken)
+        SqlConnection conexion, SqlTransaction transaccion, string referencia,
+        int usuarioId, CancellationToken cancellationToken)
     {
         await using var comando = new SqlCommand("""
             SELECT a.Id, p.ReservacionId, a.Monto, p.TotalAbonado, p.Saldo,
-                r.EstadoReservacionId, a.Estado
+                COALESCE(r.EstadoReservacionId,0), a.Estado, p.Id, p.PedidoId, p.FacturaId
             FROM dbo.Abonos a
-            INNER JOIN dbo.Pagos p ON p.Id=a.PagoId
-            INNER JOIN dbo.Reservaciones r ON r.Id=p.ReservacionId
-            INNER JOIN dbo.Usuarios u ON u.ClienteId=r.ClienteId
+            JOIN dbo.Pagos p ON p.Id=a.PagoId
+            LEFT JOIN dbo.Reservaciones r ON r.Id=p.ReservacionId
+            JOIN dbo.Usuarios u ON u.ClienteId=p.ClienteId
             WHERE a.Referencia=@referencia AND a.UsuarioId=@usuario AND u.Id=@usuario;
             """, conexion, transaccion);
         comando.Parameters.AddWithValue("@referencia", referencia);
@@ -190,22 +248,20 @@ public class PagoSimuladoAD : IPagoSimuladoAD
         return new TComprobantePagoSimulado
         {
             AbonoId = lector.GetInt32(0),
-            ReservacionId = lector.GetInt32(1),
+            ReservacionId = lector.IsDBNull(1) ? 0 : lector.GetInt32(1),
             Monto = lector.GetDecimal(2),
             TotalAbonado = lector.GetDecimal(3),
             Saldo = lector.GetDecimal(4),
             EstadoReservacionId = lector.GetInt32(5),
-            EstadoAbono = lector.GetString(6)
+            EstadoAbono = lector.GetString(6),
+            PagoId = lector.GetInt32(7),
+            PedidoId = lector.IsDBNull(8) ? null : lector.GetInt32(8),
+            FacturaId = lector.IsDBNull(9) ? null : lector.GetInt32(9)
         };
     }
 
     private static Respuesta<TComprobantePagoSimulado> Rechazar(string mensaje, int estadoHttp)
     {
-        return new Respuesta<TComprobantePagoSimulado>
-        {
-            Success = false,
-            Error = mensaje,
-            EstadoHttp = estadoHttp
-        };
+        return new Respuesta<TComprobantePagoSimulado> { Success = false, Error = mensaje, EstadoHttp = estadoHttp };
     }
 }

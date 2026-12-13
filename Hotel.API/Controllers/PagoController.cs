@@ -1,4 +1,4 @@
-﻿
+
 using Hotel.Dominio.InterfazLN;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -71,6 +71,28 @@ public class PagoController : ControllerBase
 
 		return StatusCode(resultado.EstadoHttp, resultado);
 	}
+
+    [HttpGet("reservacion/{id:int}/cuenta")]
+    public async Task<IActionResult> CuentaReservacion(int id, CancellationToken cancellationToken)
+    {
+        if (!IntentarObtenerUsuarioId(out int usuarioId))
+        {
+            return Unauthorized();
+        }
+        var resultado = await _pagoLN.ObtenerPorOrigenAsync(id, null, usuarioId, cancellationToken);
+        return StatusCode(resultado.EstadoHttp, resultado);
+    }
+
+    [HttpGet("pedido/{id:int}/cuenta")]
+    public async Task<IActionResult> CuentaPedido(int id, CancellationToken cancellationToken)
+    {
+        if (!IntentarObtenerUsuarioId(out int usuarioId))
+        {
+            return Unauthorized();
+        }
+        var resultado = await _pagoLN.ObtenerPorOrigenAsync(null, id, usuarioId, cancellationToken);
+        return StatusCode(resultado.EstadoHttp, resultado);
+    }
 
 	private bool IntentarObtenerUsuarioId(out int usuarioId)
 	{

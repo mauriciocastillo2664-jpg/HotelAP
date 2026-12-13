@@ -168,7 +168,9 @@ fieldset {
   background: var(--color-surface);
   font-size: 13px;
   cursor: pointer;
-  transition: background-color .15s ease, border-color .15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .filtro span {
@@ -216,10 +218,6 @@ tr.inactive td {
   background: var(--color-background);
 }
 
-
-
-
-
 .confirmation {
   margin: 16px 0;
   padding: 20px;
@@ -263,10 +261,6 @@ tr.inactive td {
 .detail-section > .help {
   margin-bottom: 16px;
 }
-
-
-
-
 
 .historial {
   margin: 0;
@@ -422,7 +416,6 @@ tr.inactive td {
   color: var(--color-muted);
   font-size: 12px;
 }
-
 
 @media (max-width: 700px) {
   .page-actions,
@@ -597,7 +590,7 @@ td a {
 .codigo-acceso strong {
   color: var(--color-dark);
   font-size: 40px;
-  letter-spacing: .3em;
+  letter-spacing: 0.3em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -806,4 +799,27 @@ td a {
 /* Los campos de una misma fila no se estiran cuando el vecino es más alto (por ejemplo, con atajos). */
 .form-grid > .field {
   align-content: start;
+}
+
+/* Los importes pueden ocupar otra línea en pantallas pequeñas. */
+.montos > div {
+  flex-wrap: wrap;
+}
+.montos dt {
+  flex: 1 1 130px;
+  min-width: 0;
+}
+.montos dd {
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
+  line-height: 1.5;
+}
+.numero {
+  min-width: 0;
+  width: auto;
+  height: auto;
 }

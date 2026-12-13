@@ -22,4 +22,6 @@ public interface IPagoLN
         int reservacionId,
         int usuarioId,
         CancellationToken cancellationToken = default);
+    Task<Respuesta<TPago>> ObtenerPorOrigenAsync(int? reservacionId, int? pedidoId,
+        int usuarioId, CancellationToken cancellationToken = default);
 }

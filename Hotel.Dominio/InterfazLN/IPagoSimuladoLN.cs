@@ -10,4 +10,9 @@ public interface IPagoSimuladoLN
         TPagoSimulado datos,
         int usuarioId,
         CancellationToken cancellationToken = default);
+    Task<Respuesta<TComprobantePagoSimulado>> PagarSaldoAsync(
+        TPagoSimulado datos, int usuarioId, CancellationToken cancellationToken = default);
+
+    Task<Respuesta<TComprobantePagoSimulado>> PagarPedidoAsync(
+        TPagoPedidoSimulado datos, int usuarioId, CancellationToken cancellationToken = default);
 }

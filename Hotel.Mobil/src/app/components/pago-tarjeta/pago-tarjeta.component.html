@@ -1,0 +1,182 @@
+<section
+  class="pago"
+  aria-labelledby="pago-titulo"
+  [attr.aria-busy]="procesando"
+>
+  <h3 id="pago-titulo">Elegí cómo pagar</h3>
+  <p>Podés pagar desde la app o hacerlo con el personal del hotel.</p>
+  @if (pantalla === 'opciones') {
+    <div class="acciones">
+      <button
+        type="button"
+        (click)="abrirTarjeta()"
+        [disabled]="
+          !habilitado ||
+          cargandoConfiguracion ||
+          bloqueado ||
+          procesando ||
+          !conectividad.enLinea()
+        "
+      >
+        Pagar en la app
+      </button>
+      <button
+        type="button"
+        class="secundario"
+        (click)="elegirRecepcion()"
+        [disabled]="bloqueado || procesando"
+      >
+        Pagar en el hotel
+      </button>
+    </div>
+    @if (!cargandoConfiguracion && !habilitado) {
+      <p>
+        El pago desde la app no está disponible por el momento. Podés pagar en
+        recepción.
+      </p>
+    }
+  }
+  @if (pantalla === 'recepcion') {
+    <h4>Pago en el hotel</h4>
+    <p>
+      Indicá el código de tu reservación o el número de pedido al personal. Tu
+      saldo actual es <strong>{{ saldo | colones }}</strong
+      >.
+    </p>
+    @if (anticipo > 0) {
+      <p>
+        Para confirmar la reservación necesitás cubrir el anticipo de
+        <strong>{{ anticipo | colones }}</strong
+        >.
+      </p>
+    }
+    <p>No se registró ningún pago al elegir esta opción.</p>
+    <button type="button" class="secundario" (click)="volver()">
+      Cambiar forma de pago
+    </button>
+  }
+  @if (pantalla === 'tarjeta') {
+    <h4>Pagar con tarjeta</h4>
+    @if (!pedidoId && anticipo > 0 && anticipo < saldo && !solicitud) {
+      <fieldset class="opciones-monto">
+        <legend>¿Cuánto querés pagar?</legend>
+        <label
+          ><input
+            type="radio"
+            name="importe-pago"
+            [checked]="tipo === 'anticipo'"
+            (change)="cambiarTipo('anticipo')"
+            [disabled]="procesando || bloqueado"
+          />Anticipo: {{ anticipo | colones }}</label
+        >
+        <label
+          ><input
+            type="radio"
+            name="importe-pago"
+            [checked]="tipo === 'saldo'"
+            (change)="cambiarTipo('saldo')"
+            [disabled]="procesando || bloqueado"
+          />Saldo completo: {{ saldo | colones }}</label
+        >
+      </fieldset>
+    }
+    <p class="importe">
+      {{
+        solicitud?.tipo === 'anticipo' || (!solicitud && tipo === 'anticipo')
+          ? 'Anticipo'
+          : 'Saldo a pagar'
+      }}: <strong>{{ monto | colones }}</strong>
+    </p>
+    @if (!solicitud) {
+      <form
+        [formGroup]="formulario"
+        (ngSubmit)="confirmar()"
+        autocomplete="off"
+      >
+        <label
+          >Nombre en la tarjeta<input
+            formControlName="titular"
+            maxlength="80"
+            autocomplete="off"
+            required
+        /></label>
+        <label
+          >Número de tarjeta<input
+            formControlName="numero"
+            inputmode="numeric"
+            maxlength="19"
+            autocomplete="off"
+            placeholder="0000 0000 0000 0000"
+            required
+        /></label>
+        <div class="campos-cortos">
+          <label
+            >Vencimiento<input
+              formControlName="vencimiento"
+              inputmode="numeric"
+              maxlength="5"
+              autocomplete="off"
+              placeholder="MM/AA"
+              required
+          /></label>
+          <label
+            >Código de seguridad<input
+              formControlName="codigo"
+              type="password"
+              inputmode="numeric"
+              maxlength="3"
+              autocomplete="off"
+              placeholder="000"
+              required
+          /></label>
+        </div>
+        <p class="ayuda">
+          Usá la tarjeta de prueba. Esta demostración no realiza cargos
+          bancarios.
+        </p>
+        <button
+          type="button"
+          class="secundario"
+          (click)="usarTarjetaPrueba()"
+          [disabled]="procesando || bloqueado"
+        >
+          Usar tarjeta de prueba
+        </button>
+        <button
+          type="submit"
+          [disabled]="procesando || bloqueado || !conectividad.enLinea()"
+        >
+          Confirmar pago
+        </button>
+      </form>
+    } @else {
+      <p>
+        Hay un pago por confirmar. Reintentá la misma operación para consultar
+        su resultado sin duplicarlo.
+      </p>
+      <button
+        type="button"
+        (click)="confirmar()"
+        [disabled]="procesando || bloqueado || !conectividad.enLinea()"
+      >
+        {{ procesando ? 'Confirmando pago…' : 'Reintentar confirmación' }}
+      </button>
+    }
+    <button
+      type="button"
+      class="secundario volver"
+      (click)="volver()"
+      [disabled]="procesando"
+    >
+      Volver
+    </button>
+  }
+  @if (error) {
+    <p class="error" role="alert">{{ error }}</p>
+  }
+  @if (!conectividad.enLinea()) {
+    <p role="status">
+      Sin conexión. Podés consultar el pago cuando vuelvas a estar en línea.
+    </p>
+  }
+</section>

@@ -152,7 +152,7 @@
                     <div class="message message-error" role="alert">{{ errorReserva }}</div>
                   }
                   <div class="form-footer">
-                    <p class="help">La reservación queda pendiente hasta que abones el anticipo en la recepción.</p>
+                    <p class="help">Podés pagar el anticipo o el total desde la app, o hacerlo en recepción.</p>
                     <button type="submit" class="button button-primary" [disabled]="ocupado">
                       {{ guardando ? 'Reservando…' : 'Confirmar reservación' }}
                     </button>
@@ -268,35 +268,20 @@
             <h2 id="detalle-titulo">Reservación {{ reservacion.codigo }}</h2>
             <span [class]="claseEstado(reservacion.estadoReservacionId)">{{ nombreEstado(reservacion.estadoReservacionId) }}</span>
           </div>
-          <button type="button" class="text-button" (click)="cerrarDetalle()" [disabled]="guardando">Cerrar</button>
+          <button type="button" class="text-button" (click)="cerrarDetalle()" [disabled]="guardando || pagando">Cerrar</button>
         </div>
 
         @if (reservacion.estadoReservacionId === ESTADO_RESERVACION.pendientePago && anticipoPendiente > 0) {
           <div class="message message-warning">
             Para confirmar la reservación falta abonar <strong>{{ anticipoPendiente | colones }}</strong> del anticipo.
-            Podés hacerlo en la recepción del hotel o comunicándote con nosotros.
+            Podés pagar en la app o en la recepción del hotel.
           </div>
         }
-        @if (puedeSimularAnticipo && !solicitudPago) {
-          <div class="pago-simulado">
-            <h3>Pago de demostración</h3>
-            <p>Podés simular el anticipo desde la app. No se cobra dinero real ni se solicitan datos bancarios. También podés registrar un pago con recepción.</p>
-            <button type="button" (click)="abrirPagoSimulado()" [disabled]="ocupado || !conectividad.enLinea()">Pagar anticipo simulado</button>
-          </div>
-        }
-        @if (solicitudPago; as solicitud) {
-          <section class="pago-simulado" aria-labelledby="confirmar-anticipo">
-            <h3 id="confirmar-anticipo">Confirmar anticipo simulado</h3>
-            <p>Se registrará un abono de <strong>{{ solicitud.montoEsperado | colones }}</strong> en esta reservación. Es una simulación: no se cobrará dinero real.</p>
-            <p>Si se pierde la respuesta, reintentá aquí. Se conservará la misma confirmación para evitar duplicados.</p>
-            <div class="acciones">
-              <button type="button" (click)="confirmarPagoSimulado()" [disabled]="ocupado || !conectividad.enLinea()">{{ guardando ? 'Registrando anticipo…' : 'Confirmar pago simulado' }}</button>
-              <button type="button" class="button button-secondary" (click)="solicitudPago = null" [disabled]="ocupado">Volver</button>
-            </div>
-          </section>
-        }
-        @if (errorPago) {
-          <p class="message message-error" role="alert">{{ errorPago }}</p>
+        @if (puedePagar) {
+          <app-pago-tarjeta [reservacionId]="reservacion.id" [saldo]="saldoActual"
+            [anticipo]="reservacion.estadoReservacionId === ESTADO_RESERVACION.pendientePago ? anticipoPendiente : 0"
+            [bloqueado]="ocupado" (pagandoChange)="pagando = $event"
+            (pagado)="pagoRegistrado($event)" (actualizar)="actualizarCuenta()" />
         }
         @if (!conectividad.enLinea()) {
           <p class="message message-warning" role="status">Sin conexión. Necesitás internet para confirmar o consultar un pago.</p>
@@ -474,7 +459,7 @@
                   <li [class.anulado]="abono.estado !== 'Confirmado'">
                     <time>{{ abono.fechaAbono | date: 'dd/MM/yyyy HH:mm' }}</time>
                     <div>
-                      <strong>{{ abono.referencia?.startsWith('SIM-') ? 'Pago simulado · sin cobro real' : nombreMetodo(abono.metodoPagoId) }}</strong>
+                      <strong>{{ abono.referencia?.startsWith('SIM-') ? 'Tarjeta' : nombreMetodo(abono.metodoPagoId) }}</strong>
                       @if (abono.estado !== 'Confirmado') {
                         <small>Reversado{{ abono.motivoReverso ? ': ' + abono.motivoReverso : '' }}</small>
                       }

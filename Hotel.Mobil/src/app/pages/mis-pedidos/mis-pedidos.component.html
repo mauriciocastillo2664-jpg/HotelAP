@@ -105,7 +105,7 @@
             <h2 id="pedido-titulo">Pedido #{{ pedido.id }}</h2>
             <span [class]="claseEstado(pedido.estadoPedidoId)">{{ nombreEstado(pedido.estadoPedidoId) }}</span>
           </div>
-          <button type="button" class="text-button" (click)="cerrarDetalle()" [disabled]="guardando">Cerrar</button>
+          <button type="button" class="text-button" (click)="cerrarDetalle()" [disabled]="guardando || pagando">Cerrar</button>
         </div>
 
         <ol class="seguimiento" [class.seguimiento-cancelado]="pedido.estadoPedidoId === ESTADO_PEDIDO.cancelado"
@@ -157,9 +157,21 @@
             }
             <div><dt>Impuestos</dt><dd>{{ pedido.impuestos | colones }}</dd></div>
             <div class="monto-total"><dt>Total</dt><dd>{{ pedido.total | colones }}</dd></div>
+            @if (pagoPedido) {
+              <div><dt>Abonado</dt><dd>{{ pagoPedido.totalAbonado | colones }}</dd></div>
+              <div><dt>Saldo pendiente</dt><dd>{{ saldoPedido | colones }}</dd></div>
+            }
           </dl>
         </div>
 
+        @if (!pedido.cargoAhabitacion && pedido.estadoPedidoId !== ESTADO_PEDIDO.cancelado && saldoPedido > 0 && pagoPedido?.facturaId == null) {
+          <app-pago-tarjeta [pedidoId]="pedido.id" [saldo]="saldoPedido" [bloqueado]="ocupado"
+            (pagandoChange)="pagando = $event" (pagado)="pagoRegistrado($event)" (actualizar)="actualizarCuenta()" />
+        }
+        @if (pedido.cargoAhabitacion && pedido.reservacionId) {
+          <p>Este consumo está incluido en tu cuenta de hospedaje. Podés pagarlo desde
+            <a routerLink="/reservaciones" [queryParams]="{ reservacion: pedido.reservacionId }">tu reservación</a> o con recepción.</p>
+        }
         <div class="detail-section">
           <h3>Lo que pediste</h3>
           <div class="table-scroll">
