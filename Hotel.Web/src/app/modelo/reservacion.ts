@@ -1,4 +1,8 @@
 export interface IReservacion {
+  todoIncluido?: boolean;
+  tarifaTodoIncluidoAdulto?: number;
+  tarifaTodoIncluidoNino?: number;
+  montoTodoIncluido?: number;
   id: number;
   codigo: string;
   clienteId: number;
@@ -82,6 +86,9 @@ export interface IHabitacionDisponible {
 }
 
 export interface ICrearReservacion {
+  todoIncluido?: boolean;
+  tarifaAdultoEsperada?: number;
+  tarifaNinoEsperada?: number;
   clienteId: number;
   habitacionId: number;
   fechaInicio: string;

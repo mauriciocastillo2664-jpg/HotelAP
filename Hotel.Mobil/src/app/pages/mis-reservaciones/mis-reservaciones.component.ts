@@ -94,7 +94,8 @@ export class MisReservacionesComponent implements OnInit {
 
   readonly formularioDatos = this.fb.nonNullable.group({
     codigoDescuento: ['', [Validators.maxLength(20), Validators.pattern(/^[A-Za-z0-9_-]*$/)]],
-    observaciones: ['', Validators.maxLength(300)]
+    observaciones: ['', Validators.maxLength(300)],
+    todoIncluido: [false]
   });
 
   readonly formularioModificar = this.fb.group({
@@ -207,10 +208,29 @@ export class MisReservacionesComponent implements OnInit {
 
   /** Estimación del IVA (16 %) sobre el hospedaje; el monto final lo calcula el sistema. */
   get impuestoEstimado(): number {
-    return this.habitacion ? Math.round(this.habitacion.costoSinImpuestos * 0.16 * 100) / 100 : 0;
+    return this.habitacion ? Math.round((this.habitacion.costoSinImpuestos + this.costoTodoIncluido) * 0.16 * 100) / 100 : 0;
+  }
+
+  tarifasTodoIncluido: { adulto: number; nino: number } | null = null;
+
+  cargarTarifasTodoIncluido(): void {
+    this.servicio.tarifasTodoIncluido().pipe(takeUntilDestroyed(this.destruir)).subscribe({
+      next: tarifas => this.tarifasTodoIncluido = tarifas,
+      error: () => this.tarifasTodoIncluido = null
+    });
+  }
+
+  get costoTodoIncluido(): number {
+    if (!this.formularioDatos.controls.todoIncluido.value || !this.criterios || !this.tarifasTodoIncluido) {
+      return 0;
+    }
+    const noches = contarNoches(this.criterios.fechaInicio, this.criterios.fechaFin);
+    return Math.round(noches * (this.criterios.cantidadAdultos * this.tarifasTodoIncluido.adulto
+      + this.criterios.cantidadNinos * this.tarifasTodoIncluido.nino) * 100) / 100;
   }
 
   ngOnInit(): void {
+    this.cargarTarifasTodoIncluido();
     if (this.clienteId === null) {
       return;
     }
@@ -577,9 +597,14 @@ export class MisReservacionesComponent implements OnInit {
       this.errorReserva = 'La fecha de entrada ya pasó. Buscá la disponibilidad de nuevo.';
       return;
     }
-    const { codigoDescuento, observaciones } = this.formularioDatos.getRawValue();
+    const { codigoDescuento, observaciones, todoIncluido } = this.formularioDatos.getRawValue();
     this.guardando = true;
     this.servicio.crear({
+      ...(todoIncluido ? {
+        todoIncluido: true,
+        tarifaAdultoEsperada: this.tarifasTodoIncluido?.adulto,
+        tarifaNinoEsperada: this.tarifasTodoIncluido?.nino
+      } : {}),
       clienteId,
       habitacionId: habitacion.id,
       fechaInicio: criterios.fechaInicio,
@@ -711,6 +736,10 @@ export class MisReservacionesComponent implements OnInit {
   private mensajeCreacion(error: unknown): string {
     const estado = (error as { status?: number } | null)?.status;
     const mensaje = mensajeErrorApi(error, 'No se pudo crear la reservación.');
+    if (estado === 409 && mensaje.includes('tarifas')) {
+      this.cargarTarifasTodoIncluido();
+      return 'Las tarifas del todo incluido cambiaron. Revisá el resumen actualizado antes de confirmar.';
+    }
     if (estado === 409) {
       this.criterios = null;
       this.disponibles = [];

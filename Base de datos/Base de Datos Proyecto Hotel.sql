@@ -278,6 +278,10 @@ CREATE TABLE HistorialEstadoHabitacion (
 CREATE SEQUENCE SeqReservacion START WITH 1;    -- correlativo del código HOT-2026-11-00001
 
 CREATE TABLE Reservaciones (
+    MontoTodoIncluido DECIMAL(10,2) NOT NULL DEFAULT 0,
+    TarifaTodoIncluidoNino DECIMAL(10,2) NOT NULL DEFAULT 0,
+    TarifaTodoIncluidoAdulto DECIMAL(10,2) NOT NULL DEFAULT 0,
+    TodoIncluido BIT NOT NULL DEFAULT 0,
     Id INT IDENTITY PRIMARY KEY,
     Codigo NVARCHAR(25) NOT NULL UNIQUE,
     ClienteId INT NOT NULL FOREIGN KEY REFERENCES Clientes(Id),
@@ -376,6 +380,7 @@ CREATE TABLE Platillos (
 );
 
 CREATE TABLE PedidosRestaurante (
+    TodoIncluido BIT NOT NULL DEFAULT 0,
     Id INT IDENTITY PRIMARY KEY,
     ClienteId INT NOT NULL FOREIGN KEY REFERENCES Clientes(Id),
     ReservacionId INT NULL FOREIGN KEY REFERENCES Reservaciones(Id),  -- se llena si se carga a la habitación
@@ -1024,7 +1029,10 @@ CREATE PROCEDURE sp_CrearReservacion
     @Ninos INT = 0,
     @CodigoDescuento NVARCHAR(20) = NULL,       -- código promocional opcional
     @Observaciones NVARCHAR(300) = NULL,
-    @UsuarioId INT = NULL
+    @UsuarioId INT = NULL,
+    @TodoIncluido BIT = 0,
+    @TarifaAdultoEsperada DECIMAL(10,2) = NULL,
+    @TarifaNinoEsperada DECIMAL(10,2) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1072,11 +1080,28 @@ BEGIN
         IF dbo.fn_HabitacionDisponible(@HabitacionId, @Inicio, @Fin, NULL) = 0
             THROW 50002, 'La habitación no está disponible en esas fechas.', 1;
 
-        DECLARE @Subtotal DECIMAL(10,2) = dbo.fn_CostoHospedaje(@TipoId, @Inicio, @Fin, @Adultos + @Ninos);
-        DECLARE @Descuento DECIMAL(10,2) = dbo.fn_MontoDescuento(@DescuentoId, @Subtotal, 'Hospedaje');
-        DECLARE @Impuestos DECIMAL(10,2) = ROUND((@Subtotal - @Descuento) * CAST(dbo.fn_Parametro('IVA') AS DECIMAL(10,2)) / 100, 2);
-        DECLARE @Total DECIMAL(10,2) = @Subtotal - @Descuento + @Impuestos;
-        DECLARE @Anticipo DECIMAL(10,2) = ROUND(@Total * CAST(dbo.fn_Parametro('PorcentajeAnticipo') AS DECIMAL(10,2)) / 100, 2);
+        DECLARE @TarifaAdulto DECIMAL(10,2) = 0, @TarifaNino DECIMAL(10,2) = 0;
+        DECLARE @CostoTI DECIMAL(19,2) = 0;
+        IF @TodoIncluido = 1
+        BEGIN
+            SELECT @TarifaAdulto = TRY_CONVERT(DECIMAL(10,2), Valor)
+            FROM dbo.Parametros WITH (HOLDLOCK) WHERE Clave = N'TodoIncluidoAdultoPorNoche';
+            SELECT @TarifaNino = TRY_CONVERT(DECIMAL(10,2), Valor)
+            FROM dbo.Parametros WITH (HOLDLOCK) WHERE Clave = N'TodoIncluidoNinoPorNoche';
+            IF @TarifaAdulto IS NULL OR @TarifaNino IS NULL OR @TarifaAdulto <= 0 OR @TarifaNino <= 0
+                THROW 50001, 'El plan todo incluido no tiene tarifas válidas.', 1;
+            IF @TarifaAdultoEsperada IS NULL OR @TarifaNinoEsperada IS NULL
+                OR @TarifaAdultoEsperada <> @TarifaAdulto OR @TarifaNinoEsperada <> @TarifaNino
+                THROW 50006, 'Las tarifas del plan cambiaron. Actualice los precios antes de reservar.', 1;
+            SET @CostoTI = DATEDIFF(DAY, @Inicio, @Fin) * (@Adultos * @TarifaAdulto + @Ninos * @TarifaNino);
+        END;
+        DECLARE @Subtotal DECIMAL(19,2) = dbo.fn_CostoHospedaje(@TipoId, @Inicio, @Fin, @Adultos + @Ninos) + @CostoTI;
+        DECLARE @Descuento DECIMAL(19,2) = dbo.fn_MontoDescuento(@DescuentoId, @Subtotal - @CostoTI, 'Hospedaje');
+        DECLARE @Impuestos DECIMAL(19,2) = ROUND((@Subtotal - @Descuento) * CAST(dbo.fn_Parametro('IVA') AS DECIMAL(10,2)) / 100, 2);
+        DECLARE @Total DECIMAL(19,2) = @Subtotal - @Descuento + @Impuestos;
+        IF @Total > 99999999.99
+            THROW 50001, 'El importe de la reserva supera el máximo permitido.', 1;
+        DECLARE @Anticipo DECIMAL(19,2) = ROUND(@Total * CAST(dbo.fn_Parametro('PorcentajeAnticipo') AS DECIMAL(10,2)) / 100, 2);
 
         -- código único: HOT-AAAA-MM-00001
         DECLARE @Codigo NVARCHAR(25) = dbo.fn_Parametro('PrefijoReservacion') + '-' + FORMAT(GETDATE(), 'yyyy-MM') + '-'
@@ -1084,13 +1109,13 @@ BEGIN
         DECLARE @Id INT;
 
         INSERT INTO Reservaciones (Codigo, ClienteId, FechaInicio, FechaFin, CantidadAdultos, CantidadNinos, EstadoReservacionId,
-                                   DescuentoId, Subtotal, Descuento, Impuestos, Total, AnticipoRequerido, Observaciones, UsuarioCreacionId)
+                                   DescuentoId, Subtotal, Descuento, Impuestos, Total, AnticipoRequerido, Observaciones, UsuarioCreacionId, TodoIncluido, TarifaTodoIncluidoAdulto, TarifaTodoIncluidoNino, MontoTodoIncluido)
         VALUES (@Codigo, @ClienteId, @Inicio, @Fin, @Adultos, @Ninos, 1,   -- 1 = PendientePago
-                CASE WHEN @Descuento > 0 THEN @DescuentoId END, @Subtotal, @Descuento, @Impuestos, @Total, @Anticipo, @Observaciones, @UsuarioId);
+                CASE WHEN @Descuento > 0 THEN @DescuentoId END, @Subtotal, @Descuento, @Impuestos, @Total, @Anticipo, @Observaciones, @UsuarioId, @TodoIncluido, @TarifaAdulto, @TarifaNino, @CostoTI);
         SET @Id = SCOPE_IDENTITY();
 
         INSERT INTO ReservacionHabitaciones (ReservacionId, HabitacionId, FechaInicio, FechaFin, Subtotal)
-        VALUES (@Id, @HabitacionId, @Inicio, @Fin, @Subtotal);
+        VALUES (@Id, @HabitacionId, @Inicio, @Fin, @Subtotal - @CostoTI);
 
         -- el titular queda como primer huésped
         INSERT INTO HuespedesReservacion (ReservacionId, NombreCompleto, TipoIdentificacionId, NumeroIdentificacion, EsTitular)
@@ -1359,11 +1384,17 @@ BEGIN
         IF dbo.fn_HabitacionDisponible(@HabitacionId, @Inicio, @Fin, @ReservacionId) = 0
             THROW 50002, 'La habitación no está disponible en las nuevas fechas.', 1;
 
-        DECLARE @Subtotal DECIMAL(10,2) = dbo.fn_CostoHospedaje(@TipoId, @Inicio, @Fin, @Adultos + @Ninos);
-        DECLARE @Descuento DECIMAL(10,2) = dbo.fn_MontoDescuento(@DescuentoId, @Subtotal, 'Hospedaje');
-        DECLARE @Impuestos DECIMAL(10,2) = ROUND((@Subtotal - @Descuento) * CAST(dbo.fn_Parametro('IVA') AS DECIMAL(10,2)) / 100, 2);
-        DECLARE @Total DECIMAL(10,2) = @Subtotal - @Descuento + @Impuestos;
-        DECLARE @Anticipo DECIMAL(10,2) = ROUND(@Total * CAST(dbo.fn_Parametro('PorcentajeAnticipo') AS DECIMAL(10,2)) / 100, 2);
+        DECLARE @CostoTI DECIMAL(19,2) = 0;
+        SELECT @CostoTI = CASE WHEN TodoIncluido = 1 THEN DATEDIFF(DAY, @Inicio, @Fin)
+            * (@Adultos * TarifaTodoIncluidoAdulto + @Ninos * TarifaTodoIncluidoNino) ELSE 0 END
+        FROM dbo.Reservaciones WHERE Id = @ReservacionId;
+        DECLARE @Subtotal DECIMAL(19,2) = dbo.fn_CostoHospedaje(@TipoId, @Inicio, @Fin, @Adultos + @Ninos) + @CostoTI;
+        DECLARE @Descuento DECIMAL(19,2) = dbo.fn_MontoDescuento(@DescuentoId, @Subtotal - @CostoTI, 'Hospedaje');
+        DECLARE @Impuestos DECIMAL(19,2) = ROUND((@Subtotal - @Descuento) * CAST(dbo.fn_Parametro('IVA') AS DECIMAL(10,2)) / 100, 2);
+        DECLARE @Total DECIMAL(19,2) = @Subtotal - @Descuento + @Impuestos;
+        IF @Total > 99999999.99
+            THROW 50001, 'El importe de la reserva supera el máximo permitido.', 1;
+        DECLARE @Anticipo DECIMAL(19,2) = ROUND(@Total * CAST(dbo.fn_Parametro('PorcentajeAnticipo') AS DECIMAL(10,2)) / 100, 2);
         DECLARE @Abonado DECIMAL(10,2) = (SELECT TotalAbonado FROM Pagos WHERE ReservacionId = @ReservacionId);
 
         IF @Abonado > @Total
@@ -1375,11 +1406,11 @@ BEGIN
         UPDATE Reservaciones
         SET FechaInicio = @Inicio, FechaFin = @Fin, CantidadAdultos = @Adultos, CantidadNinos = @Ninos,
             DescuentoId = CASE WHEN @Descuento > 0 THEN @DescuentoId END,
-            Subtotal = @Subtotal, Descuento = @Descuento, Impuestos = @Impuestos, Total = @Total,
+            Subtotal = @Subtotal, MontoTodoIncluido = @CostoTI, Descuento = @Descuento, Impuestos = @Impuestos, Total = @Total,
             AnticipoRequerido = @Anticipo, EstadoReservacionId = @NuevoEstado
         WHERE Id = @ReservacionId;
 
-        UPDATE ReservacionHabitaciones SET FechaInicio = @Inicio, FechaFin = @Fin, Subtotal = @Subtotal
+        UPDATE ReservacionHabitaciones SET FechaInicio = @Inicio, FechaFin = @Fin, Subtotal = @Subtotal - @CostoTI
         WHERE ReservacionId = @ReservacionId;
 
         EXEC sp_ActualizarPago @ReservacionId = @ReservacionId;
@@ -1733,6 +1764,10 @@ BEGIN
         WHERE p.ReservacionId = @ReservacionId AND p.CargoAHabitacion = 1 AND p.EstadoPedidoId <> 7
         ORDER BY p.FechaPedido, p.Id, d.Id;
 
+        INSERT INTO FacturaDetalles (FacturaId, TipoConcepto, Descripcion, Cantidad, PrecioUnitario, Subtotal)
+        SELECT @FacturaId, 'Hospedaje', N'Plan todo incluido de la estadía', 1, MontoTodoIncluido, MontoTodoIncluido
+        FROM dbo.Reservaciones WHERE Id = @ReservacionId AND TodoIncluido = 1;
+
         -- descuento de cada pedido, para que se vea cuál se aplicó
         INSERT INTO FacturaDetalles (FacturaId, TipoConcepto, Descripcion, Cantidad, PrecioUnitario, Subtotal)
         SELECT @FacturaId, 'Descuento',
@@ -1793,6 +1828,13 @@ BEGIN
 
     DECLARE @Impuestos DECIMAL(10,2) = ROUND((@Subtotal - @Descuento + @Recargo) * CAST(dbo.fn_Parametro('IVA') AS DECIMAL(10,2)) / 100, 2);
 
+    IF EXISTS (SELECT 1 FROM dbo.PedidosRestaurante WHERE Id = @PedidoId AND TodoIncluido = 1)
+    BEGIN
+        SET @Descuento = @Subtotal;
+        SET @Recargo = 0;
+        SET @Impuestos = 0;
+    END;
+
     UPDATE PedidosRestaurante
     SET Subtotal = @Subtotal, Descuento = @Descuento, Recargo = @Recargo, Impuestos = @Impuestos,
         Total = @Subtotal - @Descuento + @Recargo + @Impuestos
@@ -1815,61 +1857,83 @@ CREATE PROCEDURE sp_CrearPedido
     @FechaHoraDeseada DATETIME = NULL,
     @Instrucciones NVARCHAR(300) = NULL,
     @UsuarioId INT = NULL,
-    @CodigoDescuento NVARCHAR(20) = NULL         -- código promocional opcional (ej: HAPPY20)
+    @CodigoDescuento NVARCHAR(20) = NULL,
+    @EsperarTodoIncluido BIT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
-
-    IF NOT EXISTS (SELECT 1 FROM Clientes c INNER JOIN EstadosUsuario e ON e.Id = c.EstadoUsuarioId
-                   WHERE c.Id = @ClienteId AND e.PermiteAcceso = 1)
+    IF NOT EXISTS (SELECT 1 FROM dbo.Clientes c JOIN dbo.EstadosUsuario e ON e.Id = c.EstadoUsuarioId
+        WHERE c.Id = @ClienteId AND e.PermiteAcceso = 1)
         THROW 50001, 'El cliente no existe o no está activo.', 1;
     IF @Modalidad NOT IN ('RoomService', 'Mesa', 'Piscina')
-        THROW 50001, 'Modalidad no válida (RoomService, Mesa o Piscina).', 1;
+        THROW 50001, 'La modalidad no es válida.', 1;
 
-    -- el código promocional tiene prioridad sobre el descuento fijo del cliente
     DECLARE @DescuentoId INT;
     IF @CodigoDescuento IS NOT NULL
     BEGIN
         SET @DescuentoId = dbo.fn_DescuentoValido(@CodigoDescuento, 'Restaurante');
         IF @DescuentoId IS NULL
-            THROW 50001, 'El código de descuento no existe, está vencido o no aplica al restaurante.', 1;
-    END
+            THROW 50001, 'El descuento no es válido para restaurante.', 1;
+    END;
     ELSE
-        SELECT @DescuentoId = DescuentoId FROM Clientes WHERE Id = @ClienteId;
+        SELECT @DescuentoId = DescuentoId FROM dbo.Clientes WHERE Id = @ClienteId;
 
-    DECLARE @ReservacionId INT = NULL, @HabitacionId INT = NULL;
+    DECLARE @ReservacionId INT, @HabitacionId INT, @Cuenta INT, @TodoIncluido BIT = 0;
+    DECLARE @Ahora DATETIME = CONVERT(DATETIME, DATEADD(HOUR, -6, SYSUTCDATETIME()));
+    DECLARE @LimitePlan DATETIME, @PedidoId INT;
+    SELECT TOP (1) @ReservacionId = r.Id
+    FROM dbo.Reservaciones r JOIN dbo.Estadias e ON e.ReservacionId = r.Id
+    WHERE r.ClienteId = @ClienteId AND r.EstadoReservacionId = 3 AND e.CheckOutReal IS NULL
+    ORDER BY e.CheckInReal DESC, r.Id DESC;
 
-    SELECT TOP 1 @ReservacionId = r.Id, @HabitacionId = rh.HabitacionId
-    FROM Reservaciones r
-    INNER JOIN ReservacionHabitaciones rh ON rh.ReservacionId = r.Id
-    WHERE r.ClienteId = @ClienteId AND r.EstadoReservacionId = 3;   -- 3 = EnCurso
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        IF @ReservacionId IS NOT NULL
+        BEGIN
+            -- Coincide con el orden de bloqueo de los pagos y la llegada.
+            SELECT @Cuenta = Id FROM dbo.Pagos WITH (UPDLOCK, HOLDLOCK)
+            WHERE ReservacionId = @ReservacionId;
+            SELECT @TodoIncluido = r.TodoIncluido,
+                @LimitePlan = CAST(r.FechaFin AS DATETIME)
+                    + CAST(CAST(dbo.fn_Parametro('HoraCheckOut') AS TIME) AS DATETIME)
+            FROM dbo.Reservaciones r WITH (UPDLOCK, HOLDLOCK)
+            JOIN dbo.Estadias e WITH (HOLDLOCK) ON e.ReservacionId = r.Id
+            WHERE r.Id = @ReservacionId AND r.ClienteId = @ClienteId AND r.EstadoReservacionId = 3
+                AND e.CheckOutReal IS NULL AND e.CheckInReal <= @Ahora;
+            IF @@ROWCOUNT = 0
+                THROW 50002, 'La estadía cambió. Actualice los datos antes de pedir.', 1;
+            SELECT TOP (1) @HabitacionId = HabitacionId FROM dbo.ReservacionHabitaciones
+            WHERE ReservacionId = @ReservacionId ORDER BY Id;
+            IF @TodoIncluido = 1 AND (@Ahora >= @LimitePlan OR ISNULL(@FechaHoraDeseada, @Ahora) >= @LimitePlan)
+                THROW 50001, 'El pedido queda fuera de la vigencia del todo incluido. Consulte con recepción.', 1;
+            -- El consumo incluido tiene factura propia en cero, sin sumar deuda al hospedaje.
+            SET @CargarAHabitacion = CASE WHEN @TodoIncluido = 1 THEN 0 ELSE 1 END;
+            IF @TodoIncluido = 1 SET @DescuentoId = NULL;
+        END;
+        ELSE IF @CargarAHabitacion = 1 OR @Modalidad = 'RoomService'
+            THROW 50001, 'Esta opción requiere una estadía activa con check-in registrado.', 1;
 
-    -- hospedado: todo va a la cuenta de la habitación y se paga en el check-out
-    IF @ReservacionId IS NOT NULL
-        SET @CargarAHabitacion = 1;
-    ELSE IF @CargarAHabitacion = 1 OR @Modalidad = 'RoomService'
-        THROW 50001, 'El cliente no tiene una estadía activa: no se puede cargar a la habitación ni pedir room service.', 1;
+        IF @EsperarTodoIncluido = 1 AND @TodoIncluido = 0
+            THROW 50001, 'El todo incluido ya no está activo. Revise su estadía antes de pedir.', 1;
 
-    BEGIN TRANSACTION;
-        INSERT INTO PedidosRestaurante (ClienteId, ReservacionId, HabitacionId, Modalidad, CargoAHabitacion,
-                                        DescuentoId, FechaHoraDeseada, Instrucciones, UsuarioId)
+        INSERT dbo.PedidosRestaurante (ClienteId, ReservacionId, HabitacionId, Modalidad, CargoAHabitacion,
+            DescuentoId, FechaHoraDeseada, Instrucciones, UsuarioId, TodoIncluido)
         VALUES (@ClienteId, @ReservacionId, @HabitacionId, @Modalidad, @CargarAHabitacion,
-                @DescuentoId, @FechaHoraDeseada, @Instrucciones, @UsuarioId);
-
-        DECLARE @PedidoId INT = SCOPE_IDENTITY();
-
-        INSERT INTO HistorialEstadoPedido (PedidoId, EstadoPedidoId, UsuarioId) VALUES (@PedidoId, 1, @UsuarioId);
-
-        -- si no se carga a la habitación, el pedido tiene su propia cuenta
+            @DescuentoId, @FechaHoraDeseada, @Instrucciones, @UsuarioId, @TodoIncluido);
+        SET @PedidoId = SCOPE_IDENTITY();
+        INSERT dbo.HistorialEstadoPedido (PedidoId, EstadoPedidoId, UsuarioId) VALUES (@PedidoId, 1, @UsuarioId);
         IF @CargarAHabitacion = 0
-            INSERT INTO Pagos (ClienteId, PedidoId) VALUES (@ClienteId, @PedidoId);
-    COMMIT;
-
-    SELECT @PedidoId AS PedidoId;
-END
+            INSERT dbo.Pagos (ClienteId, PedidoId) VALUES (@ClienteId, @PedidoId);
+        COMMIT;
+        SELECT @PedidoId AS PedidoId;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK;
+        THROW;
+    END CATCH;
+END;
 GO
-
 -- Agrega un platillo; el precio se toma de la BD, nunca del cliente
 CREATE PROCEDURE sp_AgregarPlatilloPedido
     @PedidoId INT,
@@ -1940,6 +2004,7 @@ BEGIN
         IF @NuevoNombre = 'Cancelado' AND @PermiteCancelar = 0
             THROW 50001, 'El pedido ya está en preparación y no se puede cancelar.', 1;
         IF @NuevoNombre = 'Cancelado' AND dbo.fn_PedidoFacturado(@PedidoId) = 1
+            AND NOT EXISTS (SELECT 1 FROM dbo.PedidosRestaurante WHERE Id = @PedidoId AND TodoIncluido = 1)
             THROW 50001, 'El pedido ya fue pagado o facturado y no se puede cancelar.', 1;
         IF @NuevoNombre <> 'Cancelado' AND @NuevoOrden <= @OrdenActual
             THROW 50001, 'El pedido no puede regresar a un estado anterior.', 1;
@@ -1953,6 +2018,9 @@ BEGIN
         -- un pedido cancelado ya no se cobra: se recalcula la cuenta
         IF @NuevoNombre = 'Cancelado'
             EXEC sp_RecalcularPedido @PedidoId;
+        IF @NuevoNombre <> 'Cancelado'
+            AND EXISTS (SELECT 1 FROM dbo.PedidosRestaurante WHERE Id = @PedidoId AND TodoIncluido = 1)
+            EXEC dbo.sp_FacturarPedidoTodoIncluido @PedidoId = @PedidoId, @UsuarioId = @UsuarioId;
         COMMIT;
     END TRY
     BEGIN CATCH
@@ -1964,6 +2032,58 @@ END
 GO
 
 -- Pago de un pedido que NO se cargó a la habitación: registra el abono por el total y emite su factura
+CREATE PROCEDURE sp_FacturarPedidoTodoIncluido
+    @PedidoId INT,
+    @UsuarioId INT = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    DECLARE @PagoId INT, @FacturaId INT, @Subtotal DECIMAL(10,2), @Numero NVARCHAR(25);
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        SELECT @PagoId = Id, @FacturaId = FacturaId FROM dbo.Pagos WITH (UPDLOCK, HOLDLOCK)
+        WHERE PedidoId = @PedidoId;
+        SELECT @Subtotal = Subtotal FROM dbo.PedidosRestaurante WITH (UPDLOCK, HOLDLOCK)
+        WHERE Id = @PedidoId AND TodoIncluido = 1 AND CargoAHabitacion = 0 AND EstadoPedidoId <> 7;
+        IF @PagoId IS NULL OR @Subtotal IS NULL
+            THROW 50001, 'El pedido no corresponde a un consumo incluido vigente.', 1;
+        IF @FacturaId IS NOT NULL
+        BEGIN
+            COMMIT;
+            SELECT Id AS FacturaId, NumeroFactura FROM dbo.Facturas WHERE Id = @FacturaId;
+            RETURN;
+        END;
+        IF NOT EXISTS (SELECT 1 FROM dbo.DetallePedidos WHERE PedidoId = @PedidoId)
+            THROW 50001, 'Agregue los productos antes de emitir el comprobante.', 1;
+        EXEC dbo.sp_RecalcularPedido @PedidoId = @PedidoId;
+        SELECT @Subtotal = Subtotal FROM dbo.PedidosRestaurante WHERE Id = @PedidoId;
+        SET @Numero = 'FAC-' + CAST(YEAR(GETDATE()) AS VARCHAR) + '-'
+            + RIGHT('000000' + CAST(NEXT VALUE FOR dbo.SeqFactura AS VARCHAR), 6);
+        INSERT dbo.Facturas (NumeroFactura, ClienteId, PedidoId, Subtotal, Descuento, Impuestos, Total, TotalPagado, UsuarioId)
+        SELECT @Numero, ClienteId, Id, @Subtotal, @Subtotal, 0, 0, 0, @UsuarioId
+        FROM dbo.PedidosRestaurante WHERE Id = @PedidoId;
+        SET @FacturaId = SCOPE_IDENTITY();
+        INSERT dbo.FacturaDetalles (FacturaId, TipoConcepto, Descripcion, Cantidad, PrecioUnitario, Subtotal)
+        SELECT @FacturaId, 'Restaurante', pl.Nombre, d.Cantidad, d.PrecioUnitario, d.Subtotal
+        FROM dbo.DetallePedidos d JOIN dbo.Platillos pl ON pl.Id = d.PlatilloId WHERE d.PedidoId = @PedidoId;
+        INSERT dbo.FacturaDetalles (FacturaId, TipoConcepto, Descripcion, Cantidad, PrecioUnitario, Subtotal)
+        VALUES (@FacturaId, 'Descuento', N'Cobertura del plan todo incluido (100 %)', 1, -@Subtotal, -@Subtotal);
+        -- No hay un cobro ni un abono ficticio: el consumo está cubierto por el plan de hospedaje.
+        UPDATE dbo.Pagos SET FacturaId = @FacturaId, EstadoPagoId = 3, MontoTotal = 0, TotalAbonado = 0,
+            FechaActualizacion = GETDATE() WHERE Id = @PagoId;
+        INSERT dbo.Auditoria (UsuarioId, Accion, Entidad, EntidadId, Datos)
+        VALUES (@UsuarioId, N'FacturarTodoIncluido', N'Pedido', @PedidoId, @Numero);
+        COMMIT;
+        SELECT @FacturaId AS FacturaId, @Numero AS NumeroFactura;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK;
+        THROW;
+    END CATCH;
+END;
+GO
+
 CREATE PROCEDURE sp_PagarPedido
     @PedidoId INT,
     @MetodoPagoId INT,
@@ -1974,6 +2094,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+    IF EXISTS (SELECT 1 FROM dbo.PedidosRestaurante WHERE Id = @PedidoId AND TodoIncluido = 1)
+    BEGIN
+        EXEC dbo.sp_FacturarPedidoTodoIncluido @PedidoId = @PedidoId, @UsuarioId = @UsuarioId;
+        RETURN;
+    END;
     BEGIN TRY
         BEGIN TRANSACTION;
 
@@ -2451,4 +2576,12 @@ BEGIN
     DEALLOCATE pendientes;
     SELECT @Procesadas;
 END;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.Parametros WHERE Clave = N'TodoIncluidoAdultoPorNoche')
+    INSERT dbo.Parametros (Clave, Valor, TipoDato, Descripcion) VALUES (N'TodoIncluidoAdultoPorNoche', N'35000.00', 'Decimal', N'Todo incluido por adulto y noche, antes de impuestos.');
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.Parametros WHERE Clave = N'TodoIncluidoNinoPorNoche')
+    INSERT dbo.Parametros (Clave, Valor, TipoDato, Descripcion) VALUES (N'TodoIncluidoNinoPorNoche', N'17500.00', 'Decimal', N'Todo incluido por niño y noche, antes de impuestos.');
 GO

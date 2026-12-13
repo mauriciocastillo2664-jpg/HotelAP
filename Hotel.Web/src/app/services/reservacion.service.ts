@@ -14,6 +14,15 @@ export class ReservacionService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/Reservacion`;
 
+  tarifasTodoIncluido(): Observable<{ adulto: number; nino: number }> {
+    return this.http.get<IRespuesta<{ todoIncluidoAdultoPorNoche: number; todoIncluidoNinoPorNoche: number }>>(
+      `${environment.apiUrl}/CatalogoHabitaciones/filtros`
+    ).pipe(
+      map(extraerDatos),
+      map(datos => ({ adulto: datos.todoIncluidoAdultoPorNoche, nino: datos.todoIncluidoNinoPorNoche }))
+    );
+  }
+
   listar(pagina = 1, tamanoPagina = 20): Observable<IReservacion[]> {
     return this.http.get<IRespuesta<IReservacion[]>>(this.url, {
       params: { pagina, tamanoPagina }

@@ -34,6 +34,9 @@ public class HospedajeAD : IHospedajeAD
             ["@Ninos"] = datos.CantidadNinos,
             ["@CodigoDescuento"] = datos.CodigoDescuento,
             ["@Observaciones"] = datos.Observaciones,
+            ["@TodoIncluido"] = datos.TodoIncluido,
+            ["@TarifaAdultoEsperada"] = datos.TarifaAdultoEsperada,
+            ["@TarifaNinoEsperada"] = datos.TarifaNinoEsperada,
             ["@UsuarioId"] = usuarioId
         };
 
@@ -213,14 +216,14 @@ public class HospedajeAD : IHospedajeAD
 
     private static bool EsErrorNegocio(SqlException exception)
     {
-        return exception.Number is 50001 or 50002 or 50004;
+        return exception.Number is 50001 or 50002 or 50004 or 50006;
     }
 
     private static Respuesta<T> ErrorNegocio<T>(SqlException exception)
     {
         int estado = exception.Number switch
         {
-            50002 => 409,
+            50002 or 50006 => 409,
             50004 => 404,
             _ => 400
         };
@@ -229,7 +232,9 @@ public class HospedajeAD : IHospedajeAD
         {
             Success = false,
             EstadoHttp = estado,
-            Error = exception.Number == 50004
+            Error = exception.Number == 50006
+                ? "Las tarifas del todo incluido cambiaron. Revise los precios actualizados antes de confirmar."
+                : exception.Number == 50004
                 ? "No existe el registro solicitado."
                 : "La operación no cumple las reglas del hospedaje. Revise fechas, capacidad, estado y saldo."
         };

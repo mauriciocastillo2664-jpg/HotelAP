@@ -36,7 +36,8 @@ describe('CrearReservacionComponent', () => {
   } as IReservacion;
 
   function crear(permisos = ['Reservaciones.Crear', 'Reservaciones.Leer', 'Clientes.Leer']): void {
-    servicio = jasmine.createSpyObj<ReservacionService>('ReservacionService', ['buscarDisponibilidad', 'crear']);
+    servicio = jasmine.createSpyObj<ReservacionService>('ReservacionService', ['buscarDisponibilidad', 'crear', 'tarifasTodoIncluido']);
+    servicio.tarifasTodoIncluido.and.returnValue(of({ adulto: 35000, nino: 17500 }));
     clientes = jasmine.createSpyObj<ClienteService>('ClienteService', ['buscar']);
     const tiposServicio = jasmine.createSpyObj<TipoHabitacionService>('TipoHabitacionService', ['listar']);
     const usuarios = jasmine.createSpyObj<UsuarioService>('UsuarioService', ['listarEstados']);
@@ -68,6 +69,22 @@ describe('CrearReservacionComponent', () => {
     componente.buscarClientes();
     componente.elegirCliente(activo);
   }
+
+  it('incluye adultos, niños y noches al estimar el plan y lo envía al reservar', () => {
+    crear();
+    componente.formularioBusqueda.patchValue({ cantidadAdultos: 2, cantidadNinos: 1, fechaFin: sumarDias(hoy, 2) });
+    componente.buscarDisponibilidad();
+    componente.elegirHabitacion(disponible);
+    componente.elegirCliente(activo);
+    componente.formularioDatos.controls.todoIncluido.setValue(true);
+    expect(componente.costoTodoIncluido).toBe(175000);
+    expect(componente.impuestoEstimado).toBe(37600);
+    servicio.crear.and.returnValue(of(creada));
+    componente.confirmar();
+    expect(servicio.crear).toHaveBeenCalledWith(jasmine.objectContaining({
+      todoIncluido: true, tarifaAdultoEsperada: 35000, tarifaNinoEsperada: 17500
+    }));
+  });
 
   it('propone hoy y mañana, y lista solo tipos activos del más económico al más caro', () => {
     crear();
@@ -134,7 +151,7 @@ describe('CrearReservacionComponent', () => {
     servicio.crear.and.returnValue(of(creada));
     const avisadas: unknown[] = [];
     componente.reservacionCreada.subscribe(reservacion => avisadas.push(reservacion));
-    componente.formularioDatos.setValue({ codigoDescuento: ' bienvenida ', observaciones: '  Llega tarde ' });
+    componente.formularioDatos.setValue({ codigoDescuento: ' bienvenida ', observaciones: '  Llega tarde ', todoIncluido: false });
     componente.confirmar();
     expect(servicio.crear).toHaveBeenCalledWith({
       clienteId: 8, habitacionId: 4, fechaInicio: hoy, fechaFin: sumarDias(hoy, 1),

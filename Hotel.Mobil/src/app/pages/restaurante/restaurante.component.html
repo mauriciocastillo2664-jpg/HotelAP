@@ -10,6 +10,12 @@
     }
   </div>
 </header>
+@if (todoIncluidoActivo) {
+  <p class="message message-success">Tu estadía tiene todo incluido. Todo el menú y el room service están cubiertos hasta la hora de salida contratada; el pedido tendrá factura total en cero.</p>
+}
+@if (!coberturaConsultada) {
+  <p class="ayuda">Consultando la cobertura de tu estadía. <button type="button" (click)="consultarCobertura()">Volver a consultar</button></p>
+}
 @if (!conectividad.enLinea()) {
   <p class="message message-warning" role="status">Sin conexión. Conservamos tu carrito mientras la aplicación permanezca abierta. Podrás confirmar cuando vuelva internet.</p>
 }
@@ -20,7 +26,7 @@
     <p>Consultá su preparación y estado desde Mis pedidos.</p>
     <dl class="totales">
       <div><dt>Subtotal</dt><dd>{{ pedido.subtotal | colones }}</dd></div>
-      <div><dt>Descuento</dt><dd>{{ pedido.descuento | colones }}</dd></div>
+      <div><dt>{{ pedido.todoIncluido ? 'Cobertura todo incluido' : 'Descuento' }}</dt><dd>{{ pedido.descuento | colones }}</dd></div>
       <div><dt>Recargo</dt><dd>{{ pedido.recargo | colones }}</dd></div>
       <div><dt>Impuestos</dt><dd>{{ pedido.impuestos | colones }}</dd></div>
       <div class="total"><dt>Total calculado por el hotel</dt><dd>{{ pedido.total | colones }}</dd></div>
@@ -72,7 +78,7 @@
           </li>
         }
       </ul>
-      <p class="subtotal">Subtotal estimado <strong>{{ carrito.subtotalEstimado() | colones }}</strong></p>
+      <p class="subtotal">{{ todoIncluidoActivo ? 'Valor de los productos' : 'Subtotal estimado' }} <strong>{{ carrito.subtotalEstimado() | colones }}</strong></p>
       <p class="ayuda">El servidor valida los precios y calcula el descuento, los impuestos y el recargo al confirmar.</p>
       @if (errorPedido) { <p class="message message-error" role="alert">{{ errorPedido }}</p> }
       @if (carrito.resultadoIncierto()) {
@@ -80,6 +86,9 @@
           <p>No recibimos una confirmación completa. Conservamos este carrito para que puedas reintentar la misma solicitud sin duplicar el pedido.</p>
           <a routerLink="/pedidos">También podés revisar Mis pedidos.</a>
         </div>
+      }
+      @if (todoIncluidoActivo) {
+        <p class="subtotal">Total a cobrar <strong>{{ 0 | colones }}</strong></p>
       }
       <form [formGroup]="formulario" (ngSubmit)="confirmar()">
         <fieldset [disabled]="carrito.bloqueado()">
@@ -91,7 +100,7 @@
           <div class="field"><label for="instrucciones">Instrucciones especiales</label><textarea id="instrucciones" formControlName="instrucciones" maxlength="300" rows="3"></textarea></div>
           <p class="ayuda">El servicio o cargo a habitación requiere una estadía activa. Para mesa y piscina podés pedir sin cargarlo a una habitación.</p>
         </fieldset>
-        <button type="submit" class="confirmar" [disabled]="carrito.enviando() || !conectividad.enLinea()">
+        <button type="submit" class="confirmar" [disabled]="!coberturaConsultada || carrito.enviando() || !conectividad.enLinea()">
           {{ carrito.enviando() ? 'Confirmando…' : carrito.resultadoIncierto() ? 'Reintentar esta confirmación' : 'Confirmar pedido completo' }}
         </button>
       </form>

@@ -2,6 +2,8 @@ namespace Hotel.Dominio.EntidadesTipadas;
 
 public class TPedidoRestaurante
 {
+    public bool TodoIncluido { get; set; }
+
     public int Id { get; set; }
 
     public int ClienteId { get; set; }

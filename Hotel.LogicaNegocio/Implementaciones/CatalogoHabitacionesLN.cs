@@ -35,6 +35,11 @@ public class CatalogoHabitacionesLN : ICatalogoHabitacionesLN
         if (resultado.Data != null)
         {
             resultado.Data.MaximoNoches = maximo;
+            var tarifas = await _unidadDeTrabajo.Repositorio<Parametro>().Consultar()
+                .Where(p => p.Clave == "TodoIncluidoAdultoPorNoche" || p.Clave == "TodoIncluidoNinoPorNoche")
+                .ToDictionaryAsync(p => p.Clave, p => p.Valor, cancellationToken);
+            resultado.Data.TodoIncluidoAdultoPorNoche = LeerTarifa(tarifas, "TodoIncluidoAdultoPorNoche");
+            resultado.Data.TodoIncluidoNinoPorNoche = LeerTarifa(tarifas, "TodoIncluidoNinoPorNoche");
         }
         return resultado;
     }
@@ -79,6 +84,18 @@ public class CatalogoHabitacionesLN : ICatalogoHabitacionesLN
         }
         return id <= 0 ? Rechazar<TDetalleHabitacionCatalogo>("El identificador debe ser positivo.", 400)
             : await _catalogo.DetalleAsync(id, cancellationToken);
+    }
+
+    private static decimal LeerTarifa(Dictionary<string, string> tarifas, string clave)
+    {
+        if (tarifas.TryGetValue(clave, out string? texto)
+            && decimal.TryParse(texto, System.Globalization.NumberStyles.AllowDecimalPoint,
+                System.Globalization.CultureInfo.InvariantCulture, out decimal valor)
+            && valor > 0 && valor <= 1000000 && decimal.Round(valor, 2) == valor)
+        {
+            return valor;
+        }
+        return 0;
     }
 
     private async Task<int> MaximoNochesAsync(CancellationToken cancellationToken)

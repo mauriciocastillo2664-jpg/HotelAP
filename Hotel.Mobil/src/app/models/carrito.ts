@@ -7,6 +7,7 @@ export interface IDatosEntrega {
 }
 
 export interface IPedidoCarrito {
+  esperarTodoIncluido?: boolean;
   solicitudId: string;
   modalidad: IDatosEntrega['modalidad'];
   cargarAHabitacion: boolean;

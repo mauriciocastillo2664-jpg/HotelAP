@@ -953,6 +953,9 @@ public partial class HotelContext : DbContext
 
         modelBuilder.Entity<Reservacion>(entity =>
         {
+            entity.Property(e => e.TarifaTodoIncluidoAdulto).HasColumnType("decimal(10, 2)");
+            entity.Property(e => e.TarifaTodoIncluidoNino).HasColumnType("decimal(10, 2)");
+            entity.Property(e => e.MontoTodoIncluido).HasColumnType("decimal(10, 2)");
             entity.ToTable("Reservaciones");
 
             entity.HasKey(e => e.Id).HasName("PK__Reservac__3214EC07FC23993F");

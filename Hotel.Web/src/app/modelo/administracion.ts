@@ -36,6 +36,16 @@ export const DEFINICIONES_PARAMETROS: Readonly<Record<string, IDefinicionParamet
   PorcentajeLateCheckout: { etiqueta: 'Salida tardía', ayuda: 'Porcentaje de una noche que se cobra por salir después de la hora límite.', grupo: 'Cobros e impuestos', unidad: '%', minimo: 0, maximo: 100 },
   RecargoFinDeSemana: { etiqueta: 'Recargo de fin de semana', ayuda: 'Porcentaje extra en las noches de viernes y sábado.', grupo: 'Cobros e impuestos', unidad: '%', minimo: 0, maximo: 100 },
   RecargoRoomService: { etiqueta: 'Recargo de room service', ayuda: 'Porcentaje extra por llevar el pedido a la habitación.', grupo: 'Cobros e impuestos', unidad: '%', minimo: 0, maximo: 100 },
+  TodoIncluidoAdultoPorNoche: {
+    etiqueta: 'Todo incluido por adulto y noche',
+    ayuda: 'Adicional al hospedaje, antes de IVA. Las reservas existentes conservan su tarifa.',
+    grupo: 'Reservaciones', unidad: 'CRC', minimo: 0.01, maximo: 1000000
+  },
+  TodoIncluidoNinoPorNoche: {
+    etiqueta: 'Todo incluido por niño y noche',
+    ayuda: 'Adicional al hospedaje, antes de IVA. Las reservas existentes conservan su tarifa.',
+    grupo: 'Reservaciones', unidad: 'CRC', minimo: 0.01, maximo: 1000000
+  },
   MaxNochesPorReserva: { etiqueta: 'Máximo de noches', ayuda: 'Noches permitidas en una sola reservación.', grupo: 'Reservaciones', unidad: 'noches', minimo: 1 },
   HorasCancelacionSinCargo: { etiqueta: 'Cancelación sin cargo', ayuda: 'Cancelando con más horas de anticipación se reembolsa lo abonado.', grupo: 'Reservaciones', unidad: 'horas', minimo: 0 },
   MaxIntentosCorreo: { etiqueta: 'Intentos de envío de correo', ayuda: 'Intentos antes de marcar un correo como fallido.', grupo: 'Correo y seguridad', unidad: 'intentos', minimo: 1 },
@@ -64,6 +74,10 @@ export function validarValorParametro(parametro: Pick<IParametro, 'clave' | 'tip
     case 'Decimal': {
       if (!/^-?\d+(\.\d+)?$/.test(texto)) {
         return 'Escriba un número; use punto para los decimales.';
+      }
+      if ((parametro.clave === 'TodoIncluidoAdultoPorNoche' || parametro.clave === 'TodoIncluidoNinoPorNoche')
+          && !/^\d+(\.\d{1,2})?$/.test(texto)) {
+        return 'La tarifa admite como máximo dos decimales.';
       }
       const numero = Number(texto);
       if (definicion.minimo !== undefined && numero < definicion.minimo || definicion.maximo !== undefined && numero > definicion.maximo) {

@@ -2,6 +2,12 @@ namespace Hotel.Dominio.EntidadesTipadas;
 
 public class TCrearReservacion
 {
+    public bool TodoIncluido { get; set; }
+
+    public decimal? TarifaAdultoEsperada { get; set; }
+
+    public decimal? TarifaNinoEsperada { get; set; }
+
     public int ClienteId { get; set; }
 
     public int HabitacionId { get; set; }

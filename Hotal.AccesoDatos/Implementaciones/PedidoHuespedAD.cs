@@ -129,6 +129,7 @@ public class PedidoHuespedAD : IPedidoHuespedAD
             {
                 CommandType = CommandType.StoredProcedure
             };
+            crear.Parameters.Add("@EsperarTodoIncluido", SqlDbType.Bit).Value = datos.EsperarTodoIncluido;
             crear.Parameters.Add("@ClienteId", SqlDbType.Int).Value = datos.ClienteId;
             crear.Parameters.Add("@Modalidad", SqlDbType.NVarChar, 20).Value = datos.Modalidad;
             crear.Parameters.Add("@CargarAHabitacion", SqlDbType.Bit).Value = datos.CargarAHabitacion;
@@ -150,6 +151,15 @@ public class PedidoHuespedAD : IPedidoHuespedAD
                 await agregar.ExecuteNonQueryAsync(cancellationToken);
             }
 
+            // El carrito ya está completo. Se emite una sola factura, conservando cada precio.
+            await using var facturar = new SqlCommand("""
+                IF EXISTS (SELECT 1 FROM dbo.PedidosRestaurante WHERE Id=@pedido AND TodoIncluido=1)
+                    EXEC dbo.sp_FacturarPedidoTodoIncluido @PedidoId=@pedido, @UsuarioId=@usuario;
+                """, conexion, transaccion);
+            facturar.Parameters.AddWithValue("@pedido", pedidoId);
+            facturar.Parameters.AddWithValue("@usuario", usuarioId);
+            await facturar.ExecuteNonQueryAsync(cancellationToken);
+
             await using var auditoria = new SqlCommand("""
                 INSERT INTO dbo.Auditoria (UsuarioId, Accion, Entidad, EntidadId, Datos, Resultado, FechaUtc)
                 VALUES (@usuario, N'CrearPedidoCarrito', N'PedidoRestaurante', @pedido, @datos, N'Exito', SYSUTCDATETIME());
@@ -161,10 +171,10 @@ public class PedidoHuespedAD : IPedidoHuespedAD
             await transaccion.CommitAsync(cancellationToken);
             return new Respuesta<int> { Data = pedidoId };
         }
-        catch (SqlException error) when (error.Number is >= 50001 and <= 50004)
+        catch (SqlException error) when (error.Number is >= 50001 and <= 50004 or 1205)
         {
             return Rechazar("No se pudo confirmar el pedido. Revisá el descuento y que tengas una estadía activa para el servicio o cargo a habitación.",
-                error.Number == 50002 ? 409 : 400);
+                error.Number is 50002 or 1205 ? 409 : 400);
         }
         // DisposeAsync revierte todas las escrituras si no se confirmó la transacción.
     }

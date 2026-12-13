@@ -27,6 +27,8 @@ public class TFiltrosCatalogoHabitaciones
     public List<TOpcionCatalogoHabitacion> Tipos { get; set; } = [];
     public List<TOpcionCatalogoHabitacion> Amenidades { get; set; } = [];
     public int MaximoNoches { get; set; }
+    public decimal TodoIncluidoAdultoPorNoche { get; set; }
+    public decimal TodoIncluidoNinoPorNoche { get; set; }
 }
 
 public class THabitacionCatalogo

@@ -127,6 +127,10 @@
         <div class="message message-success" role="status">{{ mensaje }}</div>
       }
 
+      @if (reservacion.todoIncluido) {
+        <p class="message message-success">Todo incluido contratado: {{ reservacion.montoTodoIncluido | colones }} antes de IVA.
+          Tarifa por adulto: {{ reservacion.tarifaTodoIncluidoAdulto | colones }}; por niño: {{ reservacion.tarifaTodoIncluidoNino | colones }}, por noche.</p>
+      }
       <div class="resumen">
         <dl>
           <div>

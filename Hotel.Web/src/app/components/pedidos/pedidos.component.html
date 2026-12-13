@@ -145,7 +145,7 @@
                 <td><strong>#{{ pedido.id }}</strong></td>
                 <td>{{ pedido.fechaPedido | date: 'dd/MM/yyyy' }}<small>{{ pedido.fechaPedido | date: 'HH:mm' }}</small></td>
                 <td>{{ nombreCliente(pedido.clienteId) }}</td>
-                <td>{{ destino(pedido) }}<small>{{ pedido.cargoAhabitacion ? 'Cargado a la habitación' : 'Pago directo' }}</small></td>
+                <td>{{ destino(pedido) }}<small>{{ pedido.todoIncluido ? 'Todo incluido · Sin cargo adicional' : pedido.cargoAhabitacion ? 'Cargado a la habitación' : 'Pago directo' }}</small></td>
                 <td><span [class]="claseEstado(pedido.estadoPedidoId)">{{ nombreEstado(pedido.estadoPedidoId) }}</span></td>
                 <td class="numero">{{ pedido.total | colones }}</td>
                 <td class="actions">
@@ -182,7 +182,7 @@
           <div><dt>Entrega</dt><dd>{{ destino(pedido) }}</dd></div>
           <div><dt>Pedido</dt><dd>{{ pedido.fechaPedido | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
           <div><dt>Hora deseada</dt><dd>{{ pedido.fechaHoraDeseada ? (pedido.fechaHoraDeseada | date: 'dd/MM/yyyy HH:mm') : 'Lo antes posible' }}</dd></div>
-          <div><dt>Cobro</dt><dd>{{ pedido.cargoAhabitacion ? 'Cargado a la habitación' : 'Pago directo' }}</dd></div>
+          <div><dt>Cobro</dt><dd>{{ pedido.todoIncluido ? 'Todo incluido · Sin cargo adicional' : pedido.cargoAhabitacion ? 'Cargado a la habitación' : 'Pago directo' }}</dd></div>
           @if (pedido.instrucciones) {
             <div><dt>Instrucciones</dt><dd>{{ pedido.instrucciones }}</dd></div>
           }
@@ -245,7 +245,9 @@
         @if (!pedido.cargoAhabitacion && pedido.estadoPedidoId !== 7) {
           <div class="detail-section">
             <h3>Cobro</h3>
-            @if (factura || pago?.facturaId) {
+            @if (pedido.todoIncluido) {
+              <p class="message message-success">Consumo cubierto por el todo incluido. Su factura tiene total cero y no requiere un cobro.</p>
+            } @else if (factura || pago?.facturaId) {
               <div class="message message-success">
                 Pedido pagado{{ factura ? ': factura ' + factura.numeroFactura : '' }}.
               </div>

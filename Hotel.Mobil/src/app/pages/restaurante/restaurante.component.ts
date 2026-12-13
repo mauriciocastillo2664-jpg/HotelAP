@@ -1,3 +1,4 @@
+import { ReservacionService } from '../../services/reservacion.service';
 import { AfterViewInit, Component, DestroyRef, ElementRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -50,7 +51,25 @@ export class RestauranteComponent implements OnInit, AfterViewInit {
   aviso = '';
   pedidoConfirmado: IPedido | null = null;
 
+  private readonly reservaciones = inject(ReservacionService);
+  todoIncluidoActivo = false;
+  coberturaConsultada = false;
+
+  consultarCobertura(): void {
+    this.reservaciones.listarTodas().pipe(takeUntilDestroyed(this.destruir)).subscribe({
+      next: reservas => {
+        this.todoIncluidoActivo = reservas.some(r => r.todoIncluido && r.estadoReservacionId === 3);
+        this.coberturaConsultada = true;
+      },
+      error: () => {
+        this.coberturaConsultada = false;
+        this.errorPedido = 'No pudimos consultar la cobertura de tu estadía. Volvé a consultar antes de confirmar.';
+      }
+    });
+  }
+
   ngOnInit(): void {
+    this.consultarCobertura();
     this.cargar();
     this.formulario.valueChanges.pipe(takeUntilDestroyed(this.destruir)).subscribe(() => {
       this.carrito.actualizarEntrega(this.formulario.getRawValue());
@@ -111,7 +130,7 @@ export class RestauranteComponent implements OnInit, AfterViewInit {
   }
 
   confirmar(): void {
-    if (this.carrito.enviando() || !this.conectividad.enLinea() || !this.carrito.lineas().length) {
+    if (!this.coberturaConsultada || this.carrito.enviando() || !this.conectividad.enLinea() || !this.carrito.lineas().length) {
       return;
     }
     this.formulario.markAllAsTouched();
@@ -120,7 +139,7 @@ export class RestauranteComponent implements OnInit, AfterViewInit {
       this.errorPedido = 'Revisá las instrucciones, el descuento y la fecha y hora del hotel.';
       return;
     }
-    this.carrito.confirmar().pipe(takeUntilDestroyed(this.destruir)).subscribe({
+    this.carrito.confirmar(this.todoIncluidoActivo).pipe(takeUntilDestroyed(this.destruir)).subscribe({
       next: pedido => {
         this.pedidoConfirmado = pedido;
         this.formulario.reset(this.carrito.datosEntrega(), { emitEvent: false });

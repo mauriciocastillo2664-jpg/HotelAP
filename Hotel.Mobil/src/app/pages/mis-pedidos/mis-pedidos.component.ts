@@ -5,7 +5,7 @@ import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Observable, catchError, finalize, forkJoin, map, of, switchMap } from 'rxjs';
-import { IFactura, IPago } from '../../models/finanzas';
+import { IFactura, IFacturaDetalle, IPago } from '../../models/finanzas';
 import { GRUPOS_PEDIDO, GrupoPedido, compararFechasDesc, grupoPedido, nombresPlatillos, pasosPedido } from '../../models/huesped';
 import { IReservacion } from '../../models/reservacion';
 import {
@@ -55,6 +55,29 @@ export class MisPedidosComponent implements OnInit {
 
   pedidos: IPedido[] = [];
   facturas: IFactura[] = [];
+  comprobante: IFactura | null = null;
+  lineasComprobante: IFacturaDetalle[] = [];
+  cargandoComprobante = false;
+  errorComprobante = '';
+
+  verComprobante(): void {
+    const id = this.pagoPedido?.facturaId ?? (this.seleccionado ? this.facturaPedido(this.seleccionado)?.id : null);
+    if (!id || this.cargandoComprobante) {
+      return;
+    }
+    this.cargandoComprobante = true;
+    this.errorComprobante = '';
+    forkJoin({ factura: this.finanzas.obtenerFactura(id), detalles: this.finanzas.listarDetallesFactura(id) })
+      .pipe(takeUntilDestroyed(this.destruir), finalize(() => this.cargandoComprobante = false))
+      .subscribe({
+        next: datos => {
+          this.comprobante = datos.factura;
+          this.lineasComprobante = datos.detalles;
+        },
+        error: error => this.errorComprobante = mensajeErrorApi(error, 'No pudimos consultar el comprobante.')
+      });
+  }
+
   reservaciones = new Map<number, IReservacion>();
   grupo: GrupoPedido = 'activos';
   actualizado: Date | null = null;
@@ -75,7 +98,7 @@ export class MisPedidosComponent implements OnInit {
   mensaje = '';
 
   get ocupado(): boolean {
-    return this.guardando || this.pagando || this.cargandoDetalle;
+    return this.cargandoComprobante || this.guardando || this.pagando || this.cargandoDetalle;
   }
 
   get visibles(): IPedido[] {
@@ -87,8 +110,9 @@ export class MisPedidosComponent implements OnInit {
   }
 
   get cancelable(): boolean {
-    return !!this.seleccionado && !this.facturaPedido(this.seleccionado) && !this.pagoPedido?.facturaId
-      && ESTADOS_MODIFICABLES.includes(this.seleccionado.estadoPedidoId);
+    const pedido = this.seleccionado;
+    return !!pedido && (pedido.todoIncluido || (!this.facturaPedido(pedido) && !this.pagoPedido?.facturaId))
+      && ESTADOS_MODIFICABLES.includes(pedido.estadoPedidoId);
   }
 
   get lineasSinNombre(): boolean {
@@ -159,6 +183,9 @@ export class MisPedidosComponent implements OnInit {
     if (pedido.estadoPedidoId === ESTADO_PEDIDO.cancelado) {
       return 'Sin cobro';
     }
+    if (pedido.todoIncluido) {
+      return 'Todo incluido · Sin cargo';
+    }
     if (this.facturaPedido(pedido)) {
       return 'Pagado';
     }
@@ -172,6 +199,9 @@ export class MisPedidosComponent implements OnInit {
     this.error = '';
     this.mensaje = '';
     this.pagoPedido = null;
+    this.comprobante = null;
+    this.lineasComprobante = [];
+    this.errorComprobante = '';
     this.confirmandoCancelacion = false;
     this.cargandoDetalle = true;
     this.restaurante.obtenerPedido(id).pipe(
@@ -199,6 +229,8 @@ export class MisPedidosComponent implements OnInit {
       return;
     }
     this.pagoPedido = null;
+    this.comprobante = null;
+    this.lineasComprobante = [];
     this.seleccionado = null;
     this.lineas = [];
     this.pasos = [];

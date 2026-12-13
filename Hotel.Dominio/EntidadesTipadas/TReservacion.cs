@@ -2,6 +2,14 @@ namespace Hotel.Dominio.EntidadesTipadas;
 
 public class TReservacion
 {
+    public bool TodoIncluido { get; set; }
+
+    public decimal TarifaTodoIncluidoAdulto { get; set; }
+
+    public decimal TarifaTodoIncluidoNino { get; set; }
+
+    public decimal MontoTodoIncluido { get; set; }
+
     public int Id { get; set; }
 
     public string Codigo { get; set; } = string.Empty;

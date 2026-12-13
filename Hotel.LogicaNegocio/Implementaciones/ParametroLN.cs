@@ -198,6 +198,17 @@ public class ParametroLN : BaseLN<ParametroLN>, IParametroLN
             return "El valor debe ser un entero válido.";
         }
 
+        if (datos.Clave is "TodoIncluidoAdultoPorNoche" or "TodoIncluidoNinoPorNoche")
+        {
+            if (datos.TipoDato != "Decimal" || !decimal.TryParse(datos.Valor,
+                System.Globalization.NumberStyles.AllowDecimalPoint,
+                System.Globalization.CultureInfo.InvariantCulture, out decimal tarifa)
+                || tarifa <= 0 || tarifa > 1000000 || decimal.Round(tarifa, 2) != tarifa)
+            {
+                return "La tarifa del todo incluido debe ser mayor que cero, hasta 1000000 y con máximo dos decimales.";
+            }
+        }
+
         if (datos.TipoDato == "Hora" && !TimeOnly.TryParseExact(datos.Valor, "HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _))
         {
             return "La hora debe tener formato HH:mm.";

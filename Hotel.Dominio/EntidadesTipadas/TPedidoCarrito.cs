@@ -7,6 +7,8 @@ public class TPedidoCarrito
 {
     public Guid SolicitudId { get; set; }
     public string Modalidad { get; set; } = string.Empty;
+    public bool EsperarTodoIncluido { get; set; }
+
     public bool CargarAHabitacion { get; set; }
     public DateTimeOffset? FechaHoraDeseada { get; set; }
     public string? Instrucciones { get; set; }

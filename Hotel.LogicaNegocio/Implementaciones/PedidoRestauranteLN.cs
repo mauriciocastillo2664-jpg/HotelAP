@@ -57,6 +57,7 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
             .Take(tamanoPagina)
             .Select(registro => new TPedidoRestaurante
             {
+                TodoIncluido = registro.TodoIncluido,
                 Id = registro.Id,
                 ClienteId = registro.ClienteId,
                 ClienteNombre = registro.Cliente.Nombres + " " + registro.Cliente.Apellidos,
@@ -114,6 +115,7 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
             .Where(registro => registro.Id == id)
             .Select(registro => new TPedidoRestaurante
             {
+                TodoIncluido = registro.TodoIncluido,
                 Id = registro.Id,
                 ClienteId = registro.ClienteId,
                 ClienteNombre = registro.Cliente.Nombres + " " + registro.Cliente.Apellidos,

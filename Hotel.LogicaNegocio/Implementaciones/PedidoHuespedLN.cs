@@ -63,6 +63,7 @@ public class PedidoHuespedLN : IPedidoHuespedLN
         var pedido = new TCrearPedido
         {
             ClienteId = clienteId.Value,
+            EsperarTodoIncluido = datos.EsperarTodoIncluido,
             Modalidad = datos.Modalidad,
             CargarAHabitacion = datos.CargarAHabitacion,
             // SQL guarda la hora local del hotel. Costa Rica utiliza UTC-6.

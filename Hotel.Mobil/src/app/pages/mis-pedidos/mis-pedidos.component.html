@@ -150,7 +150,7 @@
           <dl class="montos caja-montos">
             <div><dt>Subtotal</dt><dd>{{ pedido.subtotal | colones }}</dd></div>
             @if (pedido.descuento > 0) {
-              <div><dt>Descuento</dt><dd class="descuento">− {{ pedido.descuento | colones }}</dd></div>
+              <div><dt>{{ pedido.todoIncluido ? 'Cobertura todo incluido' : 'Descuento' }}</dt><dd class="descuento">− {{ pedido.descuento | colones }}</dd></div>
             }
             @if (pedido.recargo > 0) {
               <div><dt>Recargo room service</dt><dd>{{ pedido.recargo | colones }}</dd></div>
@@ -171,6 +171,28 @@
         @if (pedido.cargoAhabitacion && pedido.reservacionId) {
           <p>Este consumo está incluido en tu cuenta de hospedaje. Podés pagarlo desde
             <a routerLink="/reservaciones" [queryParams]="{ reservacion: pedido.reservacionId }">tu reservación</a> o con recepción.</p>
+        }
+        @if (pagoPedido?.facturaId || facturaPedido(pedido)) {
+          <div class="detail-section">
+            <button type="button" class="button button-secondary" (click)="verComprobante()" [disabled]="cargandoComprobante">Ver comprobante</button>
+            @if (errorComprobante) { <p role="alert">{{ errorComprobante }}</p> }
+            @if (comprobante; as factura) {
+              <h3>Factura {{ factura.numeroFactura }}</h3>
+              @if (pedido.todoIncluido) { <p>Consumo cubierto por el plan todo incluido. No requiere pago adicional.</p> }
+              <div class="table-scroll">
+                <table>
+                  <caption class="sr-only">Detalle del comprobante del pedido</caption>
+                  <thead><tr><th>Concepto</th><th class="numero">Cantidad</th><th class="numero">Precio</th><th class="numero">Subtotal</th></tr></thead>
+                  <tbody>
+                    @for (linea of lineasComprobante; track linea.id) {
+                      <tr><td>{{ linea.descripcion }}</td><td class="numero">{{ linea.cantidad }}</td><td class="numero">{{ linea.precioUnitario | colones }}</td><td class="numero">{{ linea.subtotal | colones }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <dl class="montos"><div class="monto-total"><dt>Total de la factura</dt><dd>{{ factura.total | colones }}</dd></div></dl>
+            }
+          </div>
         }
         <div class="detail-section">
           <h3>Lo que pediste</h3>

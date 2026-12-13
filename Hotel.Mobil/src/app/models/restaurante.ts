@@ -22,6 +22,7 @@ export interface IPlatillo {
 export type ModalidadPedido = 'Mesa' | 'RoomService' | 'Piscina';
 
 export interface IPedido {
+  todoIncluido?: boolean;
   id: number;
   clienteId: number;
   reservacionId: number | null;

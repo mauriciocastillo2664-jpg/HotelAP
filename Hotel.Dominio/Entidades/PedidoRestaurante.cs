@@ -5,6 +5,8 @@ namespace Hotel.Dominio.Entidades;
 
 public partial class PedidoRestaurante
 {
+    public bool TodoIncluido { get; set; }
+
     public int Id { get; set; }
 
     public int ClienteId { get; set; }

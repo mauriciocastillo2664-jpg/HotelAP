@@ -6,6 +6,14 @@ import {
 describe('modelo de administración', () => {
   const parametro = (clave: string, tipoDato: IParametro['tipoDato']) => ({ clave, tipoDato, descripcion: null });
 
+  it('valida las tarifas del todo incluido sin permitir precios negativos ni precisión extra', () => {
+    const tarifa = parametro('TodoIncluidoAdultoPorNoche', 'Decimal');
+    expect(validarValorParametro(tarifa, '35000')).toBe('');
+    expect(validarValorParametro(tarifa, '35000.001')).toContain('dos decimales');
+    expect(validarValorParametro(tarifa, '0')).not.toBe('');
+    expect(validarValorParametro(tarifa, '1000001')).not.toBe('');
+  });
+
   it('valida los parámetros como la API', () => {
     expect(validarValorParametro(parametro('IVA', 'Decimal'), '13')).toBe('');
     expect(validarValorParametro(parametro('IVA', 'Decimal'), '13,5')).toContain('punto');

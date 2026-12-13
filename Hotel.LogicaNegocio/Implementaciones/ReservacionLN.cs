@@ -53,6 +53,10 @@ public class ReservacionLN : BaseHospedajeLN<ReservacionLN>, IReservacionLN
             .Take(tamanoPagina)
             .Select(dato => new TReservacion
             {
+                TodoIncluido = dato.TodoIncluido,
+                TarifaTodoIncluidoAdulto = dato.TarifaTodoIncluidoAdulto,
+                TarifaTodoIncluidoNino = dato.TarifaTodoIncluidoNino,
+                MontoTodoIncluido = dato.MontoTodoIncluido,
                 Id = dato.Id,
                 Codigo = dato.Codigo,
                 ClienteId = dato.ClienteId,
@@ -93,6 +97,10 @@ public class ReservacionLN : BaseHospedajeLN<ReservacionLN>, IReservacionLN
             .Where(dato => dato.Id == id)
             .Select(dato => new TReservacion
             {
+                TodoIncluido = dato.TodoIncluido,
+                TarifaTodoIncluidoAdulto = dato.TarifaTodoIncluidoAdulto,
+                TarifaTodoIncluidoNino = dato.TarifaTodoIncluidoNino,
+                MontoTodoIncluido = dato.MontoTodoIncluido,
                 Id = dato.Id,
                 Codigo = dato.Codigo,
                 ClienteId = dato.ClienteId,
@@ -137,6 +145,12 @@ public async Task<Respuesta<TReservacion>> InsertarAsync(
             || datos.Observaciones?.Length > 300 || datos.CodigoDescuento?.Length > 20)
         {
             return Fallar<TReservacion>("Revise las fechas, los huéspedes y los datos de la reservación.", 400);
+        }
+
+        if (datos.TodoIncluido && (!TarifaEsperadaValida(datos.TarifaAdultoEsperada)
+            || !TarifaEsperadaValida(datos.TarifaNinoEsperada)))
+        {
+            return Fallar<TReservacion>("Consulte las tarifas vigentes del todo incluido antes de reservar.", 400);
         }
 
         bool personal = await TienePermisoAsync(usuarioId, "Reservaciones.Crear", cancellationToken);
@@ -262,4 +276,10 @@ public async Task<Respuesta<TReservacion>> InsertarAsync(
 
         return usuario.ClienteId;
     }
+    private static bool TarifaEsperadaValida(decimal? tarifa)
+    {
+        return tarifa.HasValue && tarifa.Value > 0 && tarifa.Value <= 1000000
+            && decimal.Round(tarifa.Value, 2) == tarifa.Value;
+    }
+
 }

@@ -5,6 +5,14 @@ namespace Hotel.Dominio.Entidades;
 
 public partial class Reservacion
 {
+    public bool TodoIncluido { get; set; }
+
+    public decimal TarifaTodoIncluidoAdulto { get; set; }
+
+    public decimal TarifaTodoIncluidoNino { get; set; }
+
+    public decimal MontoTodoIncluido { get; set; }
+
     public int Id { get; set; }
 
     public string Codigo { get; set; } = null!;

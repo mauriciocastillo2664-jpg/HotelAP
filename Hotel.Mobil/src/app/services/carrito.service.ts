@@ -27,6 +27,7 @@ export class CarritoService {
   private readonly contenido = signal<ILineaCarrito[]>([]);
   private readonly entrega = signal<IDatosEntrega>({ ...ENTREGA_INICIAL });
   private propietario: number | null = null;
+  private esperarTodoIncluido = false;
   private solicitudId = crypto.randomUUID();
 
   readonly lineas = this.contenido.asReadonly();
@@ -85,7 +86,7 @@ export class CarritoService {
     }
   }
 
-  confirmar(): Observable<IPedido> {
+  confirmar(esperarTodoIncluido = false): Observable<IPedido> {
     return defer(() => {
       if (this.enviando() || !this.conectividad.enLinea() || !this.lineas().length) {
         return throwError(() => new Error('Revisá la conexión y el contenido del carrito.'));
@@ -94,9 +95,13 @@ export class CarritoService {
       if (!propietario || !this.autenticacion.usuario()?.clienteId) {
         return throwError(() => new Error('Ingresá con tu cuenta de cliente.'));
       }
+      if (!this.resultadoIncierto()) {
+        this.esperarTodoIncluido = esperarTodoIncluido;
+      }
       const datos = this.entrega();
       const solicitud: IPedidoCarrito = {
         solicitudId: this.solicitudId,
+        esperarTodoIncluido: this.esperarTodoIncluido,
         modalidad: datos.modalidad,
         cargarAHabitacion: datos.cargarAHabitacion,
         // La hora elegida corresponde al hotel en Costa Rica, no a la zona del dispositivo.
@@ -136,6 +141,7 @@ export class CarritoService {
   }
 
   private limpiar(): void {
+    this.esperarTodoIncluido = false;
     this.contenido.set([]);
     this.entrega.set({ ...ENTREGA_INICIAL });
     this.resultadoIncierto.set(false);

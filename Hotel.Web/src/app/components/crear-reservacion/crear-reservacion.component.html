@@ -225,6 +225,15 @@
           <fieldset [disabled]="guardando">
             <legend class="sr-only">Datos adicionales</legend>
             <div class="field">
+                    <label class="radio"><input type="checkbox" formControlName="todoIncluido" [attr.disabled]="!tarifasTodoIncluido || tarifasTodoIncluido.adulto <= 0 || tarifasTodoIncluido.nino <= 0 ? true : null">Agregar todo incluido</label>
+                    @if (tarifasTodoIncluido; as tarifas) {
+                      <p class="help">{{ tarifas.adulto | colones }} por adulto y {{ tarifas.nino | colones }} por niño, por noche, más IVA.</p>
+                      <p class="help">Todo el menú, bebidas y room service durante la estadía activa. Los consumos se registran con factura total en cero.</p>
+                    } @else {
+                      <p class="help">No pudimos consultar las tarifas. <button type="button" class="text-button" (click)="cargarTarifasTodoIncluido()">Consultar tarifas</button></p>
+                    }
+                  </div>
+                  <div class="field">
               <label for="crear-codigo">Código de descuento</label>
               <input id="crear-codigo" formControlName="codigoDescuento" maxlength="20" autocomplete="off"
                      placeholder="Opcional, por ejemplo: BIENVENIDA" class="mayusculas"
@@ -268,6 +277,9 @@
             }
             @if (habitacion) {
               <div class="monto-total"><dt>Hospedaje</dt><dd>{{ habitacion.costoSinImpuestos | colones }}</dd></div>
+              @if (formularioDatos.controls.todoIncluido.value) {
+                <div><dt>Todo incluido</dt><dd>{{ costoTodoIncluido | colones }}</dd></div>
+              }
               <div><dt>IVA estimado (16 %)</dt><dd>{{ impuestoEstimado | colones }}</dd></div>
             }
           </dl>
