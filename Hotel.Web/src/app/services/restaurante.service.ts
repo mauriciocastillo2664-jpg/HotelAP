@@ -59,6 +59,13 @@ export class RestauranteService {
       .pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
+  // pedidos que el cliente pidió pagar en el hotel; los usa caja
+  listarPedidosPorCobrar(): Observable<IPedido[]> {
+    return this.http.get<IRespuesta<IPedido[]>>(`${this.api}/PedidoRestaurante/PorCobrar`, {
+      params: { pagina: 1, tamanoPagina: 100 }
+    }).pipe(map(respuesta => extraerDatos(respuesta)));
+  }
+
   listarPedidosCliente(clienteId: number): Observable<IPedido[]> {
     return this.http.get<IRespuesta<IPedido[]>>(`${this.api}/PedidoRestaurante/cliente/${clienteId}`, {
       params: { pagina: 1, tamanoPagina: TAMANO_PAGINA }

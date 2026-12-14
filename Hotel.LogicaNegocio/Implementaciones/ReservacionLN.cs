@@ -143,7 +143,7 @@ public class ReservacionLN : BaseHospedajeLN<ReservacionLN>, IReservacionLN
             || !datos.DistribucionValida() || datos.HabitacionId < 1
             || datos.CodigoDescuento?.Length > 20)
         {
-            return Fallar<TCotizacionReserva>("Revisá las fechas, los huéspedes y el código de descuento.", 400);
+            return Fallar<TCotizacionReserva>("Revise las fechas, los huéspedes y el código de descuento.", 400);
         }
 
         // Una sola consulta para autorizar tanto al titular como al personal de recepción.
@@ -160,7 +160,7 @@ public class ReservacionLN : BaseHospedajeLN<ReservacionLN>, IReservacionLN
         var precio = await _hospedaje.CotizarAsync(datos, cancellationToken);
         if (precio == null)
         {
-            return Fallar<TCotizacionReserva>("Revisá la disponibilidad, la capacidad y la vigencia del descuento.", 400);
+            return Fallar<TCotizacionReserva>("Revise la disponibilidad, la capacidad y la vigencia del descuento.", 400);
         }
 
         var baseImponible = precio.Hospedaje - precio.Descuento + precio.TodoIncluido;
@@ -208,7 +208,7 @@ public class ReservacionLN : BaseHospedajeLN<ReservacionLN>, IReservacionLN
             var cotizacion = await CotizarAsync(datos, usuarioId, cancellationToken);
             if (!cotizacion.Success || cotizacion.Data?.Total != datos.TotalEsperado)
             {
-                return Fallar<TReservacion>("Cambió la disponibilidad o el precio. Actualizá la cotización antes de confirmar.", 409);
+                return Fallar<TReservacion>("Cambió la disponibilidad o el precio. Actualice la cotización antes de confirmar.", 409);
             }
         }
 

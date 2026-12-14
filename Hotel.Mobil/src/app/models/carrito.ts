@@ -4,6 +4,7 @@ export interface IDatosEntrega {
   fechaHoraDeseada: string;
   instrucciones: string;
   codigoDescuento: string;
+  mesa: string;
 }
 
 export interface IPedidoCarrito {

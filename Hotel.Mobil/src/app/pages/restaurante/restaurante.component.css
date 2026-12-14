@@ -3,6 +3,7 @@
 .restaurante-distribucion { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: 24px; align-items: start; }
 .menu-platillos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .platillo { padding: 22px; display: flex; flex-direction: column; }
+.foto-platillo { display: block; width: calc(100% + 44px); max-width: none; height: 180px; margin: -22px -22px 14px; object-fit: cover; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .platillo h3 { margin: 14px 0 4px; font-size: 21px; }
 .platillo p { margin: 10px 0; }
 .platillo .preparacion { font-size: 13px; }

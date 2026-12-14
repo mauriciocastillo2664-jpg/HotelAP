@@ -1,0 +1,83 @@
+<section class="panel" aria-labelledby="por-cobrar-titulo">
+  <div class="section-heading">
+    <div>
+      <h2 id="por-cobrar-titulo">Pedidos del restaurante por cobrar</h2>
+      <p class="help">Pedidos que el cliente eligió pagar en el hotel.</p>
+    </div>
+    <button type="button" class="button button-secondary" (click)="cargar()" [disabled]="cargando">
+      {{ cargando ? 'Actualizando…' : 'Actualizar' }}
+    </button>
+  </div>
+
+  @if (mensaje) { <div class="message message-success" role="status">{{ mensaje }}</div> }
+  @if (error) { <div class="message message-error" role="alert">{{ error }}</div> }
+
+  @if (!cargando && !error && pedidos.length === 0) {
+    <p class="help">No hay pedidos pendientes de pago.</p>
+  } @else if (pedidos.length > 0) {
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>Pedido</th><th>Cliente</th><th>Entrega</th><th>Fecha</th><th>Total</th><th><span class="sr-only">Acción</span></th></tr>
+        </thead>
+        <tbody>
+          @for (pedido of pedidos; track pedido.id) {
+            <tr>
+              <td>#{{ pedido.id }}</td>
+              <td>{{ pedido.clienteNombre || 'Cliente #' + pedido.clienteId }}</td>
+              <td>{{ modalidad(pedido.modalidad) }}@if (pedido.instrucciones) {<small>{{ pedido.instrucciones }}</small>}</td>
+              <td>{{ pedido.fechaPedido | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ pedido.total | colones }}</td>
+              <td>
+                <button type="button" class="button button-secondary" (click)="seleccionar(pedido)"
+                        [disabled]="cobrando" [attr.aria-pressed]="seleccionado?.id === pedido.id">Cobrar</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (seleccionado; as pedido) {
+    <form class="detail-section" [formGroup]="formulario" (ngSubmit)="cobrar()">
+      <h3>Cobro del pedido #{{ pedido.id }}</h3>
+      <fieldset [disabled]="cobrando">
+        <legend class="sr-only">Datos del pago del pedido</legend>
+        <div class="field">
+          <span class="etiqueta" id="por-cobrar-metodo">Método de pago *</span>
+          <div class="radios" role="radiogroup" aria-labelledby="por-cobrar-metodo">
+            @for (metodo of metodos; track metodo.id) {
+              <label class="radio">
+                <input type="radio" formControlName="metodoPagoId" [value]="metodo.id">
+                {{ metodo.nombre }}
+              </label>
+            }
+          </div>
+        </div>
+        @if (metodoPago.requiereReferencia) {
+          <div class="form-grid separado">
+            <div class="field">
+              <label for="por-cobrar-referencia">{{ metodoPago.pideDigitos ? 'Número de autorización *' : 'Número de comprobante *' }}</label>
+              <input id="por-cobrar-referencia" formControlName="referencia" maxlength="100" autocomplete="off"
+                     [attr.aria-invalid]="referenciaInvalida">
+              <span class="field-error">@if (referenciaInvalida) { Ingrese la referencia del pago. }</span>
+            </div>
+            @if (metodoPago.pideDigitos) {
+              <div class="field">
+                <label for="por-cobrar-digitos">Últimos 4 dígitos de la tarjeta</label>
+                <input id="por-cobrar-digitos" formControlName="ultimosDigitos" maxlength="4" inputmode="numeric"
+                       autocomplete="off" placeholder="Opcional">
+              </div>
+            }
+          </div>
+        }
+        @if (errorCobro) { <div class="message message-error" role="alert">{{ errorCobro }}</div> }
+        <div class="form-footer">
+          <button type="button" class="button button-secondary" (click)="cancelar()">Cancelar</button>
+          <button type="submit" class="button button-primary">{{ cobrando ? 'Cobrando…' : 'Cobrar ' + (pedido.total | colones) }}</button>
+        </div>
+      </fieldset>
+    </form>
+  }
+</section>

@@ -4,7 +4,7 @@
       <p class="eyebrow">MI CUENTA</p>
       <h1 id="mis-pedidos-titulo">Mis pedidos</h1>
       <a routerLink="/restaurante">Consultar menú y pedir →</a>
-      <p>Seguí tus pedidos del restaurante, revisá lo que pediste y cancelá los que la cocina todavía no empezó.</p>
+      <p>Siga sus pedidos del restaurante, revise lo que pidió y cancele los que la cocina todavía no empezó.</p>
     </div>
     @if (clienteId !== null) {
       <button type="button" class="button button-secondary" (click)="cargar()" [disabled]="cargando">
@@ -15,7 +15,7 @@
 
   @if (clienteId === null) {
     <div class="message message-warning" role="alert">
-      Tu cuenta no está vinculada a un cliente del hotel, así que no tiene pedidos. Si sos huésped, pedí en la recepción que la vinculen.
+      Su cuenta no está vinculada a un cliente del hotel, así que no tiene pedidos. Si es huésped, pida en la recepción que la vinculen.
     </div>
   } @else {
     @if (mensaje) {
@@ -24,7 +24,7 @@
 
     <section class="panel" aria-labelledby="pedidos-lista-titulo" [attr.aria-busy]="cargando">
       <div class="section-heading">
-        <h2 id="pedidos-lista-titulo">Tus pedidos</h2>
+        <h2 id="pedidos-lista-titulo">Sus pedidos</h2>
         @if (actualizado) {
           <p class="help" role="status">Actualizado a las {{ actualizado | date: 'HH:mm' }}</p>
         }
@@ -47,7 +47,7 @@
       </div>
 
       @if (cargando && pedidos.length === 0) {
-        <p class="help">Cargando tus pedidos…</p>
+        <p class="help">Cargando sus pedidos…</p>
       } @else {
         <div class="table-scroll">
           <table>
@@ -169,8 +169,8 @@
             (pagandoChange)="pagando = $event" (pagado)="pagoRegistrado($event)" (actualizar)="actualizarCuenta()" />
         }
         @if (pedido.cargoAhabitacion && pedido.reservacionId) {
-          <p>Este consumo está incluido en tu cuenta de hospedaje. Podés pagarlo desde
-            <a routerLink="/reservaciones" [queryParams]="{ reservacion: pedido.reservacionId }">tu reservación</a> o con recepción.</p>
+          <p>Este consumo está incluido en su cuenta de hospedaje. Puede pagarlo desde
+            <a routerLink="/reservaciones" [queryParams]="{ reservacion: pedido.reservacionId }">su reservación</a> o con recepción.</p>
         }
         @if (pagoPedido?.facturaId || facturaPedido(pedido)) {
           <div class="detail-section">
@@ -298,7 +298,7 @@
             </div>
           }
         } @else if (pedido.estadoPedidoId !== ESTADO_PEDIDO.cancelado && pedido.estadoPedidoId !== ESTADO_PEDIDO.entregado) {
-          <p class="help">La cocina ya está trabajando en tu pedido; para cambiarlo comunicate con el restaurante.</p>
+          <p class="help">La cocina ya está trabajando en su pedido; para cambiarlo comuníquese con el restaurante.</p>
         }
       </section>
     }

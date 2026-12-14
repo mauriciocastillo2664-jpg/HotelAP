@@ -1,11 +1,11 @@
 <header class="catalogo-cabecera">
-  <div><p class="eyebrow">ENCONTRÁ TU ESPACIO</p><h1>Habitaciones</h1><p>Elegí tu próxima estadía en Palmera Dorada.</p></div>
+  <div><p class="eyebrow">ENCUENTRE SU ESPACIO</p><h1>Habitaciones</h1><p>Elija su próxima estadía en Palmera Dorada.</p></div>
   <button type="button" class="button button-primary" (click)="filtrosAbiertos = !filtrosAbiertos" [attr.aria-expanded]="filtrosAbiertos" aria-controls="filtros-catalogo">{{ filtrosAbiertos ? 'Ocultar filtros' : 'Filtrar habitaciones' }}</button>
 </header>
 @if (actualizado && !filtrosPendientes) {
   <p class="help">Disponibilidad actualizada a las {{ actualizado | date:'HH:mm:ss' }}. Se revisa cada 15 segundos y nuevamente al confirmar la reserva.</p>
 }
-@if (!conectividad.enLinea()) { <p class="message message-warning" role="status">Sin conexión. Podés revisar los resultados cargados, pero necesitás internet para actualizar la disponibilidad o reservar.</p> }
+@if (!conectividad.enLinea()) { <p class="message message-warning" role="status">Sin conexión. Puede revisar los resultados cargados, pero necesita internet para actualizar la disponibilidad o reservar.</p> }
 @if (cargandoFiltros) { <p role="status">Cargando los filtros del hotel…</p> }
 @if (error) {
   <div class="message message-error" role="alert"><p>{{ error }}</p>
@@ -15,7 +15,7 @@
 <section id="filtros-catalogo" class="panel-filtros" [hidden]="!filtrosAbiertos" aria-label="Filtros de habitaciones">
   <form [formGroup]="formulario" (ngSubmit)="buscar()">
     <fieldset [disabled]="cargando || cargandoFiltros">
-      <legend>Tu visita</legend>
+      <legend>Su visita</legend>
       <div class="campos-filtros">
         <div class="field"><label for="catalogo-entrada">Entrada</label><input id="catalogo-entrada" type="date" formControlName="fechaInicio" [min]="hoy" required></div>
         <div class="field"><label for="catalogo-salida">Salida</label><input id="catalogo-salida" type="date" formControlName="fechaFin" [min]="formulario.controls.fechaInicio.value || hoy" required></div>
@@ -28,7 +28,7 @@
           <option value="disponibilidad">Tipos con más habitaciones libres</option></select></div>
       </div>
       <p class="ayuda">El precio corresponde al promedio por noche para las fechas y huéspedes elegidos, antes de descuentos e impuestos.</p>
-      <fieldset class="amenidades-filtro"><legend>Amenidades</legend><p class="ayuda">La habitación debe incluir todas las que seleccionés.</p>
+      <fieldset class="amenidades-filtro"><legend>Amenidades</legend><p class="ayuda">La habitación debe incluir todas las que seleccione.</p>
         <div class="opciones-amenidades">@for (amenidad of filtros?.amenidades || []; track amenidad.id) {
           <label><input type="checkbox" [checked]="amenidadesSeleccionadas.includes(amenidad.id)" (change)="cambiarAmenidad(amenidad.id, $event)">{{ amenidad.nombre }}</label>
         }</div>
@@ -42,7 +42,7 @@
     @if (nochesSeleccionadas > 0) {
       <p>{{ nochesSeleccionadas }} {{ nochesSeleccionadas === 1 ? 'noche' : 'noches' }} · Adultos (incluye titular) {{ formulario.controls.cantidadAdultos.value }} · Niños {{ formulario.controls.cantidadNinos.value }}</p>
     }
-    <p>Actualizá la búsqueda para ver habitaciones y precios con los nuevos datos.</p>
+    <p>Actualice la búsqueda para ver habitaciones y precios con los nuevos datos.</p>
     @if (!filtrosAbiertos) {
       <button type="button" (click)="buscar()" [disabled]="cargando || !conectividad.enLinea()">Actualizar búsqueda</button>
     }
@@ -53,10 +53,10 @@
     @if (resultado) { <strong>{{ resultado.totalRegistros }} {{ resultado.totalRegistros === 1 ? 'habitación disponible' : 'habitaciones disponibles' }}</strong> }
   </div>
 }
-@if (cargando) { <p role="status" class="cargando">Buscando habitaciones para tu visita…</p> }
+@if (cargando) { <p role="status" class="cargando">Buscando habitaciones para su visita…</p> }
 @if (!filtrosPendientes && resultado; as pagina) {
   @if (pagina.habitaciones.length === 0) {
-    <section class="sin-resultados" role="status"><h2>No encontramos habitaciones con esos filtros</h2><p>Probá otras fechas o quitá alguna amenidad. No se creó ninguna reservación.</p><button type="button" class="button button-secondary" (click)="filtrosAbiertos = true">Revisar filtros</button></section>
+    <section class="sin-resultados" role="status"><h2>No encontramos habitaciones con esos filtros</h2><p>Pruebe otras fechas o quite alguna amenidad. No se creó ninguna reservación.</p><button type="button" class="button button-secondary" (click)="filtrosAbiertos = true">Revisar filtros</button></section>
   }
   <section class="habitaciones-grid" aria-label="Habitaciones disponibles">
     @for (habitacion of pagina.habitaciones; track habitacion.id) {

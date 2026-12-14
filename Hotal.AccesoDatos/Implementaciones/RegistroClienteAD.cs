@@ -27,7 +27,7 @@ public class RegistroClienteAD : IRegistroClienteAD
     {
         if (!_invitaciones.RegistroEstaConfigurado)
         {
-            return Rechazar("El registro por correo todavía no está disponible. Contactá a la recepción.", 503);
+            return Rechazar("El registro por correo todavía no está disponible. Contacte a la recepción.", 503);
         }
 
         try
@@ -40,7 +40,7 @@ public class RegistroClienteAD : IRegistroClienteAD
                 .AnyAsync(tipo => tipo.Id == datos.TipoIdentificacionId && tipo.Activo, cancellationToken);
             if (!tipoValido)
             {
-                return Rechazar("Seleccioná un tipo de identificación disponible.", 400);
+                return Rechazar("Seleccione un tipo de identificación disponible.", 400);
             }
 
             bool usuarioDuplicado = await _contexto.Usuarios.AnyAsync(usuario =>
@@ -136,7 +136,7 @@ public class RegistroClienteAD : IRegistroClienteAD
     {
         if (!_invitaciones.RegistroEstaConfigurado)
         {
-            return Rechazar("El registro por correo todavía no está disponible. Contactá a la recepción.", 503);
+            return Rechazar("El registro por correo todavía no está disponible. Contacte a la recepción.", 503);
         }
         try
         {
@@ -195,7 +195,7 @@ public class RegistroClienteAD : IRegistroClienteAD
 
     private static Respuesta<bool> RegistroDuplicado()
     {
-        return Rechazar("No se puede crear una cuenta con esos datos. Si ya sos cliente, recuperá tu acceso o contactá a la recepción.", 409);
+        return Rechazar("No se puede crear una cuenta con esos datos. Si ya es cliente, recupere su acceso o contacte a la recepción.", 409);
     }
 
     private static Respuesta<bool> Rechazar(string mensaje, int estadoHttp)

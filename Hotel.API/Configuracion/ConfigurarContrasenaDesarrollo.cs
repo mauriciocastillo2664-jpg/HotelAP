@@ -13,7 +13,7 @@ public static class ConfigurarContrasenaDesarrollo
     {
         if (Console.IsInputRedirected)
         {
-            throw new InvalidOperationException("Ejecutá este comando desde una terminal interactiva.");
+            throw new InvalidOperationException("Ejecute este comando desde una terminal interactiva.");
         }
 
         await using var scope = servicios.CreateAsyncScope();
@@ -22,7 +22,7 @@ public static class ConfigurarContrasenaDesarrollo
         Console.WriteLine("Configurar contraseña de una cuenta local de desarrollo.");
         Console.Write("Nueva contraseña (12 a 128 caracteres): ");
         string contrasena = LeerContrasena();
-        Console.Write("Repetí la contraseña: ");
+        Console.Write("Repita la contraseña: ");
         string confirmacion = LeerContrasena();
 
         if (contrasena.Length < 12 || contrasena.Length > 128 || contrasena != confirmacion)

@@ -204,7 +204,7 @@ public class ClienteLN : BaseLN<ClienteLN>, IClienteLN
                 if (cambiaDatosCompartidos)
                 {
                     fallo = Fallar<TCliente>(
-                        "Editá los datos compartidos desde Cuenta o Perfil para mantener la información sincronizada.",
+                        "Edite los datos compartidos desde Cuenta o Perfil para mantener la información sincronizada.",
                         409);
                     return;
                 }

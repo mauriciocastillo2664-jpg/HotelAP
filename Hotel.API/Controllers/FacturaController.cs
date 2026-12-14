@@ -19,6 +19,25 @@ public class FacturaController : ControllerBase
 		_correoFactura = correoFactura;
 	}
 
+	// GET: api/Factura
+	[HttpGet]
+	public async Task<IActionResult> Listar(
+		[FromQuery] int pagina = 1,
+		[FromQuery] int tamanoPagina = 20,
+		CancellationToken cancellationToken = default)
+	{
+		if (!IntentarObtenerUsuarioId(out int usuarioId))
+			return Unauthorized();
+
+		var resultado = await _facturaLN.ListarAsync(
+			usuarioId,
+			pagina,
+			tamanoPagina,
+			cancellationToken);
+
+		return StatusCode(resultado.EstadoHttp, resultado);
+	}
+
 	// GET: api/Factura/cliente/5
 	[HttpGet("cliente/{clienteId:int}")]
 	public async Task<IActionResult> ListarPorCliente(

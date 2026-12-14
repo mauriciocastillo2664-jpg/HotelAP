@@ -52,8 +52,8 @@ public abstract class ConsultaOperativaAD
             {
                 Success = false,
                 EstadoHttp = estado,
-                Error = error.Number == 208 ? "Esta función todavía no está disponible en el servidor. Contactá a la administración."
-                    : error.Number == 1205 ? "Otra operación cambió estos datos. Actualizá y reintentá." : error.Message
+                Error = error.Number == 208 ? "Esta función todavía no está disponible en el servidor. Contacte a la administración."
+                    : error.Number == 1205 ? "Otra operación cambió estos datos. Actualice y reintente." : error.Message
             };
         }
     }

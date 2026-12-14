@@ -67,7 +67,7 @@ export class NotificacionesService {
     } catch {
       if (version === this.generacion)
         this.error.set(
-          "Los avisos en vivo están desconectados. Podés actualizar la lista o reintentar la conexión.",
+          "Los avisos en vivo están desconectados. Puede actualizar la lista o reintentar la conexión.",
         );
     }
   }
@@ -95,7 +95,7 @@ export class NotificacionesService {
         },
         error: () =>
           this.error.set(
-            "No se pudieron consultar los avisos. Revisá tu conexión.",
+            "No se pudieron consultar los avisos. Revise su conexión.",
           ),
       });
   }
@@ -107,7 +107,7 @@ export class NotificacionesService {
       .subscribe({
         next: () => this.cargar(this.pagina),
         error: () =>
-          this.error.set("No se pudo marcar el aviso. Intentá nuevamente."),
+          this.error.set("No se pudo marcar el aviso. Intente nuevamente."),
       });
   }
 }

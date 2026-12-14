@@ -5,6 +5,12 @@ namespace Hotel.Dominio.InterfazLN;
 
 public interface IFacturaLN
 {
+    Task<Respuesta<List<TFactura>>> ListarAsync(
+        int usuarioId,
+        int pagina = 1,
+        int tamanoPagina = 20,
+        CancellationToken cancellationToken = default);
+
     Task<Respuesta<List<TFactura>>> ListarPorClienteAsync(
         int clienteId,
         int usuarioId,

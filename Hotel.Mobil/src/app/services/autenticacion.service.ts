@@ -63,7 +63,7 @@ export class AutenticacionService {
       }
     } catch {
       this.avisoSesion.set(
-        'No pudimos leer la sesión guardada. Iniciá sesión nuevamente.'
+        'No pudimos leer la sesión guardada. Inicie sesión nuevamente.'
       );
     }
   }
@@ -125,7 +125,7 @@ export class AutenticacionService {
     const sesion = this.sesion();
     if (!sesion || this.cerrando) {
       return throwError(
-        () => new Error('La sesión terminó. Iniciá sesión nuevamente.')
+        () => new Error('La sesión terminó. Inicie sesión nuevamente.')
       );
     }
     const expira = Date.parse(sesion.accessTokenExpiraUtc);
@@ -149,7 +149,7 @@ export class AutenticacionService {
     ) {
       this.finalizarSesion(false);
       return throwError(
-        () => new Error('La sesión expiró. Iniciá sesión nuevamente.')
+        () => new Error('La sesión expiró. Inicie sesión nuevamente.')
       );
     }
     const version = this.versionSesion;
@@ -174,7 +174,7 @@ export class AutenticacionService {
               switchMap(() => {
                 if (versionLimpia === this.versionSesion) {
                   this.avisoSesion.set(
-                    'La sesión guardada venció o ya no es válida. Iniciá sesión nuevamente.'
+                    'La sesión guardada venció o ya no es válida. Inicie sesión nuevamente.'
                   );
                 }
                 return throwError(() => error);
@@ -182,7 +182,7 @@ export class AutenticacionService {
             );
           }
           this.avisoSesion.set(
-            'No pudimos renovar la sesión. Revisá la conexión con el servidor y volvé a intentar.'
+            'No pudimos renovar la sesión. Revise la conexión con el servidor y vuelva a intentar.'
           );
           return throwError(() => error);
         }),
@@ -260,7 +260,7 @@ export class AutenticacionService {
     } catch {
       if (version === this.versionSesion) {
         this.avisoSesion.set(
-          'No pudimos borrar la sesión del dispositivo. Antes de compartirlo, volvé a ingresar o borrá los datos de la app.'
+          'No pudimos borrar la sesión del dispositivo. Antes de compartirlo, vuelva a ingresar o borre los datos de la app.'
         );
       }
     }
@@ -291,7 +291,7 @@ export class AutenticacionService {
     this.avisoSesion.set(
       persistida
         ? ''
-        : 'No pudimos guardar la sesión en este dispositivo. Tendrás que ingresar al abrir de nuevo la app.'
+        : 'No pudimos guardar la sesión en este dispositivo. Tendrá que ingresar al abrir de nuevo la app.'
     );
     this.guardada = null;
     this.recuperacionPendiente.set(false);
@@ -335,7 +335,7 @@ export class AutenticacionService {
         error: {
           error:
             respuesta.error ||
-            'La sesión no es válida. Iniciá sesión nuevamente.'
+            'La sesión no es válida. Inicie sesión nuevamente.'
         }
       });
     }

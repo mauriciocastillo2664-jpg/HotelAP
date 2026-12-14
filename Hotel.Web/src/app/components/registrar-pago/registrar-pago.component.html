@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">FINANZAS</p>
       <h1 id="registrar-pago-titulo">Registrar pago</h1>
-      <p>Cobre el anticipo o el saldo de una reservación activa en efectivo, tarjeta o transferencia.</p>
+      <p>Cobre el anticipo o el saldo de una reservación activa, o un pedido del restaurante, en efectivo, tarjeta o transferencia.</p>
     </div>
     @if (puedeVerPagos) {
       <a class="button button-secondary" routerLink="/modulos/pagos">Ver pagos</a>
@@ -164,4 +164,5 @@
       }
     </section>
   }
+  <app-pedidos-por-cobrar />
 </section>

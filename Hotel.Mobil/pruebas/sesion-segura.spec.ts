@@ -391,12 +391,12 @@ test('un rechazo de login explica las credenciales y el posible bloqueo, no una 
   ]) {
     const mensaje = mensajeErrorInicioSesion(error);
     assert.match(mensaje, /bloqueada/);
-    assert.doesNotMatch(mensaje, /Tu sesión terminó/);
+    assert.doesNotMatch(mensaje, /Su sesión terminó/);
   }
   assert.match(mensajeErrorInicioSesion(new HttpErrorResponse({
     status: 401, error: { error: 'Credenciales rechazadas.' }
   })), /Credenciales rechazadas/);
-  assert.match(mensajeErrorApi(errorHttp(401), 'Alternativa'), /Tu sesión terminó/);
+  assert.match(mensajeErrorApi(errorHttp(401), 'Alternativa'), /Su sesión terminó/);
 });
 
 test('el login distingue un rechazo de credenciales de conexión, permisos y límite de solicitudes', () => {

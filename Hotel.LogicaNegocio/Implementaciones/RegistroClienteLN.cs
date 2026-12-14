@@ -27,7 +27,7 @@ public class RegistroClienteLN : IRegistroClienteLN
             || !CorreoValido(datos.Email)
             || datos.Telefono?.Trim().Length > 20)
         {
-            return Task.FromResult(Rechazar("Revisá la identificación, el usuario, los nombres y el correo electrónico.", 400));
+            return Task.FromResult(Rechazar("Revise la identificación, el usuario, los nombres y el correo electrónico.", 400));
         }
 
         datos.NumeroIdentificacion = datos.NumeroIdentificacion.Trim();
@@ -43,7 +43,7 @@ public class RegistroClienteLN : IRegistroClienteLN
     {
         if (!CorreoValido(email))
         {
-            return Task.FromResult(Rechazar("Indicá un correo electrónico válido.", 400));
+            return Task.FromResult(Rechazar("Indique un correo electrónico válido.", 400));
         }
         return _registro.ReenviarAsync(email.Trim().ToLowerInvariant(), cancellationToken);
     }

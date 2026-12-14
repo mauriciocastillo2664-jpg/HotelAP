@@ -29,7 +29,7 @@ export class ReenviarActivacionComponent {
     }
     this.formulario.markAllAsTouched();
     if (this.formulario.invalid) {
-      this.error = 'Indicá un correo electrónico válido.';
+      this.error = 'Indique un correo electrónico válido.';
       return;
     }
     this.enviando = true;

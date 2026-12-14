@@ -1,6 +1,6 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
-const FORMATO_COLONES = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC', currencyDisplay: 'code' });
+const FORMATO_COLONES = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC' });
 
 /** Muestra un monto en colones con el formato de Costa Rica, por ejemplo ₡45 000,00. */
 @Pipe({ name: 'colones', standalone: true })

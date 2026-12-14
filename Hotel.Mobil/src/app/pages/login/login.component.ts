@@ -48,7 +48,7 @@ export class LoginComponent {
           return;
         }
         if (!sesion.usuario.clienteId) {
-          this.error = 'Este acceso es para huéspedes. Para trabajar en el hotel, ingresá al portal de empleados.';
+          this.error = 'Este acceso es para huéspedes. Para trabajar en el hotel, ingrese al portal de empleados.';
           this.autenticacion.cerrarSesion().subscribe({ error: () => undefined });
           return;
         }

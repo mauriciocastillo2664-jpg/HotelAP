@@ -16,8 +16,18 @@ export interface ILineaCarrito {
 }
 
 const ENTREGA_INICIAL: IDatosEntrega = {
-  modalidad: 'Mesa', cargarAHabitacion: false, fechaHoraDeseada: '', instrucciones: '', codigoDescuento: ''
+  modalidad: 'Mesa', cargarAHabitacion: false, fechaHoraDeseada: '', instrucciones: '', codigoDescuento: '', mesa: ''
 };
+
+// la tabla de pedidos no tiene columna de mesa; va al inicio de las instrucciones para cocina y caja
+export function instruccionesConMesa(datos: IDatosEntrega): string | null {
+  const instrucciones = datos.instrucciones.trim();
+  const mesa = datos.modalidad === 'Mesa' ? datos.mesa.trim() : '';
+  if (!mesa) {
+    return instrucciones || null;
+  }
+  return instrucciones ? `Mesa: ${mesa}. ${instrucciones}` : `Mesa: ${mesa}`;
+}
 
 @Injectable({ providedIn: 'root' })
 export class CarritoService {
@@ -89,11 +99,11 @@ export class CarritoService {
   confirmar(esperarTodoIncluido = false): Observable<IPedido> {
     return defer(() => {
       if (this.enviando() || !this.conectividad.enLinea() || !this.lineas().length) {
-        return throwError(() => new Error('Revisá la conexión y el contenido del carrito.'));
+        return throwError(() => new Error('Revise la conexión y el contenido del carrito.'));
       }
       const propietario = this.autenticacion.usuario()?.id;
       if (!propietario || !this.autenticacion.usuario()?.clienteId) {
-        return throwError(() => new Error('Ingresá con tu cuenta de cliente.'));
+        return throwError(() => new Error('Ingrese con su cuenta de cliente.'));
       }
       if (!this.resultadoIncierto()) {
         this.esperarTodoIncluido = esperarTodoIncluido;
@@ -106,7 +116,7 @@ export class CarritoService {
         cargarAHabitacion: datos.cargarAHabitacion,
         // La hora elegida corresponde al hotel en Costa Rica, no a la zona del dispositivo.
         fechaHoraDeseada: datos.fechaHoraDeseada ? `${datos.fechaHoraDeseada}:00-06:00` : null,
-        instrucciones: datos.instrucciones.trim() || null,
+        instrucciones: instruccionesConMesa(datos),
         codigoDescuento: datos.codigoDescuento.trim().toUpperCase() || null,
         platillos: this.lineas().map(linea => ({ platilloId: linea.platillo.id, cantidad: linea.cantidad }))
       };

@@ -2,12 +2,12 @@
   <main class="acceso">
     <section class="presentacion">
       <p class="eyebrow">HOTEL PALMERA DORADA · RESORT & SPA</p>
-      <h1>Tu descanso<br>empieza aquí.</h1>
-      <p>Reservá tu próxima visita y disfrutá cada detalle de tu estadía.</p>
+      <h1>Su descanso<br>empieza aquí.</h1>
+      <p>Reserve su próxima visita y disfrute cada detalle de su estadía.</p>
     </section>
     <section class="tarjeta formulario-acceso" aria-labelledby="titulo-login">
       <p class="eyebrow">BIENVENIDO DE VUELTA</p>
-      <h2 id="titulo-login">Ingresá a tu cuenta</h2>
+      <h2 id="titulo-login">Ingrese a su cuenta</h2>
       <p>Acceso para huéspedes y personal de servicio.</p>
       @if (error) { <p role="alert" class="error">{{ error }}</p> }
       @if (autenticacion.avisoSesion()) {
@@ -22,8 +22,8 @@
         <label class="casilla"><input type="checkbox" (change)="mostrarContrasena = !mostrarContrasena">Mostrar contraseña</label>
         <button type="submit" [disabled]="cargando">{{ cargando ? 'Ingresando…' : 'Ingresar' }}</button>
       </form>
-      <p>¿Es tu primera visita? <a routerLink="/registro">Crear cuenta de cliente</a></p>
-      <a routerLink="/recuperar-contrasena">¿Olvidaste tu contraseña?</a>
+      <p>¿Es su primera visita? <a routerLink="/registro">Crear cuenta de cliente</a></p>
+      <a routerLink="/recuperar-contrasena">¿Olvidó su contraseña?</a>
     </section>
   </main>
 </ion-content>

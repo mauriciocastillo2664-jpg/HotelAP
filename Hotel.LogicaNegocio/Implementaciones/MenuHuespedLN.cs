@@ -31,7 +31,7 @@ public class MenuHuespedLN : BaseLN<MenuHuespedLN>, IMenuHuespedLN
     {
         if (!PaginacionValida(pagina, tamanoPagina))
         {
-            return Fallar<List<TPlatilloMenu>>("Indicá una página positiva y un tamaño entre 1 y 100.", 400);
+            return Fallar<List<TPlatilloMenu>>("Indique una página positiva y un tamaño entre 1 y 100.", 400);
         }
 
         bool puedeConsultar = await _autorizacion.TienePermisoAsync(
@@ -43,7 +43,7 @@ public class MenuHuespedLN : BaseLN<MenuHuespedLN>, IMenuHuespedLN
 
         if (!puedeConsultar || !tieneCliente)
         {
-            return Fallar<List<TPlatilloMenu>>("No tenés acceso al menú de huéspedes.", 403);
+            return Fallar<List<TPlatilloMenu>>("No tiene acceso al menú de huéspedes.", 403);
         }
 
         var platillos = await _unidadDeTrabajo.Repositorio<Platillo>().Consultar()
@@ -60,7 +60,8 @@ public class MenuHuespedLN : BaseLN<MenuHuespedLN>, IMenuHuespedLN
                 Nombre = platillo.Nombre,
                 Descripcion = platillo.Descripcion,
                 Precio = platillo.Precio,
-                TiempoPreparacion = platillo.TiempoPreparacion
+                TiempoPreparacion = platillo.TiempoPreparacion,
+                ImagenUrl = platillo.ImagenUrl
             })
             .ToListAsync(cancellationToken);
 

@@ -5,6 +5,12 @@ namespace Hotel.Dominio.InterfazLN;
 
 public interface IPedidoRestauranteLN
 {
+    Task<Respuesta<List<TPedidoRestaurante>>> ListarPorCobrarAsync(
+        int usuarioId,
+        int pagina = 1,
+        int tamanoPagina = 50,
+        CancellationToken cancellationToken = default);
+
     Task<Respuesta<List<TPedidoRestaurante>>> ListarPorClienteAsync(
         int clienteId,
         int usuarioId,

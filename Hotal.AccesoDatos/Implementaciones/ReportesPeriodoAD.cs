@@ -237,7 +237,7 @@ public class ReportesPeriodoAD : IReportesPeriodoAD
         {
             Success = false,
             EstadoHttp = 400,
-            Error = "La exportación supera 10 000 filas. Reducí el período o agregá filtros; no se exportaron datos parciales."
+            Error = "La exportación supera 10 000 filas. Reduzca el período o agregue filtros; no se exportaron datos parciales."
         };
     }
 

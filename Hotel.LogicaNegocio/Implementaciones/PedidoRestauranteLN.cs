@@ -11,6 +11,7 @@ namespace Hotel.LogicaNegocio.Implementaciones;
 
 public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauranteLN
 {
+    private const int EstadoPedidoCancelado = 7;
     private readonly IAutorizacionLN _autorizacion;
 
     private readonly IRestauranteFinanzasAD _procedimientos;
@@ -31,6 +32,63 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
     }
 
     // La identidad llega desde claims validados y se contrasta con permisos y pertenencia en la base.
+    // pedidos que el cliente pidió pagar en el hotel; mismas condiciones que sp_PagarPedido
+    public async Task<Respuesta<List<TPedidoRestaurante>>> ListarPorCobrarAsync(
+        int usuarioId,
+        int pagina = 1,
+        int tamanoPagina = 50,
+        CancellationToken cancellationToken = default)
+    {
+        if (!PaginacionValida(pagina, tamanoPagina))
+        {
+            return Fallar<List<TPedidoRestaurante>>("Indique una paginación válida.", 400);
+        }
+
+        if (!await _autorizacion.UsuarioActivoAsync(usuarioId, cancellationToken)
+            || !await _autorizacion.TienePermisoAsync(usuarioId, "Pagos.Registrar", cancellationToken))
+        {
+            return Fallar<List<TPedidoRestaurante>>("No tiene permiso para consultar estos datos.", 403);
+        }
+
+        var datos = await _unidadDeTrabajo.Repositorio<PedidoRestaurante>().Consultar()
+            .Where(registro => !registro.CargoAhabitacion && !registro.TodoIncluido
+                && registro.EstadoPedidoId != EstadoPedidoCancelado && registro.Total > 0
+                && registro.Factura == null && registro.Pago != null && registro.Pago.Saldo > 0)
+            .OrderBy(registro => registro.FechaPedido)
+            .ThenBy(registro => registro.Id)
+            .Skip((pagina - 1) * tamanoPagina)
+            .Take(tamanoPagina)
+            .Select(registro => new TPedidoRestaurante
+            {
+                TodoIncluido = registro.TodoIncluido,
+                Id = registro.Id,
+                ClienteId = registro.ClienteId,
+                ClienteNombre = registro.Cliente.Nombres + " " + registro.Cliente.Apellidos,
+                ReservacionId = registro.ReservacionId,
+                HabitacionId = registro.HabitacionId,
+                Modalidad = registro.Modalidad,
+                CargoAhabitacion = registro.CargoAhabitacion,
+                EstadoPedidoId = registro.EstadoPedidoId,
+                DescuentoId = registro.DescuentoId,
+                FechaPedido = registro.FechaPedido,
+                FechaHoraDeseada = registro.FechaHoraDeseada,
+                Instrucciones = registro.Instrucciones,
+                Subtotal = registro.Subtotal,
+                Descuento = registro.Descuento,
+                Recargo = registro.Recargo,
+                Impuestos = registro.Impuestos,
+                Total = registro.Total,
+                UsuarioId = registro.UsuarioId,
+                RowVersion = registro.RowVersion
+            })
+            .ToListAsync(cancellationToken);
+
+        return new Respuesta<List<TPedidoRestaurante>>
+        {
+            Data = datos
+        };
+    }
+
     public async Task<Respuesta<List<TPedidoRestaurante>>> ListarPorClienteAsync(
         int clienteId,
         int usuarioId,
@@ -195,7 +253,7 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
         if (datos.PedidoId <= 0 || datos.PlatilloId <= 0 || datos.CantidadAnterior < 0
             || datos.Cantidad < 0 || datos.Cantidad == datos.CantidadAnterior)
         {
-            return Fallar<bool>("Revisá el pedido, el platillo y las cantidades.", 400);
+            return Fallar<bool>("Revise el pedido, el platillo y las cantidades.", 400);
         }
 
         if (usuarioId <= 0 || !await PuedeModificarPedidoAsync(datos.PedidoId, usuarioId, cancellationToken))

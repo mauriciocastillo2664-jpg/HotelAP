@@ -1,7 +1,7 @@
 <p><a class="button" routerLink="/mesas">Reservar una mesa</a></p>
 <header class="encabezado-restaurante">
   <div><p class="eyebrow">SABORES DE PALMERA DORADA</p><h1>Restaurante</h1>
-    <p>Armá tu carrito y elegí cómo y cuándo querés recibirlo.</p>
+    <p>Arme su carrito y elija cómo y cuándo quiere recibirlo.</p>
   </div>
   <div class="encabezado-acciones">
     <a routerLink="/pedidos" class="button button-secondary">Ver mis pedidos</a>
@@ -11,17 +11,17 @@
   </div>
 </header>
 @if (todoIncluidoActivo) {
-  <p class="message message-success">Tu estadía tiene todo incluido. Todo el menú y el room service están cubiertos hasta la hora de salida contratada; el pedido tendrá factura total en cero.</p>
+  <p class="message message-success">Su estadía tiene todo incluido. Todo el menú y el room service están cubiertos hasta la hora de salida contratada; el pedido tendrá factura total en cero.</p>
 }
 
 @if (!conectividad.enLinea()) {
-  <p class="message message-warning" role="status">Sin conexión. Conservamos tu carrito mientras la aplicación permanezca abierta. Podrás confirmar cuando vuelva internet.</p>
+  <p class="message message-warning" role="status">Sin conexión. Conservamos su carrito mientras la aplicación permanezca abierta. Podrá confirmar cuando vuelva internet.</p>
 }
 @if (aviso) { <p class="message message-success" role="status">{{ aviso }}</p> }
 @if (pedidoConfirmado; as pedido) {
   <section class="tarjeta comprobante" aria-labelledby="pedido-confirmado">
     <h2 id="pedido-confirmado">Pedido #{{ pedido.id }} registrado</h2>
-    <p>Consultá su preparación y estado desde Mis pedidos.</p>
+    <p>Consulte su preparación y estado desde Mis pedidos.</p>
     <dl class="totales">
       <div><dt>Subtotal</dt><dd>{{ pedido.subtotal | colones }}</dd></div>
       <div><dt>{{ pedido.todoIncluido ? 'Cobertura todo incluido' : 'Descuento' }}</dt><dd>{{ pedido.descuento | colones }}</dd></div>
@@ -43,9 +43,12 @@
     <div class="menu-platillos">
       @for (platillo of platillos; track platillo.id) {
         <article class="tarjeta platillo">
+          @if (fotos.resolver(platillo.imagenUrl ?? null); as foto) {
+            <img class="foto-platillo" [src]="foto" [alt]="platillo.nombre" loading="lazy" width="400" height="260">
+          }
           <p class="eyebrow">{{ platillo.categoria }}</p><h3>{{ platillo.nombre }}</h3>
           <p>{{ platillo.descripcion }}</p>
-          <p class="preparacion">{{ platillo.tiempoPreparacion }} minutos de preparación estimada</p>
+          <p class="preparacion">{{ platillo.tiempoPreparacion }} {{ platillo.tiempoPreparacion === 1 ? 'minuto' : 'minutos' }} de preparación estimada</p>
           <div class="platillo-acciones"><strong>{{ platillo.precio | colones }}</strong>
             <button type="button" (click)="agregar(platillo)" [disabled]="carrito.bloqueado()" [attr.aria-label]="'Agregar ' + platillo.nombre">Agregar</button>
           </div>
@@ -59,9 +62,9 @@
     </div>
   </section>
   <aside id="carrito-panel" class="tarjeta carrito" aria-labelledby="carrito-titulo">
-    <h2 id="carrito-titulo">Tu carrito <span class="unidades">{{ carrito.cantidad() }}</span></h2>
+    <h2 id="carrito-titulo">Su carrito <span class="unidades">{{ carrito.cantidad() }}</span></h2>
     @if (!carrito.lineas().length) {
-      <p>Agregá los platillos que querés pedir. Podés combinar comidas y bebidas.</p>
+      <p>Agregue los platillos que quiere pedir. Puede combinar comidas y bebidas.</p>
     } @else {
       <ul class="lineas-carrito">
         @for (linea of carrito.lineas(); track linea.platillo.id) {
@@ -81,7 +84,7 @@
       @if (carrito.resultadoIncierto()) {
         <div class="message message-warning" role="alert">
           <p>No recibimos una confirmación completa. Conservamos este carrito para que puedas reintentar la misma solicitud sin duplicar el pedido.</p>
-          <a routerLink="/pedidos">También podés revisar Mis pedidos.</a>
+          <a routerLink="/pedidos">También puede revisar Mis pedidos.</a>
         </div>
       }
       @if (todoIncluidoActivo) {
@@ -91,26 +94,40 @@
         <fieldset [disabled]="carrito.bloqueado()">
           <legend>Entrega y preferencias</legend>
           <div class="field"><label for="modalidad">Entrega</label><select id="modalidad" formControlName="modalidad"><option value="Mesa">Mesa en el restaurante</option><option value="Piscina">Piscina</option><option value="RoomService" [disabled]="!estadiaActiva">Servicio a la habitación</option></select></div>
+          @if (formulario.controls.modalidad.value === 'Mesa') {
+            <div class="field">
+              <label for="mesa-pedido">Mesa *</label>
+              <select id="mesa-pedido" formControlName="mesa" aria-describedby="ayuda-mesa">
+                <option value="">Elija su mesa</option>
+                @for (mesa of mesas; track mesa.id) { <option [value]="mesa.nombre">{{ mesa.nombre }}</option> }
+              </select>
+              <small id="ayuda-mesa">Indique la mesa en la que se encuentra para llevarle el pedido.</small>
+              @if (errorMesas) {
+                <p class="message message-error" role="alert">{{ errorMesas }}</p>
+                <button type="button" class="button button-secondary" (click)="cargarMesas()">Volver a cargar las mesas</button>
+              }
+            </div>
+          }
           <div class="field"><label for="fecha-pedido">Fecha y hora deseadas</label><input id="fecha-pedido" type="datetime-local" formControlName="fechaHoraDeseada" aria-describedby="ayuda-hora"><small id="ayuda-hora">Opcional. Hora del hotel en Costa Rica (UTC-6).</small></div>
           @if (!todoIncluidoActivo) {
             <div class="field"><label for="codigo-descuento">Código de descuento</label><input id="codigo-descuento" formControlName="codigoDescuento" maxlength="20" autocomplete="off"></div>
           }
-          <div class="field"><label for="instrucciones">Instrucciones especiales</label><textarea id="instrucciones" formControlName="instrucciones" maxlength="300" rows="3"></textarea></div>
+          <div class="field"><label for="instrucciones">Instrucciones especiales</label><textarea id="instrucciones" formControlName="instrucciones" maxlength="270" rows="3"></textarea></div>
         </fieldset>
         @if (consultandoCobertura) {
-          <p role="status">Consultando tu estadía…</p>
+          <p role="status">Consultando su estadía…</p>
         } @else if (!coberturaConsultada || !estadiaActiva) {
           @if (errorCobertura) {
             <p class="message message-error" role="alert">{{ errorCobertura }}</p>
           } @else if (coberturaConsultada) {
-            <p class="ayuda">Sin check-in podés pedir en mesa o piscina y pagar el pedido por separado. El servicio a la habitación se habilita al registrar tu entrada.</p>
+            <p class="ayuda">Sin check-in puede pedir en mesa o piscina y pagar el pedido por separado. El servicio a la habitación se habilita al registrar su entrada.</p>
           }
           <button type="button" class="button button-secondary" (click)="consultarCobertura()"
                   [disabled]="!conectividad.enLinea() || carrito.enviando()">Actualizar estadía</button>
         } @else if (todoIncluidoActivo) {
           <p class="ayuda">El plan cubre los pedidos dentro de la vigencia de la estadía.</p>
         } @else {
-          <p class="ayuda">Con la estadía activa, el pedido se suma a la cuenta de tu habitación.</p>
+          <p class="ayuda">Con la estadía activa, el pedido se suma a la cuenta de su habitación.</p>
         }
         @if (errorPedido) {
           <p class="message message-error" role="alert">{{ errorPedido }}</p>

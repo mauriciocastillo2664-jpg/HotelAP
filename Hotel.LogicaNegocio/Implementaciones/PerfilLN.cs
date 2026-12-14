@@ -119,7 +119,7 @@ public class PerfilLN : BaseLN<PerfilLN>, IPerfilLN
 
                 if (datos.ClienteRowVersion == null || datos.ClienteRowVersion.Length != 8)
                 {
-                    rechazo = Fallar<TPerfil>("Enviá la versión actual del perfil de huésped.", 400);
+                    rechazo = Fallar<TPerfil>("Envíe la versión actual del perfil de huésped.", 400);
                     return;
                 }
 
@@ -207,7 +207,7 @@ public class PerfilLN : BaseLN<PerfilLN>, IPerfilLN
     {
         if (datos == null)
         {
-            return "Enviá los datos del perfil.";
+            return "Envíe los datos del perfil.";
         }
 
         if (string.IsNullOrWhiteSpace(datos.Nombres) || datos.Nombres.Trim().Length > 100
@@ -235,7 +235,7 @@ public class PerfilLN : BaseLN<PerfilLN>, IPerfilLN
 
         if (datos.UsuarioRowVersion == null || datos.UsuarioRowVersion.Length != 8)
         {
-            return "Enviá la versión actual de la cuenta.";
+            return "Envíe la versión actual de la cuenta.";
         }
 
         return string.Empty;

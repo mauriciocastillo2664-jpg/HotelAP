@@ -57,7 +57,7 @@ public class CatalogoHabitacionesAD : ICatalogoHabitacionesAD
             int existentes = await _contexto.Amenidades.CountAsync(amenidad => datos.AmenidadIds.Contains(amenidad.Id), cancellationToken);
             if (existentes != datos.AmenidadIds.Count)
             {
-                return Rechazar<TPaginaCatalogoHabitaciones>("Alguna amenidad no existe. Actualizá los filtros.", 400);
+                return Rechazar<TPaginaCatalogoHabitaciones>("Alguna amenidad no existe. Actualice los filtros.", 400);
             }
         }
 

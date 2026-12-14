@@ -131,7 +131,7 @@ export class MesasComponent implements OnInit {
       )
       .subscribe({
         next: (id) => {
-          this.mensaje = `Reserva de mesa #${id} procesada. Revisá su estado actualizado en la lista.`;
+          this.mensaje = `Reserva de mesa #${id} procesada. Revise su estado actualizado en la lista.`;
           this.solicitud = null;
           this.seleccion = null;
           this.mesas = [];
@@ -141,7 +141,7 @@ export class MesasComponent implements OnInit {
         error: (error) => {
           this.error = mensajeErrorApi(
             error,
-            "No se confirmó la respuesta. Reintentá aquí para evitar duplicados.",
+            "No se confirmó la respuesta. Reintente aquí para evitar duplicados.",
           );
           if (error.status === 409) {
             this.solicitud = null;
@@ -153,7 +153,7 @@ export class MesasComponent implements OnInit {
   }
   cambiar(reserva: IReservaMesa, estado: string): void {
     if (this.ocupado || !this.motivo.trim()) {
-      this.error = "Escribí el motivo antes de cambiar una reserva.";
+      this.error = "Escriba el motivo antes de cambiar una reserva.";
       return;
     }
     this.ocupado = true;
@@ -174,7 +174,7 @@ export class MesasComponent implements OnInit {
         error: (error) =>
           (this.error = mensajeErrorApi(
             error,
-            "La reserva pudo cambiar. Actualizá antes de reintentar.",
+            "La reserva pudo cambiar. Actualice antes de reintentar.",
           )),
       });
   }

@@ -24,7 +24,7 @@ public class CatalogoHabitacionesLN : ICatalogoHabitacionesLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Habitaciones.Leer", cancellationToken))
         {
-            return Rechazar<TFiltrosCatalogoHabitaciones>("No tenés permiso para consultar habitaciones.", 403);
+            return Rechazar<TFiltrosCatalogoHabitaciones>("No tiene permiso para consultar habitaciones.", 403);
         }
         int maximo = await MaximoNochesAsync(cancellationToken);
         if (maximo <= 0)
@@ -49,7 +49,7 @@ public class CatalogoHabitacionesLN : ICatalogoHabitacionesLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Habitaciones.Leer", cancellationToken))
         {
-            return Rechazar<TPaginaCatalogoHabitaciones>("No tenés permiso para consultar habitaciones.", 403);
+            return Rechazar<TPaginaCatalogoHabitaciones>("No tiene permiso para consultar habitaciones.", 403);
         }
         var hoy = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-6)).DateTime);
         if (datos == null || datos.FechaInicio < hoy || datos.FechaFin <= datos.FechaInicio
@@ -61,7 +61,7 @@ public class CatalogoHabitacionesLN : ICatalogoHabitacionesLN
             || datos.AmenidadIds == null || datos.AmenidadIds.Count > 20 || datos.AmenidadIds.Any(id => id <= 0)
             || datos.Orden is not ("tarifa-asc" or "tarifa-desc" or "capacidad" or "disponibilidad"))
         {
-            return Rechazar<TPaginaCatalogoHabitaciones>("Revisá las fechas, la capacidad, los precios y los filtros del catálogo.", 400);
+            return Rechazar<TPaginaCatalogoHabitaciones>("Revise las fechas, la capacidad, los precios y los filtros del catálogo.", 400);
         }
         int maximo = await MaximoNochesAsync(cancellationToken);
         if (maximo <= 0)
@@ -80,7 +80,7 @@ public class CatalogoHabitacionesLN : ICatalogoHabitacionesLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Habitaciones.Leer", cancellationToken))
         {
-            return Rechazar<TDetalleHabitacionCatalogo>("No tenés permiso para consultar habitaciones.", 403);
+            return Rechazar<TDetalleHabitacionCatalogo>("No tiene permiso para consultar habitaciones.", 403);
         }
         return id <= 0 ? Rechazar<TDetalleHabitacionCatalogo>("El identificador debe ser positivo.", 400)
             : await _catalogo.DetalleAsync(id, cancellationToken);

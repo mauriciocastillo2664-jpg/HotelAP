@@ -44,12 +44,12 @@ public class PagoSimuladoLN : IPagoSimuladoLN
             || datos.MontoEsperado <= 0 || datos.MontoEsperado > 99999999.99m
             || decimal.Round(datos.MontoEsperado, 2) != datos.MontoEsperado)
         {
-            return Rechazar("Revisá la reservación y el anticipo que vas a pagar.", 400);
+            return Rechazar("Revise la reservación y el anticipo que vas a pagar.", 400);
         }
 
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Reservaciones.Propias", cancellationToken))
         {
-            return Rechazar("No tenés permiso para pagar anticipos de huéspedes.", 403);
+            return Rechazar("No tiene permiso para pagar anticipos de huéspedes.", 403);
         }
 
         var resultado = await _pagos.PagarAnticipoAsync(datos, usuarioId, cancellationToken);
@@ -106,11 +106,11 @@ public class PagoSimuladoLN : IPagoSimuladoLN
         if (id <= 0 || solicitudId == Guid.Empty || montoEsperado <= 0 || montoEsperado > 99999999.99m
             || decimal.Round(montoEsperado, 2) != montoEsperado)
         {
-            return Rechazar("Revisá la cuenta y el monto que vas a pagar.", 400);
+            return Rechazar("Revise la cuenta y el monto que vas a pagar.", 400);
         }
         if (!await _autorizacion.TienePermisoAsync(usuarioId, permiso, cancellationToken))
         {
-            return Rechazar("No tenés permiso para pagar esta cuenta desde la app.", 403);
+            return Rechazar("No tiene permiso para pagar esta cuenta desde la app.", 403);
         }
         return null;
     }

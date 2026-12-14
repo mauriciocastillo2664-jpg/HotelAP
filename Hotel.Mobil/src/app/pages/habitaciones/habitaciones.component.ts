@@ -134,7 +134,7 @@ export class HabitacionesComponent implements OnInit {
     if (this.formulario.invalid || !datos.fechaInicio || !datos.fechaFin || datos.fechaInicio < this.hoy
         || noches < 1 || noches > this.filtros.maximoNoches
         || (datos.precioMinimo !== null && datos.precioMaximo !== null && datos.precioMinimo > datos.precioMaximo)) {
-      this.error = `Revisá las fechas (hasta ${this.filtros.maximoNoches} noches), los huéspedes y el rango de precios.`;
+      this.error = `Revise las fechas (hasta ${this.filtros.maximoNoches} noches), los huéspedes y el rango de precios.`;
       this.filtrosAbiertos = true;
       return;
     }

@@ -163,7 +163,7 @@ export class HuespedesReservaComponent implements OnChanges {
       )
     ) {
       this.error =
-        'Completá los nombres y documentos. En menores, el documento es opcional; si lo indicás, elegí también su tipo.';
+        'Complete los nombres y documentos. En menores, el documento es opcional; si lo indica, elija también su tipo.';
       return;
     }
     this.guardando = true;
@@ -188,7 +188,7 @@ export class HuespedesReservaComponent implements OnChanges {
           this.completoChange.emit(false);
           this.error = mensajeErrorApi(
             error,
-            'No pudimos guardar los huéspedes. Recargá si la reserva cambió.'
+            'No pudimos guardar los huéspedes. Recargue si la reserva cambió.'
           );
         }
       });

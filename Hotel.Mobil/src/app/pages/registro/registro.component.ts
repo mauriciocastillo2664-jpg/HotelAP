@@ -66,7 +66,7 @@ export class RegistroComponent implements OnInit {
     this.formulario.markAllAsTouched();
     this.error = '';
     if (this.formulario.invalid) {
-      this.error = 'Completá los campos obligatorios e indicá un correo válido.';
+      this.error = 'Complete los campos obligatorios e indique un correo válido.';
       return;
     }
     const datos = this.formulario.getRawValue();
@@ -89,7 +89,7 @@ export class RegistroComponent implements OnInit {
         this.completado = true;
         this.formulario.reset();
       },
-      error: error => this.error = mensajeErrorApi(error, 'No pudimos registrar tu cuenta. Intentá de nuevo.')
+      error: error => this.error = mensajeErrorApi(error, 'No pudimos registrar su cuenta. Intente de nuevo.')
     });
   }
 }

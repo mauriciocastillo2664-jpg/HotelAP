@@ -88,7 +88,7 @@ public class EstadoOperativoAD : IEstadoOperativoAD
         if (_contexto.ChangeTracker.HasChanges())
         {
             throw new InvalidOperationException(
-                "Guardá los cambios pendientes antes de ejecutar un cambio de estado.");
+                "Guarde los cambios pendientes antes de ejecutar un cambio de estado.");
         }
     }
     private static Respuesta<bool> CrearError(int numero)

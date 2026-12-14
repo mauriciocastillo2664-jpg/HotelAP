@@ -215,7 +215,7 @@ export class MisPedidosComponent implements OnInit {
           }
         }
       },
-      error: error => this.errorLista = mensajeErrorApi(error, 'No se pudieron consultar tus pedidos.')
+      error: error => this.errorLista = mensajeErrorApi(error, 'No se pudieron consultar sus pedidos.')
     });
   }
 
@@ -246,7 +246,7 @@ export class MisPedidosComponent implements OnInit {
     if (this.facturaPedido(pedido)) {
       return 'Pagado';
     }
-    return pedido.cargoAhabitacion ? 'Cargado a tu habitación' : 'Pendiente de pago';
+    return pedido.cargoAhabitacion ? 'Cargado a su habitación' : 'Pendiente de pago';
   }
 
   seleccionar(id: number): void {
@@ -308,7 +308,7 @@ export class MisPedidosComponent implements OnInit {
     if (comprobante.pedidoId) {
       this.seleccionar(comprobante.pedidoId);
       this.cargar();
-      this.mensaje = 'Tu pago quedó registrado y la factura está disponible.';
+      this.mensaje = 'Su pago quedó registrado y la factura está disponible.';
     }
   }
 
@@ -347,14 +347,14 @@ export class MisPedidosComponent implements OnInit {
         this.confirmandoCancelacion = false;
         this.grupo = 'cancelados';
         this.seleccionar(pedido.id);
-        this.mensaje = `Tu pedido #${pedido.id} quedó cancelado.`;
+        this.mensaje = `Su pedido #${pedido.id} quedó cancelado.`;
         this.pedidos = this.pedidos.map(fila => fila.id === pedido.id ? { ...fila, estadoPedidoId: ESTADO_PEDIDO.cancelado } : fila);
       },
       error: error => {
         const estado = (error as { status?: number } | null)?.status;
         const mensaje = mensajeErrorApi(error, 'No se pudo cancelar el pedido.');
         this.error = estado === 403 || estado === 409 || estado === 422 || mensaje.startsWith('La operación no cumple')
-          ? 'La cocina ya empezó a preparar tu pedido, así que no se puede cancelar. Comunicate con el restaurante.'
+          ? 'La cocina ya empezó a preparar su pedido, así que no se puede cancelar. Comuníquese con el restaurante.'
           : mensaje;
         this.confirmandoCancelacion = false;
         this.cargar();

@@ -11,6 +11,7 @@ import { AutenticacionService } from '../../services/autenticacion.service';
 import { FinanzasService } from '../../services/finanzas.service';
 import { ReservacionService } from '../../services/reservacion.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
+import { PedidosPorCobrarComponent } from '../pedidos-por-cobrar/pedidos-por-cobrar.component';
 import { SelectorReservacionComponent } from '../selector-reservacion/selector-reservacion.component';
 
 function montoConDecimales(control: AbstractControl<number | null>): ValidationErrors | null {
@@ -27,7 +28,7 @@ interface ICobro {
 @Component({
   selector: 'app-registrar-pago',
   standalone: true,
-  imports: [ReactiveFormsModule, ColonesPipe, DatePipe, LowerCasePipe, RouterLink, SelectorReservacionComponent],
+  imports: [ReactiveFormsModule, ColonesPipe, DatePipe, LowerCasePipe, RouterLink, SelectorReservacionComponent, PedidosPorCobrarComponent],
   templateUrl: './registrar-pago.component.html',
   styleUrls: ['../compartido/pantalla.css']
 })

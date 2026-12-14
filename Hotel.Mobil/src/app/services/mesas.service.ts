@@ -13,6 +13,11 @@ import { extraerDatos } from "./respuesta-api";
 export class MesasService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/Mesas`;
+  activas() {
+    return this.http
+      .get<IRespuesta<IMesaDisponible[]>>(`${this.url}/activas`)
+      .pipe(map(extraerDatos));
+  }
   disponibles(inicio: string, minutos: number, personas: number) {
     return this.http
       .get<

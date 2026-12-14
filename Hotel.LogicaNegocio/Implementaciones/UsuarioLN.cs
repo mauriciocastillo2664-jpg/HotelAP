@@ -415,12 +415,12 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
 
         if (datos.RowVersion == null || datos.RowVersion.Length != 8)
         {
-            return Fallar<TUsuario>("Enviá la versión actual de la cuenta.", 400);
+            return Fallar<TUsuario>("Envíe la versión actual de la cuenta.", 400);
         }
 
         if (datos.ClienteId.HasValue && (datos.ClienteRowVersion == null || datos.ClienteRowVersion.Length != 8))
         {
-            return Fallar<TUsuario>("Enviá también la versión actual del cliente vinculado.", 400);
+            return Fallar<TUsuario>("Envíe también la versión actual del cliente vinculado.", 400);
         }
 
         datos.NombreUsuario = datos.NombreUsuario.Trim();

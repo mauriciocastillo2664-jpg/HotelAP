@@ -25,12 +25,12 @@ public static class RespuestasHttp
             },
             Detail = estado switch
             {
-                400 => "Revisá los datos enviados.",
-                401 => "Iniciá sesión para continuar.",
-                403 => "No tenés permiso para realizar esta acción.",
+                400 => "Revise los datos enviados.",
+                401 => "Inicie sesión para continuar.",
+                403 => "No tiene permiso para realizar esta acción.",
                 404 => "No se encontró el recurso solicitado.",
-                409 => "Actualizá los datos antes de volver a intentarlo.",
-                _ => "Revisá la solicitud e intentá nuevamente."
+                409 => "Actualice los datos antes de volver a intentarlo.",
+                _ => "Revise la solicitud e intente nuevamente."
             }
         };
 

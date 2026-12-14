@@ -22,15 +22,16 @@ describe('FacturasComponent', () => {
 
   function crear(permisos = ['Facturas.Ver', 'Clientes.Leer']): void {
     const reservaciones = jasmine.createSpyObj<ReservacionService>('ReservacionService', ['listarTodas']);
-    finanzas = jasmine.createSpyObj<FinanzasService>('FinanzasService', ['listarFacturasCliente', 'listarDetallesFactura', 'enviarFactura']);
+    finanzas = jasmine.createSpyObj<FinanzasService>('FinanzasService', ['listarFacturas', 'listarDetallesFactura', 'enviarFactura']);
     clientes = jasmine.createSpyObj<ClienteService>('ClienteService', ['obtener']);
     reservaciones.listarTodas.and.returnValue(of([
       { id: 1, codigo: 'HOT-2026-12-00001', clienteId: 8 }, { id: 2, codigo: 'HOT-2026-12-00002', clienteId: 9 },
       { id: 3, codigo: 'HOT-2026-12-00003', clienteId: 8 }
     ] as IReservacion[]));
-    finanzas.listarFacturasCliente.and.callFake(id => of(id === 8
-      ? [factura(1, 8, '2026-12-02T12:00:00', 1), factura(3, 8, '2026-12-03T09:00:00')]
-      : [factura(2, 9, '2026-12-04T11:00:00', 2)]));
+    finanzas.listarFacturas.and.returnValue(of([
+      factura(1, 8, '2026-12-02T12:00:00', 1), factura(3, 8, '2026-12-03T09:00:00'),
+      factura(2, 9, '2026-12-04T11:00:00', 2), factura(4, 10, '2026-12-01T08:00:00')
+    ]));
     finanzas.listarDetallesFactura.and.returnValue(of([
       { id: 1, facturaId: 2, tipoConcepto: 'CargoAdicional', descripcion: 'Lavandería', cantidad: 1, precioUnitario: 5000, subtotal: 5000 }
     ]));
@@ -47,11 +48,11 @@ describe('FacturasComponent', () => {
     componente.ngOnInit();
   }
 
-  it('reúne las facturas de cada cliente una sola vez, de la más reciente a la más antigua', () => {
+  it('muestra todas las facturas, también las de clientes sin reservación, de la más reciente a la más antigua', () => {
     crear();
-    expect(finanzas.listarFacturasCliente).toHaveBeenCalledTimes(2);
-    expect(componente.facturas.map(f => f.id)).toEqual([2, 3, 1]);
-    expect(componente.totalFacturado).toBe(348000);
+    expect(finanzas.listarFacturas).toHaveBeenCalledTimes(1);
+    expect(componente.facturas.map(f => f.id)).toEqual([2, 3, 1, 4]);
+    expect(componente.totalFacturado).toBe(464000);
     expect(componente.origen(componente.facturas[0])).toBe('HOT-2026-12-00002');
     expect(componente.origen(componente.facturas[1])).toBe('Pedido #40');
   });

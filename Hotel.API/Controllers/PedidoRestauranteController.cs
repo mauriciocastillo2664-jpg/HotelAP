@@ -18,6 +18,25 @@ public class PedidoRestauranteController : ControllerBase
 		_pedidoRestauranteLN = pedidoRestauranteLN;
 	}
 
+	// GET: api/PedidoRestaurante/PorCobrar
+	[HttpGet("PorCobrar")]
+	public async Task<IActionResult> ListarPorCobrar(
+		[FromQuery] int pagina = 1,
+		[FromQuery] int tamanoPagina = 50,
+		CancellationToken cancellationToken = default)
+	{
+		if (!IntentarObtenerUsuarioId(out int usuarioId))
+			return Unauthorized();
+
+		var resultado = await _pedidoRestauranteLN.ListarPorCobrarAsync(
+			usuarioId,
+			pagina,
+			tamanoPagina,
+			cancellationToken);
+
+		return StatusCode(resultado.EstadoHttp, resultado);
+	}
+
 	// GET: api/PedidoRestaurante/cliente/5
 	[HttpGet("cliente/{clienteId:int}")]
 	public async Task<IActionResult> ListarPorCliente(

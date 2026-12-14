@@ -158,15 +158,15 @@ export class PagoTarjetaComponent implements OnInit, OnChanges {
       this.formulario.markAllAsTouched();
       const tarjeta = this.formulario.getRawValue();
       if (this.formulario.invalid || tarjeta.titular.trim().length < 3) {
-        this.error = 'Completá el nombre en la tarjeta y un código de seguridad de 3 o 4 dígitos.';
+        this.error = 'Complete el nombre en la tarjeta y un código de seguridad de 3 o 4 dígitos.';
         return;
       }
       if (!numeroTarjetaValido(tarjeta.numero)) {
-        this.error = 'Ingresá un número de tarjeta de entre 13 y 19 dígitos.';
+        this.error = 'Ingrese un número de tarjeta de entre 13 y 19 dígitos.';
         return;
       }
       if (!vencimientoValido(tarjeta.vencimiento)) {
-        this.error = 'Ingresá un vencimiento vigente en formato MM/AA, por ejemplo 12/29.';
+        this.error = 'Ingrese un vencimiento vigente en formato MM/AA, por ejemplo 12/29.';
         return;
       }
       this.solicitud = this.servicio.preparar(
@@ -203,7 +203,7 @@ export class PagoTarjetaComponent implements OnInit, OnChanges {
         error: (error: HttpErrorResponse) => {
           this.error = mensajeErrorApi(
             error,
-            'No pudimos confirmar el resultado. Reintentá esta misma operación para evitar pagos duplicados.'
+            'No pudimos confirmar el resultado. Reintente esta misma operación para evitar pagos duplicados.'
           );
           this.procesando = false;
           this.pagandoChange.emit(false);

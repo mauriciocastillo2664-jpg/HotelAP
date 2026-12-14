@@ -11,6 +11,16 @@ namespace Hotel.API.Controllers;
 public class MesasController(IMesasLN logica) : ControllerBase
 {
     private readonly IMesasLN _logica = logica;
+    [HttpGet("activas")]
+    public async Task<IActionResult> Activas(CancellationToken cancellationToken)
+    {
+        if (!Usuario(out int usuarioId))
+        {
+            return Unauthorized();
+        }
+        var resultado = await _logica.ActivasAsync(usuarioId, cancellationToken);
+        return StatusCode(resultado.EstadoHttp, resultado);
+    }
     [HttpGet("disponibles")]
     public async Task<IActionResult> Disponibles([FromQuery] DateTimeOffset inicio, [FromQuery] int minutos, [FromQuery] int personas, CancellationToken cancellationToken)
     {

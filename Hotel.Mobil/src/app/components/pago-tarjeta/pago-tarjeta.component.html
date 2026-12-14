@@ -3,8 +3,8 @@
   aria-labelledby="pago-titulo"
   [attr.aria-busy]="procesando"
 >
-  <h3 id="pago-titulo">Elegí cómo pagar</h3>
-  <p>Podés pagar desde la app o hacerlo con el personal del hotel.</p>
+  <h3 id="pago-titulo">Elija cómo pagar</h3>
+  <p>Puede pagar desde la app o hacerlo con el personal del hotel.</p>
   @if (pantalla === 'opciones') {
     <div class="acciones">
       <button
@@ -31,7 +31,7 @@
     </div>
     @if (!cargandoConfiguracion && !habilitado) {
       <p>
-        El pago desde la app no está disponible por el momento. Podés pagar en
+        El pago desde la app no está disponible por el momento. Puede pagar en
         recepción.
       </p>
     }
@@ -39,13 +39,13 @@
   @if (pantalla === 'recepcion') {
     <h4>Pago en el hotel</h4>
     <p>
-      Indicá el código de tu reservación o el número de pedido al personal. Tu
+      Indique el código de su reservación o el número de pedido al personal. Su
       saldo actual es <strong>{{ saldo | colones }}</strong
       >.
     </p>
     @if (anticipo > 0) {
       <p>
-        Para confirmar la reservación necesitás cubrir el anticipo de
+        Para confirmar la reservación necesita cubrir el anticipo de
         <strong>{{ anticipo | colones }}</strong
         >.
       </p>
@@ -59,7 +59,7 @@
     <h4>Pagar con tarjeta</h4>
     @if (!pedidoId && anticipo > 0 && anticipo < saldo && !solicitud) {
       <fieldset class="opciones-monto">
-        <legend>¿Cuánto querés pagar?</legend>
+        <legend>¿Cuánto quiere pagar?</legend>
         <label
           ><input
             type="radio"
@@ -139,7 +139,7 @@
       </form>
     } @else {
       <p>
-        Hay un pago por confirmar. Reintentá la misma operación para consultar
+        Hay un pago por confirmar. Reintente la misma operación para consultar
         su resultado sin duplicarlo.
       </p>
       <button
@@ -164,7 +164,7 @@
   }
   @if (!conectividad.enLinea()) {
     <p role="status">
-      Sin conexión. Podés consultar el pago cuando vuelvas a estar en línea.
+      Sin conexión. Puede consultar el pago cuando vuelva a estar en línea.
     </p>
   }
 </section>

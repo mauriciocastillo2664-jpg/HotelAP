@@ -16,16 +16,16 @@ export function mensajeErrorApi(error: unknown, alternativa: string): string {
     return alternativa;
   }
   if (error.status === 0) {
-    return 'No se pudo conectar con el servidor. Revisá la conexión y volvé a intentar.';
+    return 'No se pudo conectar con el servidor. Revise la conexión y vuelva a intentar.';
   }
   if (error.status === 401) {
-    return 'Tu sesión terminó. Volvé a iniciar sesión.';
+    return 'Su sesión terminó. Vuelva a iniciar sesión.';
   }
   if (error.status === 403) {
-    return 'Tu cuenta no tiene permiso para realizar esta operación.';
+    return 'Su cuenta no tiene permiso para realizar esta operación.';
   }
   if (error.status === 429) {
-    return 'Se realizaron demasiadas solicitudes. Esperá un momento antes de volver a intentar.';
+    return 'Se realizaron demasiadas solicitudes. Espere un momento antes de volver a intentar.';
   }
   const cuerpo = error.error;
   if (typeof cuerpo?.error === 'string' && cuerpo.error.length > 0) {
@@ -46,12 +46,12 @@ export function mensajeErrorInicioSesion(error: unknown): string {
     const detalle = error.error?.error;
     const mensaje = typeof detalle === 'string' && detalle.trim().length > 0
       ? detalle.trim()
-      : 'No pudimos iniciar sesión. Revisá el usuario y la contraseña.';
-    return `${mensaje} Si hiciste varios intentos fallidos, pedí a recepción que revise si tu cuenta está bloqueada.`;
+      : 'No pudimos iniciar sesión. Revise el usuario y la contraseña.';
+    return `${mensaje} Si hizo varios intentos fallidos, pida a recepción que revise si su cuenta está bloqueada.`;
   }
 
   return mensajeErrorApi(
     error,
-    'No pudimos ingresar. Revisá tus datos y la conexión con el servidor.'
+    'No pudimos ingresar. Revise sus datos y la conexión con el servidor.'
   );
 }

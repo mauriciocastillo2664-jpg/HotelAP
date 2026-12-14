@@ -5,10 +5,10 @@ import { ESTADO_PEDIDO, IPedido } from './restaurante';
 export type GrupoReservacion = 'proximas' | 'curso' | 'anteriores' | 'canceladas';
 
 export const GRUPOS_RESERVACION: readonly { id: GrupoReservacion; nombre: string; vacio: string }[] = [
-  { id: 'proximas', nombre: 'Próximas', vacio: 'No tenés visitas programadas. Usá “Reservar” para planear la próxima.' },
-  { id: 'curso', nombre: 'En curso', vacio: 'No tenés una estadía en curso.' },
-  { id: 'anteriores', nombre: 'Anteriores', vacio: 'Todavía no tenés estadías terminadas.' },
-  { id: 'canceladas', nombre: 'Canceladas', vacio: 'No tenés reservaciones canceladas.' }
+  { id: 'proximas', nombre: 'Próximas', vacio: 'No tiene visitas programadas. Use “Reservar” para planear la próxima.' },
+  { id: 'curso', nombre: 'En curso', vacio: 'No tiene una estadía en curso.' },
+  { id: 'anteriores', nombre: 'Anteriores', vacio: 'Todavía no tiene estadías terminadas.' },
+  { id: 'canceladas', nombre: 'Canceladas', vacio: 'No tiene reservaciones canceladas.' }
 ];
 
 /** Nombres del catálogo EstadosReservacion, por identificador (el huésped no consulta el catálogo). */
@@ -60,9 +60,9 @@ export function ordenarReservaciones(reservaciones: IReservacion[], grupo: Grupo
 export type GrupoPedido = 'activos' | 'entregados' | 'cancelados';
 
 export const GRUPOS_PEDIDO: readonly { id: GrupoPedido; nombre: string; vacio: string }[] = [
-  { id: 'activos', nombre: 'En proceso', vacio: 'No tenés pedidos en proceso.' },
-  { id: 'entregados', nombre: 'Entregados', vacio: 'Todavía no tenés pedidos entregados.' },
-  { id: 'cancelados', nombre: 'Cancelados', vacio: 'No tenés pedidos cancelados.' }
+  { id: 'activos', nombre: 'En proceso', vacio: 'No tiene pedidos en proceso.' },
+  { id: 'entregados', nombre: 'Entregados', vacio: 'Todavía no tiene pedidos entregados.' },
+  { id: 'cancelados', nombre: 'Cancelados', vacio: 'No tiene pedidos cancelados.' }
 ];
 
 export function grupoPedido(pedido: Pick<IPedido, 'estadoPedidoId'>): GrupoPedido {

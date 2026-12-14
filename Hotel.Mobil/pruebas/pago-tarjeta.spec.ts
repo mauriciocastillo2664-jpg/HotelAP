@@ -194,9 +194,9 @@ test('un pedido utiliza su saldo, sin opciones de anticipo', () => {
   assert.equal(p.enviados[0].pedidoId, 8);
 });
 
-test('el formato de montos conserva los dígitos y usa CRC legible', () => {
+test('el formato de montos conserva los dígitos y usa el signo de colón', () => {
   const texto = new ColonesPipe().transform(12345678.9);
-  assert.match(texto, /CRC/);
+  assert.match(texto, /₡/);
   assert.equal(texto.replace(/[^0-9]/g, ''), '1234567890');
 });
 

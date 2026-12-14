@@ -10,6 +10,7 @@ import { RestauranteComponent } from '../src/app/pages/restaurante/restaurante.c
 import { MisPedidosComponent } from '../src/app/pages/mis-pedidos/mis-pedidos.component';
 import { PersonalComponent } from '../src/app/pages/personal/personal.component';
 import { esPersonalMovil } from '../src/app/guards/huesped.guard';
+import { instruccionesConMesa } from '../src/app/services/carrito.service';
 
 test('El personal requiere permisos y una cuenta sin cliente', () => {
   const sesion = Object.create(null);
@@ -118,7 +119,7 @@ test('Restaurante permite reconsultar, pedir en mesa sin entrada y usar room ser
   const pagina = Object.create(RestauranteComponent.prototype);
   pagina.conectividad = { enLinea: () => true };
   pagina.destruir = { onDestroy: () => () => {} };
-  pagina.formulario = new FormBuilder().group({ modalidad: 'Mesa', cargarAHabitacion: false });
+  pagina.formulario = new FormBuilder().group({ modalidad: 'Mesa', cargarAHabitacion: false, mesa: '' });
   const pedidos = [];
   pagina.carrito = {
     enviando: () => false, lineas: () => [{}], resultadoIncierto: () => false,
@@ -130,6 +131,9 @@ test('Restaurante permite reconsultar, pedir en mesa sin entrada y usar room ser
   pagina.reservaciones.listarTodas = () => of([]);
   pagina.consultarCobertura();
   assert.equal(pagina.errorCobertura, '');
+  pagina.confirmar();
+  assert.equal(pagina.errorPedido, 'Elija la mesa en la que se encuentra.');
+  pagina.formulario.patchValue({ mesa: 'Mesa 3' });
   pagina.confirmar();
   pagina.formulario.patchValue({ modalidad: 'RoomService' });
   pagina.confirmar();
@@ -165,4 +169,12 @@ test('Una respuesta tardía no reemplaza el total del plan nuevo', () => {
   assert.equal(pagina.cotizacion, null);
   assert.equal(pagina.cotizando, false);
   assert.ok(pagina.errorReserva);
+});
+
+test('La mesa elegida llega a cocina y caja al inicio de las instrucciones', () => {
+  const base = { modalidad: 'Mesa' as const, cargarAHabitacion: false, fechaHoraDeseada: '', codigoDescuento: '' };
+  assert.equal(instruccionesConMesa({ ...base, mesa: 'Mesa 3', instrucciones: '' }), 'Mesa: Mesa 3');
+  assert.equal(instruccionesConMesa({ ...base, mesa: 'Mesa 3', instrucciones: ' Sin hielo ' }), 'Mesa: Mesa 3. Sin hielo');
+  assert.equal(instruccionesConMesa({ ...base, modalidad: 'Piscina', mesa: 'Mesa 3', instrucciones: '' }), null);
+  assert.equal(instruccionesConMesa({ ...base, mesa: '', instrucciones: 'Sin hielo' }), 'Sin hielo');
 });

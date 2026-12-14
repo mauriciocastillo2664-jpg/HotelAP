@@ -42,6 +42,6 @@ async function iniciarAplicacion(): Promise<void> {
 
 iniciarAplicacion().catch(() => {
   const mensaje = document.createElement('p');
-  mensaje.textContent = 'No pudimos iniciar la aplicación. Revisá la configuración del servidor y recargá la página.';
+  mensaje.textContent = 'No pudimos iniciar la aplicación. Revise la configuración del servidor y recargue la página.';
   document.body.replaceChildren(mensaje);
 });

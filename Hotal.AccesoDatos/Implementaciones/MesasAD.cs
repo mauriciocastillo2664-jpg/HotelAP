@@ -6,6 +6,13 @@ namespace Hotel.AccesoDatos.Implementaciones;
 
 public class MesasAD(HotelContext contexto) : ConsultaOperativaAD(contexto), IMesasAD
 {
+    // para que el huésped indique en qué mesa está al pedir
+    public Task<Respuesta<List<TMesaDisponible>>> ActivasAsync(CancellationToken cancellationToken)
+    {
+        return EjecutarAsync<List<TMesaDisponible>>("""
+            SELECT m.Id,m.Nombre,m.Capacidad FROM dbo.Mesas m WHERE m.Activa=1 ORDER BY m.Id FOR JSON PATH;
+            """, false, cancellationToken);
+    }
     public Task<Respuesta<List<TMesaDisponible>>> DisponiblesAsync(DateTimeOffset inicio, int minutos, int personas, int usuarioId, CancellationToken cancellationToken)
     {
         DateTime local = inicio.ToOffset(TimeSpan.FromHours(-6)).DateTime;

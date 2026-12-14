@@ -7,7 +7,8 @@ export class FotosHabitacionesService {
     if (!ruta) {
       return null;
     }
-    if (/^\/?assets\/habitaciones\/[a-zA-Z0-9_./-]+$/.test(ruta) && !ruta.split('/').includes('..')) {
+    // el menú usa las mismas fotos incluidas en la app
+    if (/^\/?assets\/(habitaciones|menu)\/[a-zA-Z0-9_./-]+$/.test(ruta) && !ruta.split('/').includes('..')) {
       return new URL(ruta.replace(/^\//, ''), document.baseURI).href;
     }
     if (/^\/?imagenes\/[a-zA-Z0-9_./-]+$/.test(ruta) && !ruta.split('/').includes('..')) {

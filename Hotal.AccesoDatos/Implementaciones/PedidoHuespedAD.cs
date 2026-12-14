@@ -48,7 +48,7 @@ public class PedidoHuespedAD : IPedidoHuespedAD
             bloqueo.Parameters.AddWithValue("@recurso", $"HotelAP.PedidoCarrito:{usuarioId}:{solicitudId:N}");
             if (Convert.ToInt32(await bloqueo.ExecuteScalarAsync(cancellationToken)) < 0)
             {
-                return Rechazar("Hay otra confirmación en proceso. Volvé a intentar con el mismo carrito.", 409);
+                return Rechazar("Hay otra confirmación en proceso. Vuelva a intentar con el mismo carrito.", 409);
             }
 
             await using var autorizacion = new SqlCommand("""
@@ -67,7 +67,7 @@ public class PedidoHuespedAD : IPedidoHuespedAD
             autorizacion.Parameters.AddWithValue("@cliente", datos.ClienteId);
             if (Convert.ToInt32(await autorizacion.ExecuteScalarAsync(cancellationToken)) != 1)
             {
-                return Rechazar("Tu cuenta ya no tiene permiso para crear este pedido.", 403);
+                return Rechazar("Su cuenta ya no tiene permiso para crear este pedido.", 403);
             }
 
             await using var existente = new SqlCommand("""
@@ -83,7 +83,7 @@ public class PedidoHuespedAD : IPedidoHuespedAD
                 {
                     if (lector.GetString(1) != identificador)
                     {
-                        return Rechazar("Esta confirmación ya se utilizó con otros datos. Revisá tus pedidos.", 409);
+                        return Rechazar("Esta confirmación ya se utilizó con otros datos. Revise sus pedidos.", 409);
                     }
                     return new Respuesta<int> { Data = lector.GetInt32(0) };
                 }
@@ -121,7 +121,7 @@ public class PedidoHuespedAD : IPedidoHuespedAD
                 consulta.Parameters.AddWithValue("@platillo", platillo.PlatilloId);
                 if (await consulta.ExecuteScalarAsync(cancellationToken) == null)
                 {
-                    return Rechazar("Uno de los platillos ya no está disponible. Actualizá el menú y revisá tu carrito.", 400);
+                    return Rechazar("Uno de los platillos ya no está disponible. Actualice el menú y revise su carrito.", 400);
                 }
             }
 
@@ -173,7 +173,7 @@ public class PedidoHuespedAD : IPedidoHuespedAD
         }
         catch (SqlException error) when (error.Number is >= 50001 and <= 50004 or 1205)
         {
-            return Rechazar("No se pudo confirmar el pedido. Revisá el descuento y que tengas una estadía activa para el servicio o cargo a habitación.",
+            return Rechazar("No se pudo confirmar el pedido. Revise el descuento y que tengas una estadía activa para el servicio o cargo a habitación.",
                 error.Number is 50002 or 1205 ? 409 : 400);
         }
         // DisposeAsync revierte todas las escrituras si no se confirmó la transacción.

@@ -12,6 +12,7 @@ export interface IPlatilloMenu {
   descripcion: string | null;
   precio: number;
   tiempoPreparacion: number;
+  imagenUrl?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

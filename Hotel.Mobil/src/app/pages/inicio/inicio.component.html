@@ -1,30 +1,30 @@
 <section class="bienvenida">
-  <p class="eyebrow">TU PRÓXIMA ESCAPADA</p>
+  <p class="eyebrow">SU PRÓXIMA ESCAPADA</p>
   <h1>Hola, {{ autenticacion.usuario()?.nombres }}.</h1>
-  <p>Disfrutá tu estadía. Tus reservaciones, pedidos y datos personales, en un solo lugar.</p>
+  <p>Disfrute su estadía. Sus reservaciones, pedidos y datos personales, en un solo lugar.</p>
   @if (autenticacion.tienePermiso('Reservaciones.Propias')) {
     <a class="button button-primary" routerLink="/habitaciones">Reservar habitación</a>
   }
 </section>
-<section class="tarjetas" aria-label="Tu estadía">
+<section class="tarjetas" aria-label="Su estadía">
   @if (autenticacion.tienePermiso('Reservaciones.Propias')) {
     <a class="tarjeta" routerLink="/habitaciones">
-      <span class="numero-inicio">01</span><h2>Tu próxima visita</h2>
-      <p>Buscá disponibilidad, reservá una habitación y consultá los detalles de tu visita.</p>
+      <span class="numero-inicio">01</span><h2>Su próxima visita</h2>
+      <p>Busque disponibilidad, reserve una habitación y consulte los detalles de su visita.</p>
       <strong>Buscar habitación y reservar →</strong>
     </a>
   }
   @if (autenticacion.tienePermiso('Pedidos.Propios')) {
     <a class="tarjeta" routerLink="/pedidos">
       <span class="numero-inicio">02</span><h2>Sabores del hotel</h2>
-      <p>Consultá el estado de tus pedidos y el historial del restaurante.</p>
+      <p>Consulte el estado de sus pedidos y el historial del restaurante.</p>
       <strong>Ver mis pedidos →</strong>
     </a>
   }
   @if (autenticacion.tienePermiso('Perfil.Propio')) {
     <a class="tarjeta" routerLink="/perfil">
-      <span class="numero-inicio">03</span><h2>Todo sobre vos</h2>
-      <p>Mantené tus datos al día y administrá la seguridad de tu cuenta.</p>
+      <span class="numero-inicio">03</span><h2>Todo sobre usted</h2>
+      <p>Mantenga sus datos al día y administre la seguridad de su cuenta.</p>
       <strong>Abrir mi perfil →</strong>
     </a>
   }

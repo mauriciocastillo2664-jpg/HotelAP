@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { IRespuesta } from '../modelo/autenticacion';
 import {
@@ -43,6 +43,17 @@ export class FinanzasService {
   reversarAbono(abonoId: number, motivo: string): Observable<boolean> {
     return this.http.patch<IRespuesta<boolean>>(`${this.api}/Abono/reversar`, { abonoId, motivo })
       .pipe(map(respuesta => extraerDatos(respuesta)));
+  }
+
+  listarFacturas(): Observable<IFactura[]> {
+    const tamano = 100;
+    const pagina = (numero: number) => this.http.get<IRespuesta<IFactura[]>>(`${this.api}/Factura`, {
+      params: { pagina: numero, tamanoPagina: tamano }
+    }).pipe(map(respuesta => extraerDatos(respuesta)));
+    return pagina(1).pipe(
+      expand((lista, indice) => lista.length === tamano && indice < 49 ? pagina(indice + 2) : EMPTY),
+      reduce((todas, lista) => todas.concat(lista), [] as IFactura[])
+    );
   }
 
   listarFacturasCliente(clienteId: number): Observable<IFactura[]> {

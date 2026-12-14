@@ -78,24 +78,20 @@ export class FacturasComponent implements OnInit {
     this.cargar();
   }
 
-  // la api solo lista facturas por cliente
   cargar(): void {
     if (this.cargando) {
       return;
     }
     this.cargando = true;
     this.errorLista = '';
-    this.reservacionesServicio.listarTodas().pipe(
-      switchMap(reservaciones => {
+    // las reservaciones solo dan el código; las facturas de pedidos no dependen de ellas
+    forkJoin({
+      facturas: this.finanzas.listarFacturas(),
+      reservaciones: this.reservacionesServicio.listarTodas().pipe(catchError(() => of<IReservacion[]>([])))
+    }).pipe(
+      switchMap(({ facturas, reservaciones }) => {
         this.reservaciones = new Map(reservaciones.map(reservacion => [reservacion.id, reservacion]));
-        const clientes = [...new Set(reservaciones.map(reservacion => reservacion.clienteId))];
-        if (!clientes.length) {
-          return of<IFactura[]>([]);
-        }
-        return forkJoin(clientes.map(id => this.finanzas.listarFacturasCliente(id))).pipe(
-          map(listas => listas.flat()),
-          switchMap(facturas => this.cargarClientes(facturas.map(factura => factura.clienteId)).pipe(map(() => facturas)))
-        );
+        return this.cargarClientes(facturas.map(factura => factura.clienteId)).pipe(map(() => facturas));
       }),
       takeUntilDestroyed(this.destruir),
       finalize(() => this.cargando = false)

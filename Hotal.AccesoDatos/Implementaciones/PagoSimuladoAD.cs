@@ -67,7 +67,7 @@ public class PagoSimuladoAD : IPagoSimuladoAD
             bloqueo.Parameters.AddWithValue("@recurso", referencia);
             if (Convert.ToInt32(await bloqueo.ExecuteScalarAsync(cancellationToken)) < 0)
             {
-                return Rechazar("El pago sigue en proceso. Reintentá la misma confirmación.", 409);
+                return Rechazar("El pago sigue en proceso. Reintente la misma confirmación.", 409);
             }
 
             // La autorización se comprueba también dentro de la transacción del pago.
@@ -86,7 +86,7 @@ public class PagoSimuladoAD : IPagoSimuladoAD
             permiso.Parameters.AddWithValue("@permiso", tipo == TipoPago.Pedido ? "Pedidos.Propios" : "Reservaciones.Propias");
             if (Convert.ToInt32(await permiso.ExecuteScalarAsync(cancellationToken)) != 1)
             {
-                return Rechazar("Tu cuenta no está habilitada para esta operación.", 403);
+                return Rechazar("Su cuenta no está habilitada para esta operación.", 403);
             }
 
             var anterior = await ObtenerComprobanteAsync(conexion, transaccion, referencia, usuarioId, cancellationToken);
@@ -94,7 +94,7 @@ public class PagoSimuladoAD : IPagoSimuladoAD
             {
                 if (anterior.ReservacionId != (reservacionId ?? 0) || anterior.PedidoId != pedidoId || anterior.Monto != montoEsperado)
                 {
-                    return Rechazar("La confirmación ya corresponde a otro pago. Actualizá la cuenta.", 409);
+                    return Rechazar("La confirmación ya corresponde a otro pago. Actualice la cuenta.", 409);
                 }
                 await transaccion.CommitAsync(cancellationToken);
                 return new Respuesta<TComprobantePagoSimulado> { Data = anterior };
@@ -156,12 +156,12 @@ public class PagoSimuladoAD : IPagoSimuladoAD
                 monto = tipo == TipoPago.Anticipo ? lector.GetDecimal(1) : saldo;
                 if (cerrada || monto <= 0 || monto > saldo)
                 {
-                    return Rechazar("La cuenta ya está pagada, cerrada o cambió. Actualizá los datos.", 409);
+                    return Rechazar("La cuenta ya está pagada, cerrada o cambió. Actualice los datos.", 409);
                 }
             }
             if (monto != montoEsperado)
             {
-                return Rechazar("El monto cambió, posiblemente por un pago en recepción. Actualizá y confirmá el importe nuevo.", 409);
+                return Rechazar("El monto cambió, posiblemente por un pago en recepción. Actualice y confirme el importe nuevo.", 409);
             }
 
             await using var metodo = new SqlCommand("""
@@ -208,11 +208,11 @@ public class PagoSimuladoAD : IPagoSimuladoAD
             var comprobante = await ObtenerComprobanteAsync(conexion, transaccion, referencia, usuarioId, cancellationToken);
             if (comprobante == null)
             {
-                return Rechazar("No se pudo comprobar el pago. Reintentá la misma confirmación.", 409);
+                return Rechazar("No se pudo comprobar el pago. Reintente la misma confirmación.", 409);
             }
             if (comprobante.Monto != montoEsperado)
             {
-                return Rechazar("El importe se actualizó. Revisá la cuenta antes de confirmar el pago.", 409);
+                return Rechazar("El importe se actualizó. Revise la cuenta antes de confirmar el pago.", 409);
             }
             comprobante.RecienRegistrado = true;
             comprobante.ConfirmoReservacion = pendienteAntes && comprobante.EstadoReservacionId == 2;
@@ -221,7 +221,7 @@ public class PagoSimuladoAD : IPagoSimuladoAD
         }
         catch (SqlException error) when (error.Number is >= 50001 and <= 50004 || error.Number is 1205 or 2601 or 2627)
         {
-            return Rechazar("La cuenta cambió mientras se registraba el pago. Actualizá los datos y reintentá.", 409);
+            return Rechazar("La cuenta cambió mientras se registraba el pago. Actualice los datos y reintente.", 409);
         }
     }
 

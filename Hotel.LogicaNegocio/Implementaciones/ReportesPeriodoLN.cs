@@ -56,7 +56,7 @@ public class ReportesPeriodoLN : IReportesPeriodoLN
             {
                 Success = false,
                 EstadoHttp = 403,
-                Error = "No tenés permiso para consultar los filtros de reportes."
+                Error = "No tiene permiso para consultar los filtros de reportes."
             };
         }
         if (busqueda.Length > 100)
@@ -79,7 +79,7 @@ public class ReportesPeriodoLN : IReportesPeriodoLN
             {
                 Success = false,
                 EstadoHttp = 403,
-                Error = "No tenés permiso para consultar los indicadores del hotel."
+                Error = "No tiene permiso para consultar los indicadores del hotel."
             };
         }
         return await _datos.DashboardAsync(cancellationToken);
@@ -88,7 +88,7 @@ public class ReportesPeriodoLN : IReportesPeriodoLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Reportes.Ver", cancellationToken))
         {
-            return Error("No tenés permiso para consultar o exportar reportes.", 403);
+            return Error("No tiene permiso para consultar o exportar reportes.", 403);
         }
         if (datos == null || datos.Desde < new DateOnly(1753, 1, 1) || datos.Hasta < datos.Desde || datos.Hasta == DateOnly.MaxValue
             || datos.Hasta.DayNumber - datos.Desde.DayNumber >= 366
@@ -96,7 +96,7 @@ public class ReportesPeriodoLN : IReportesPeriodoLN
             || datos.EstadoHabitacionId <= 0 || datos.TipoHabitacionId <= 0 || datos.ClienteId <= 0 || datos.EstadoReservacionId <= 0
             || datos.Tipo is not ("ocupacion" or "reservaciones" or "cobros" or "ventas" or "saldos" or "preparacion"))
         {
-            return Error("Elegí un período de hasta 366 días y filtros y paginación válidos.", 400);
+            return Error("Elija un período de hasta 366 días y filtros y paginación válidos.", 400);
         }
         if (datos.EstadoHabitacionId.HasValue && datos.Tipo != "ocupacion"
             || datos.IncluirSimulados && datos.Tipo != "cobros"

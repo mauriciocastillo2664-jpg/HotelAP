@@ -49,7 +49,7 @@ export class ActivarCuentaComponent implements OnInit, OnDestroy {
     const parametros = new URLSearchParams(fragmento);
     const tokens = parametros.getAll('token');
     if (tokens.length !== 1 || !/^[A-Za-z0-9_-]{43,512}$/.test(tokens[0])) {
-      this.error = 'El enlace no es válido. Pedile a la administración que te envíe una nueva invitación.';
+      this.error = 'El enlace no es válido. Pídale a la administración que le envíe una nueva invitación.';
       return;
     }
     this.token = tokens[0];
@@ -88,7 +88,7 @@ export class ActivarCuentaComponent implements OnInit, OnDestroy {
       },
       error: respuesta => {
         this.formulario.reset();
-        this.error = mensajeErrorApi(respuesta, 'No pudimos activar tu cuenta. Revisá el enlace o solicitá otra invitación.');
+        this.error = mensajeErrorApi(respuesta, 'No pudimos activar su cuenta. Revise el enlace o solicite otra invitación.');
       }
     });
   }

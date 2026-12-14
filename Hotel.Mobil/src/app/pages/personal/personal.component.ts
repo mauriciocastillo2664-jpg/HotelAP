@@ -53,7 +53,7 @@ export class PersonalComponent {
     if (!this.servicio || this.ocupado) return;
     this.pedido = null;
     if (!Number.isSafeInteger(id) || id < 1) {
-      this.error = 'Ingresá un número de pedido válido.';
+      this.error = 'Ingrese un número de pedido válido.';
       return;
     }
     this.ejecutar(forkJoin({
@@ -80,7 +80,7 @@ export class PersonalComponent {
     this.cuarto = null;
     const texto = numero.trim();
     if (!texto) {
-      this.error = 'Ingresá el número de habitación.';
+      this.error = 'Ingrese el número de habitación.';
       return;
     }
     this.ejecutar(this.habitaciones.buscar(texto), lista => {
@@ -99,7 +99,7 @@ export class PersonalComponent {
     this.ejecutar(this.habitaciones.obtener(cuarto.id).pipe(
       switchMap(actual => actual.estadoHabitacionId === 4 && actual.rowVersion === cuarto.rowVersion
         ? this.habitaciones.cambiarEstado(cuarto.id, 1, 'Limpieza finalizada desde el móvil')
-        : throwError(() => new Error('La habitación cambió. Volvé a consultarla.')))
+        : throwError(() => new Error('La habitación cambió. Vuelva a consultarla.')))
     ), () => {
       this.cuarto = null;
       this.mensaje = 'Habitación ' + cuarto.numero + ' disponible.';
@@ -123,7 +123,7 @@ export class PersonalComponent {
       error: error => {
         this.pedido = null;
         this.cuarto = null;
-        this.error = mensajeErrorApi(error, 'No se pudo completar la operación. Volvé a consultar.');
+        this.error = mensajeErrorApi(error, 'No se pudo completar la operación. Vuelva a consultar.');
       }
     });
   }

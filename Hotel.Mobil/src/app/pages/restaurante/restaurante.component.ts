@@ -4,11 +4,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { IMesaDisponible } from '../../models/operaciones-hotel';
 import { IPedido } from '../../models/restaurante';
 import { ColonesPipe } from '../../pipes/colones.pipe';
 import { CarritoService } from '../../services/carrito.service';
 import { ConectividadService } from '../../services/conectividad.service';
+import { FotosHabitacionesService } from '../../services/fotos-habitaciones.service';
 import { IPlatilloMenu, MenuHuespedService } from '../../services/menu-huesped.service';
+import { MesasService } from '../../services/mesas.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
 
 function fechaDeseadaValida(control: AbstractControl): ValidationErrors | null {
@@ -34,13 +37,19 @@ export class RestauranteComponent implements OnInit, AfterViewInit {
   readonly carritoVisible = signal(false);
   readonly carrito = inject(CarritoService);
   readonly conectividad = inject(ConectividadService);
+  readonly fotos = inject(FotosHabitacionesService);
   readonly formulario = inject(FormBuilder).nonNullable.group({
     modalidad: [this.carrito.datosEntrega().modalidad, Validators.required],
     cargarAHabitacion: [this.carrito.datosEntrega().cargarAHabitacion],
     fechaHoraDeseada: [this.carrito.datosEntrega().fechaHoraDeseada, fechaDeseadaValida],
-    instrucciones: [this.carrito.datosEntrega().instrucciones, Validators.maxLength(300)],
-    codigoDescuento: [this.carrito.datosEntrega().codigoDescuento, Validators.maxLength(20)]
+    // deja espacio para el prefijo de la mesa dentro de los 300 caracteres
+    instrucciones: [this.carrito.datosEntrega().instrucciones, Validators.maxLength(270)],
+    codigoDescuento: [this.carrito.datosEntrega().codigoDescuento, Validators.maxLength(20)],
+    mesa: [this.carrito.datosEntrega().mesa]
   });
+  private readonly mesasServicio = inject(MesasService);
+  mesas: IMesaDisponible[] = [];
+  errorMesas = '';
 
   platillos: IPlatilloMenu[] = [];
   pagina = 1;
@@ -79,7 +88,7 @@ export class RestauranteComponent implements OnInit, AfterViewInit {
           const entrega = this.formulario.getRawValue();
           if (!this.estadiaActiva && entrega.modalidad === 'RoomService') {
             this.formulario.controls.modalidad.setValue('Mesa');
-            this.aviso = 'La habitación no está disponible. Revisá la entrega en mesa antes de confirmar.';
+            this.aviso = 'La habitación no está disponible. Revise la entrega en mesa antes de confirmar.';
           }
           if (this.todoIncluidoActivo && entrega.codigoDescuento) {
             this.formulario.controls.codigoDescuento.setValue('');
@@ -87,7 +96,7 @@ export class RestauranteComponent implements OnInit, AfterViewInit {
         }
       },
       error: error => {
-        this.errorCobertura = mensajeErrorApi(error, 'No pudimos verificar tu estadía. Volvé a consultar para confirmar el pedido.');
+        this.errorCobertura = mensajeErrorApi(error, 'No pudimos verificar su estadía. Vuelva a consultar para confirmar el pedido.');
       }
     });
   }
@@ -95,6 +104,7 @@ export class RestauranteComponent implements OnInit, AfterViewInit {
   ngOnInit(): void {
     this.consultarCobertura();
     this.cargar();
+    this.cargarMesas();
     this.formulario.valueChanges.pipe(takeUntilDestroyed(this.destruir)).subscribe(() => {
       this.carrito.actualizarEntrega(this.formulario.getRawValue());
       this.pedidoConfirmado = null;
@@ -127,7 +137,15 @@ export class RestauranteComponent implements OnInit, AfterViewInit {
         this.pagina = pagina;
         this.hayMas = platillos.length === 20;
       },
-      error: error => this.errorMenu = mensajeErrorApi(error, 'No pudimos cargar el menú. Intentá de nuevo.')
+      error: error => this.errorMenu = mensajeErrorApi(error, 'No pudimos cargar el menú. Intente de nuevo.')
+    });
+  }
+
+  cargarMesas(): void {
+    this.errorMesas = '';
+    this.mesasServicio.activas().pipe(takeUntilDestroyed(this.destruir)).subscribe({
+      next: mesas => this.mesas = mesas,
+      error: error => this.errorMesas = mensajeErrorApi(error, 'No pudimos cargar las mesas.')
     });
   }
 
@@ -160,13 +178,17 @@ export class RestauranteComponent implements OnInit, AfterViewInit {
     this.formulario.markAllAsTouched();
     this.errorPedido = '';
     if (this.formulario.invalid) {
-      this.errorPedido = 'Revisá las instrucciones, el descuento y la fecha y hora del hotel.';
+      this.errorPedido = 'Revise las instrucciones, el descuento y la fecha y hora del hotel.';
       return;
     }
     const entrega = this.formulario.getRawValue();
+    if (entrega.modalidad === 'Mesa' && !entrega.mesa) {
+      this.errorPedido = 'Elija la mesa en la que se encuentra.';
+      return;
+    }
     if (!this.carrito.resultadoIncierto() && !this.estadiaActiva
         && (entrega.modalidad === 'RoomService' || entrega.cargarAHabitacion)) {
-      this.errorPedido = 'Para el servicio o cargo a habitación necesitás hacer check-in. Si ya ingresaste, actualizá la estadía.';
+      this.errorPedido = 'Para el servicio o cargo a habitación necesita hacer check-in. Si ya ingresó, actualice la estadía.';
       return;
     }
     this.carrito.confirmar(this.todoIncluidoActivo).pipe(takeUntilDestroyed(this.destruir)).subscribe({

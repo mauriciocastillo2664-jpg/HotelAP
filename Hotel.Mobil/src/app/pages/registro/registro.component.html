@@ -4,16 +4,15 @@
     <section class="tarjeta" aria-labelledby="registro-titulo">
       @if (completado) {
         <p class="eyebrow">UN PASO MÁS</p>
-        <h1 id="registro-titulo">Revisá tu correo</h1>
-        <p role="status">Registramos tu solicitud y programamos un correo para {{ correoEnviado }}.</p>
-        <p>Abrí el enlace para verificar tu correo, crear tu contraseña y activar la cuenta. Revisá también la carpeta de correo no deseado.</p>
+        <h1 id="registro-titulo">Revise su correo</h1>
+        <p role="status">Registramos su solicitud y programamos un correo para {{ correoEnviado }}.</p>
+        <p>Abra el enlace para verificar su correo, crear su contraseña y activar la cuenta. Revise también la carpeta de correo no deseado.</p>
         <a class="button button-primary" routerLink="/login">Volver a ingresar</a>
         <p><a routerLink="/reenviar-activacion">¿No llegó el correo o venció el enlace?</a></p>
       } @else {
-        <p class="eyebrow">TU CUENTA DE CLIENTE</p>
-        <h1 id="registro-titulo">Registrate en el hotel</h1>
-        <p>Creá tu cuenta para reservar y consultar tus pedidos. Te enviaremos un enlace para verificar tu correo y elegir tu contraseña.</p>
-        @if (error) { <p class="message message-error" role="alert">{{ error }}</p> }
+        <p class="eyebrow">SU CUENTA DE CLIENTE</p>
+        <h1 id="registro-titulo">Regístrese en el hotel</h1>
+        <p>Cree su cuenta para reservar y consultar sus pedidos. Le enviaremos un enlace para verificar su correo y elegir su contraseña.</p>
         @if (errorTipos) {
           <div class="message message-error" role="alert"><p>{{ errorTipos }}</p>
             <button type="button" (click)="cargarTipos()">Volver a cargar</button>
@@ -28,7 +27,7 @@
               <div class="field"><label for="apellidos">Apellidos *</label><input id="apellidos" formControlName="apellidos" autocomplete="family-name" maxlength="100" required></div>
               <div class="field"><label for="tipo">Tipo de identificación *</label>
                 <select id="tipo" formControlName="tipoIdentificacionId" required>
-                  <option [ngValue]="0">Seleccioná una opción</option>
+                  <option [ngValue]="0">Seleccione una opción</option>
                   @for (tipo of tipos; track tipo.id) { <option [ngValue]="tipo.id">{{ tipo.nombre }}</option> }
                 </select>
               </div>
@@ -38,10 +37,12 @@
               <div class="field"><label for="telefono">Teléfono</label><input id="telefono" type="tel" formControlName="telefono" autocomplete="tel" maxlength="20"></div>
             </div>
             <p>Los campos con * son obligatorios. Esta cuenta es para clientes del hotel.</p>
+            <!-- junto al botón para que se vea en el celular -->
+            @if (error) { <p class="message message-error" role="alert">{{ error }}</p> }
             <button class="button button-primary" type="submit" [disabled]="enviando || tipos.length === 0">{{ enviando ? 'Registrando…' : 'Crear mi cuenta' }}</button>
           </fieldset>
         </form>
-        <p>¿Ya tenés cuenta? <a routerLink="/login">Iniciá sesión</a></p>
+        <p>¿Ya tiene cuenta? <a routerLink="/login">Inicie sesión</a></p>
         <p><a routerLink="/reenviar-activacion">Reenviar enlace de activación</a></p>
       }
     </section>

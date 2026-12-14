@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">MI CUENTA</p>
       <h1 id="mis-reservaciones-titulo">{{ nuevaReserva ? 'Reservar habitación' : 'Mis reservaciones' }}</h1>
-      <p>Consultá tus visitas al hotel, lo que llevás abonado y reservá tu próxima estadía.</p>
+      <p>Consulte sus visitas al hotel, lo que lleva abonado y reserve su próxima estadía.</p>
     </div>
     @if (clienteId !== null && !reservando) {
       <button type="button" class="button button-primary" (click)="abrirReserva()" [disabled]="ocupado">Reservar</button>
@@ -12,7 +12,7 @@
 
   @if (clienteId === null) {
     <div class="message message-warning" role="alert">
-      Tu cuenta no está vinculada a un cliente del hotel, así que no tiene reservaciones. Si sos huésped, pedí en la recepción que la vinculen.
+      Su cuenta no está vinculada a un cliente del hotel, así que no tiene reservaciones. Si es huésped, pida en la recepción que la vinculen.
     </div>
   } @else {
     @if (mensaje) {
@@ -24,7 +24,7 @@
       <section class="panel" aria-labelledby="reservar-titulo" [attr.aria-busy]="buscando || guardando">
         <div class="section-heading">
           <div>
-            <h2 id="reservar-titulo"><span class="paso" aria-hidden="true">1</span>¿Cuándo nos visitás?</h2>
+            <h2 id="reservar-titulo"><span class="paso" aria-hidden="true">1</span>¿Cuándo nos visita?</h2>
           </div>
           <button type="button" class="text-button" (click)="cerrarReserva()" [disabled]="guardando">Cancelar</button>
         </div>
@@ -37,7 +37,7 @@
                 <input id="reservar-inicio" type="date" formControlName="fechaInicio" [min]="hoy" (change)="ajustarSalida()"
                        aria-describedby="reservar-inicio-error" [attr.aria-invalid]="inicioBusquedaInvalido">
                 <span id="reservar-inicio-error" class="field-error">
-                  @if (inicioBusquedaInvalido) { Elegí hoy o una fecha posterior. }
+                  @if (inicioBusquedaInvalido) { Elija hoy o una fecha posterior. }
                 </span>
               </div>
               <div class="field">
@@ -70,7 +70,7 @@
             <div class="form-footer">
               <p class="help">
                 @if (nochesBusqueda > 0) { {{ nochesBusqueda }} {{ nochesBusqueda === 1 ? 'noche' : 'noches' }}. }
-                Te mostramos las habitaciones libres con espacio para todos.
+                Le mostramos las habitaciones libres con espacio para todos.
               </p>
               <button type="submit" class="button button-primary">{{ buscando ? 'Buscando…' : 'Ver habitaciones' }}</button>
             </div>
@@ -83,7 +83,7 @@
 
         @if (busquedaPendiente) {
           <p class="message message-warning" role="status">
-            Cambiaste las fechas o los huéspedes. Pulsá «Ver habitaciones» para actualizar el precio y elegir de nuevo.
+            Cambió las fechas o los huéspedes. Pulse «Ver habitaciones» para actualizar el precio y elegir de nuevo.
           </p>
         }
         @if (criterios && !busquedaPendiente) {
@@ -125,7 +125,7 @@
               </ul>
             } @else {
               <div class="message message-warning">
-                No hay habitaciones libres para esas fechas y esa cantidad de huéspedes. Probá con otras fechas.
+                No hay habitaciones libres para esas fechas y esa cantidad de huéspedes. Pruebe con otras fechas.
               </div>
             }
           </div>
@@ -133,7 +133,7 @@
 
         @if (habitacion && criterios && !busquedaPendiente) {
           <div class="detail-section">
-            <h3 id="confirmar-titulo"><span class="paso" aria-hidden="true">3</span>Confirmá tu reservación</h3>
+            <h3 id="confirmar-titulo"><span class="paso" aria-hidden="true">3</span>Confirme su reservación</h3>
             <div class="confirmar">
               <form id="datos-reserva" [formGroup]="formularioDatos" (ngSubmit)="confirmarReserva()">
                 <fieldset [disabled]="guardando">
@@ -189,11 +189,11 @@
                   }
                 </dl>
                 @if (cotizando) {
-                  <p role="status">Calculando el total de tu estadía…</p>
+                  <p role="status">Calculando el total de su estadía…</p>
                 } @else if (!cotizacion) {
                   <button type="button" (click)="actualizarPrecio()" [disabled]="ocupado || formularioDatos.invalid">Consultar precio</button>
                 } @else {
-                  <p class="help">Podés pagar el anticipo o el total desde la app o en recepción.</p>
+                  <p class="help">Puede pagar el anticipo o el total desde la app o en recepción.</p>
                   <button type="submit" form="datos-reserva" class="button button-primary" [disabled]="ocupado || formularioDatos.invalid">
                     {{ guardando ? 'Reservando…' : 'Confirmar reservación' }}
                   </button>
@@ -208,7 +208,7 @@
     <!-- Lista -->
     <section class="panel" aria-labelledby="lista-titulo" [attr.aria-busy]="cargando">
       <div class="section-heading">
-        <h2 id="lista-titulo">Tus reservaciones</h2>
+        <h2 id="lista-titulo">Sus reservaciones</h2>
         <button type="button" class="button button-secondary" (click)="cargar()" [disabled]="cargando">
           {{ cargando ? 'Actualizando…' : 'Actualizar' }}
         </button>
@@ -231,7 +231,7 @@
       </div>
 
       @if (cargando && reservaciones.length === 0) {
-        <p class="help">Cargando tus reservaciones…</p>
+        <p class="help">Cargando sus reservaciones…</p>
       } @else {
         <ul class="tarjetas" role="list">
           @for (reservacion of visibles; track reservacion.id) {
@@ -300,12 +300,12 @@
         @if (reservacion.estadoReservacionId === ESTADO_RESERVACION.pendientePago && anticipoPendiente > 0) {
           <div class="message message-warning">
             Para confirmar la reservación falta abonar <strong>{{ anticipoPendiente | colones }}</strong> del anticipo.
-            Podés pagar en la app o en la recepción del hotel.
+            Puede pagar en la app o en la recepción del hotel.
           </div>
         }
         @if (reservacion.todoIncluido) {
           <p class="message message-success">Plan todo incluido contratado: {{ reservacion.montoTodoIncluido | colones }} antes de IVA.
-            Durante la estadía activa tus pedidos del menú se facturan en cero.</p>
+            Durante la estadía activa sus pedidos del menú se facturan en cero.</p>
         }
         @if (puedePagar) {
           <app-pago-tarjeta [reservacionId]="reservacion.id" [saldo]="saldoActual"
@@ -314,7 +314,7 @@
             (pagado)="pagoRegistrado($event)" (actualizar)="actualizarCuenta()" />
         }
         @if (!conectividad.enLinea()) {
-          <p class="message message-warning" role="status">Sin conexión. Necesitás internet para confirmar o consultar un pago.</p>
+          <p class="message message-warning" role="status">Sin conexión. Necesita internet para confirmar o consultar un pago.</p>
         }
         @if (reservacion.estadoReservacionId === ESTADO_RESERVACION.cancelada && reservacion.motivoCancelacion) {
           <div class="message message-error">Motivo de la cancelación: {{ reservacion.motivoCancelacion }}</div>
@@ -353,7 +353,7 @@
             </div>
             @if (reservacion.observaciones) {
               <div class="dato-ancho">
-                <dt>Tus comentarios</dt>
+                <dt>Sus comentarios</dt>
                 <dd>{{ reservacion.observaciones }}</dd>
               </div>
             }
@@ -396,7 +396,7 @@
         @if (accion === 'modificar') {
           <div class="confirmation">
             <h3>Cambiar fechas o huéspedes</h3>
-            <p>Seguís en la misma habitación; si no está libre en las nuevas fechas te avisamos. El total se vuelve a calcular.</p>
+            <p>Sigue en la misma habitación; si no está libre en las nuevas fechas le avisamos. El total se vuelve a calcular.</p>
             <form [formGroup]="formularioModificar" (ngSubmit)="guardarModificacion()">
               <fieldset [disabled]="guardando">
                 <legend class="sr-only">Nuevos datos de la reservación</legend>
@@ -406,7 +406,7 @@
                     <input id="modificar-inicio" type="date" formControlName="fechaInicio" [min]="hoy"
                            aria-describedby="modificar-inicio-error" [attr.aria-invalid]="inicioModificarInvalido">
                     <span id="modificar-inicio-error" class="field-error">
-                      @if (inicioModificarInvalido) { Elegí hoy o una fecha posterior. }
+                      @if (inicioModificarInvalido) { Elija hoy o una fecha posterior. }
                     </span>
                   </div>
                   <div class="field">
@@ -468,7 +468,7 @@
                             placeholder="Por ejemplo: cambio de planes"
                             aria-describedby="cancelar-motivo-error" [attr.aria-invalid]="motivoInvalido"></textarea>
                   <span id="cancelar-motivo-error" class="field-error">
-                    @if (motivoInvalido) { Escribí el motivo. }
+                    @if (motivoInvalido) { Escriba el motivo. }
                   </span>
                 </div>
                 <div class="option-list">

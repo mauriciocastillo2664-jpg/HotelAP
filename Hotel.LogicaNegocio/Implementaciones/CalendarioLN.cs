@@ -17,9 +17,9 @@ public class CalendarioLN : ICalendarioLN
     {
         if (!await _autorizacion.TienePermisoAsync(usuarioId,"Reservaciones.Leer",cancellationToken)
             || !await _autorizacion.TienePermisoAsync(usuarioId,"Habitaciones.Leer",cancellationToken))
-            return Error<TCalendarioHotel>("No tenés permiso para ver el calendario del hotel.",403);
+            return Error<TCalendarioHotel>("No tiene permiso para ver el calendario del hotel.",403);
         if (fin<=inicio || fin.DayNumber-inicio.DayNumber>31 || pagina<1 || pagina>100000 || tipoId<=0)
-            return Error<TCalendarioHotel>("Consultá de 1 a 31 días y una página válida.",400);
+            return Error<TCalendarioHotel>("Consulte de 1 a 31 días y una página válida.",400);
         return await _datos.ConsultarAsync(inicio,fin,pagina,tipoId,usuarioId,cancellationToken);
     }
     private static Respuesta<T> Error<T>(string mensaje,int estado)

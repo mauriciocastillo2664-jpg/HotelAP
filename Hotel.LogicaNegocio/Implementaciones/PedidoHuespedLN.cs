@@ -44,11 +44,11 @@ public class PedidoHuespedLN : IPedidoHuespedLN
         if (datos.Modalidad is not ("Mesa" or "Piscina" or "RoomService")
             || datos.Instrucciones?.Trim().Length > 300 || datos.CodigoDescuento?.Trim().Length > 20)
         {
-            return Rechazar("Revisá la modalidad, las instrucciones (máximo 300 caracteres) y el descuento.", 400);
+            return Rechazar("Revise la modalidad, las instrucciones (máximo 300 caracteres) y el descuento.", 400);
         }
         if (!await _autorizacion.TienePermisoAsync(usuarioId, "Pedidos.Propios", cancellationToken))
         {
-            return Rechazar("No tenés permiso para crear pedidos de huésped.", 403);
+            return Rechazar("No tiene permiso para crear pedidos de huésped.", 403);
         }
 
         int? clienteId = await _unidadDeTrabajo.Repositorio<Usuario>().Consultar()
@@ -57,7 +57,7 @@ public class PedidoHuespedLN : IPedidoHuespedLN
             .Select(usuario => usuario.ClienteId).SingleOrDefaultAsync(cancellationToken);
         if (clienteId == null)
         {
-            return Rechazar("Tu cuenta debe estar vinculada a un cliente activo.", 403);
+            return Rechazar("Su cuenta debe estar vinculada a un cliente activo.", 403);
         }
 
         var pedido = new TCrearPedido

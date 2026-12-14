@@ -26,15 +26,23 @@ public class MesasLN : IMesasLN
             && minutos is >=30 and <=180 && personas is >=1 and <=12
             && local.Date==fin.Date && local.Hour>=8 && fin.TimeOfDay<=TimeSpan.FromHours(22);
     }
+    public async Task<Respuesta<List<TMesaDisponible>>> ActivasAsync(int usuarioId, CancellationToken cancellationToken)
+    {
+        if (!await PuedeConsultar(usuarioId,cancellationToken))
+        {
+            return Error<List<TMesaDisponible>>("No tiene permiso para consultar mesas.",403);
+        }
+        return await _datos.ActivasAsync(cancellationToken);
+    }
     public async Task<Respuesta<List<TMesaDisponible>>> DisponiblesAsync(DateTimeOffset inicio, int minutos, int personas,int usuarioId, CancellationToken cancellationToken)
     {
         if (!await PuedeConsultar(usuarioId,cancellationToken))
         {
-            return Error<List<TMesaDisponible>>("No tenés permiso para consultar mesas.",403);
+            return Error<List<TMesaDisponible>>("No tiene permiso para consultar mesas.",403);
         }
         if (!HorarioValido(inicio,minutos,personas))
         {
-            return Error<List<TMesaDisponible>>("Elegí una fecha futura hasta 90 días, entre 08:00 y 22:00 y de 30 a 180 minutos.",400);
+            return Error<List<TMesaDisponible>>("Elija una fecha futura hasta 90 días, entre 08:00 y 22:00 y de 30 a 180 minutos.",400);
         }
         return await _datos.DisponiblesAsync(inicio,minutos,personas,usuarioId,cancellationToken);
     }
@@ -47,7 +55,7 @@ public class MesasLN : IMesasLN
         if (datos.MesaId<=0 || datos.SolicitudId==Guid.Empty || datos.Observaciones?.Length>300
             || !HorarioValido(datos.Inicio,datos.DuracionMinutos,datos.Personas))
         {
-            return Error<int>("Revisá el horario, la mesa y la cantidad de personas.", 400);
+            return Error<int>("Revise el horario, la mesa y la cantidad de personas.", 400);
         }
         datos.Observaciones=datos.Observaciones?.Trim();
         return await _datos.ReservarAsync(datos,usuarioId,cancellationToken);
@@ -56,7 +64,7 @@ public class MesasLN : IMesasLN
     {
         if (!await PuedeConsultar(usuarioId,cancellationToken))
         {
-            return Error<List<TReservaMesa>>("No tenés permiso para consultar reservas de mesas.",403);
+            return Error<List<TReservaMesa>>("No tiene permiso para consultar reservas de mesas.",403);
         }
         if (pagina<1 || pagina>100000)
         {
@@ -68,10 +76,10 @@ public class MesasLN : IMesasLN
     {
         if (!await PuedeConsultar(usuarioId,cancellationToken))
         {
-            return Error<bool>("No tenés permiso para modificar esta reserva.",403);
+            return Error<bool>("No tiene permiso para modificar esta reserva.",403);
         }
         if (datos.Id<=0 || datos.Version.Length!=8 || string.IsNullOrWhiteSpace(datos.Motivo) || datos.Motivo.Length>300
-            || datos.Estado is not ("Cancelada" or "Atendida" or "NoAsistio")) return Error<bool>("Revisá el estado y escribí un motivo de hasta 300 caracteres.",400);
+            || datos.Estado is not ("Cancelada" or "Atendida" or "NoAsistio")) return Error<bool>("Revise el estado y escriba un motivo de hasta 300 caracteres.",400);
         return await _datos.CambiarAsync(datos,usuarioId,cancellationToken);
     }
     private static Respuesta<T> Error<T>(string mensaje,int estado)

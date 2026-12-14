@@ -155,9 +155,9 @@ public class RestauranteFinanzasAD : IRestauranteFinanzasAD
                 Error = error.Number switch
                 {
                     50101 => "Solo se pueden editar pedidos pendientes o confirmados sin factura.",
-                    50103 => "Para quitar el último platillo, cancelá el pedido.",
+                    50103 => "Para quitar el último platillo, cancele el pedido.",
                     8115 => "La cantidad supera el importe permitido.",
-                    _ => "El pedido cambió. Volvé a abrirlo antes de editarlo."
+                    _ => "El pedido cambió. Vuelva a abrirlo antes de editarlo."
                 }
             };
         }

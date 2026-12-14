@@ -2,7 +2,7 @@
   <h3>Registro de huéspedes</h3>
   <button type="button" (click)="cargar()" [disabled]="guardando || cargando">{{ formulario.dirty ? 'Descartar cambios y actualizar' : 'Actualizar huéspedes' }}</button>
   <p>
-    Registrá los acompañantes antes de la llegada. Los adultos necesitan
+    Registre los acompañantes antes de la llegada. Los adultos necesitan
     identificación; para menores es opcional.
   </p>
   @if (cargando) {
@@ -55,7 +55,7 @@
                       {{
                         fila.controls.esMenor.value
                           ? 'Sin documento'
-                          : 'Seleccioná un tipo'
+                          : 'Seleccione un tipo'
                       }}
                     </option>
                     @for (tipo of tipos; track tipo.id) {
