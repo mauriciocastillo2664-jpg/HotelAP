@@ -1,0 +1,39 @@
+<ion-content>
+  <main>
+    <h1>Servicio del hotel</h1>
+    <button type="button" [disabled]="ocupado" (click)="salir()">Cerrar sesión</button>
+    @if (ocupado) { <p role="status">Procesando…</p> }
+    @if (mensaje) { <p role="status">{{ mensaje }}</p> }
+    @if (error) { <p role="alert">{{ error }}</p> }
+    @if (servicio) {
+      <section>
+        <h2>Restaurante</h2>
+        <label for="pedido">Número de pedido</label>
+        <input #codigo id="pedido" inputmode="numeric" type="number" min="1" (input)="pedido = null" [disabled]="ocupado">
+        <button type="button" [disabled]="ocupado" (click)="consultarPedido(codigo.valueAsNumber)">Consultar pedido</button>
+        @if (pedido) {
+          <strong>#{{ pedido.id }} · {{ pedido.modalidad }} · {{ nombreEstado(pedido.estadoPedidoId) }}</strong>
+          @for (linea of lineas; track linea.id) {
+            <span>{{ linea.cantidad }} × {{ linea.nombrePlatillo || 'Platillo #' + linea.platilloId }}</span>
+          }
+          @if (pedido.instrucciones) { <p>{{ pedido.instrucciones }}</p> }
+          @if (siguiente; as estado) {
+            <button type="button" [disabled]="ocupado" (click)="avanzar()">Marcar como {{ nombreEstado(estado) }}</button>
+          }
+        }
+      </section>
+    }
+    @if (limpieza) {
+      <section>
+        <h2>Limpieza</h2>
+        <label for="cuarto">Número de habitación</label>
+        <input #numero id="cuarto" maxlength="20" (input)="cuarto = null" [disabled]="ocupado">
+        <button type="button" [disabled]="ocupado" (click)="consultarCuarto(numero.value)">Consultar habitación</button>
+        @if (cuarto) {
+          <strong>Habitación {{ cuarto.numero }} · Piso {{ cuarto.piso }} · En limpieza</strong>
+          <button type="button" [disabled]="ocupado" (click)="finalizarLimpieza()">Finalizar limpieza y marcar disponible</button>
+        }
+      </section>
+    }
+  </main>
+</ion-content>

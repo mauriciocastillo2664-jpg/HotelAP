@@ -1,7 +1,12 @@
 import { Routes } from '@angular/router';
-import { accesoHuespedGuard, huespedGuard, permisoHuespedGuard } from './guards/huesped.guard';
+import { personalGuard, accesoHuespedGuard, huespedGuard, permisoHuespedGuard } from './guards/huesped.guard';
 
 export const routes: Routes = [
+  {
+    path: 'personal',
+    canActivate: [personalGuard],
+    loadComponent: () => import('./pages/personal/personal.component').then(m => m.PersonalComponent)
+  },
   {
     path: 'reanudar-sesion',
     loadComponent: () => import('./pages/reanudar-sesion/reanudar-sesion.component')

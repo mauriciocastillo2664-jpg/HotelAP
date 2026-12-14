@@ -3,6 +3,7 @@
   <Project Path="Hotel.API/Hotel.API.csproj" />
   <Project Path="Hotel.Dominio/Hotel.Dominio.csproj" />
   <Project Path="Hotel.LogicaNegocio/Hotel.LogicaNegocio.csproj" />
+  <Project Path="Hotel.Pruebas/Hotel.Pruebas.csproj" />
   <Project Path="Hotel.Utilitarios/Hotel.Utilitarios.csproj" />
   <Project Path="Hotel.Web/Hotel.Web.esproj">
     <Build />

@@ -105,6 +105,11 @@ public class CatalogoHabitacionesAD : ICatalogoHabitacionesAD
         int total = await cotizadas.CountAsync(cancellationToken);
         var ordenadas = datos.Orden switch
         {
+            "disponibilidad" => cotizadas.OrderByDescending(registro =>
+                    cotizadas.Count(otra => otra.Habitacion.TipoHabitacionId == registro.Habitacion.TipoHabitacionId))
+                .ThenBy(registro => registro.Habitacion.TipoHabitacionId)
+                .ThenBy(registro => registro.Habitacion.Numero)
+                .ThenBy(registro => registro.Habitacion.Id),
             "tarifa-desc" => cotizadas.OrderByDescending(registro => registro.Tarifa)
                 .ThenBy(registro => registro.Habitacion.Numero).ThenBy(registro => registro.Habitacion.Id),
             "capacidad" => cotizadas.OrderBy(registro => registro.Habitacion.TipoHabitacion.CapacidadAdultos + registro.Habitacion.TipoHabitacion.CapacidadNinos)

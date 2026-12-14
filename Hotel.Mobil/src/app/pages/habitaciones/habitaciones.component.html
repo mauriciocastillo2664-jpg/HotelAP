@@ -2,7 +2,7 @@
   <div><p class="eyebrow">ENCONTRÁ TU ESPACIO</p><h1>Habitaciones</h1><p>Elegí tu próxima estadía en Palmera Dorada.</p></div>
   <button type="button" class="button button-primary" (click)="filtrosAbiertos = !filtrosAbiertos" [attr.aria-expanded]="filtrosAbiertos" aria-controls="filtros-catalogo">{{ filtrosAbiertos ? 'Ocultar filtros' : 'Filtrar habitaciones' }}</button>
 </header>
-@if (actualizado) {
+@if (actualizado && !filtrosPendientes) {
   <p class="help">Disponibilidad actualizada a las {{ actualizado | date:'HH:mm:ss' }}. Se revisa cada 15 segundos y nuevamente al confirmar la reserva.</p>
 }
 @if (!conectividad.enLinea()) { <p class="message message-warning" role="status">Sin conexión. Podés revisar los resultados cargados, pero necesitás internet para actualizar la disponibilidad o reservar.</p> }
@@ -19,12 +19,13 @@
       <div class="campos-filtros">
         <div class="field"><label for="catalogo-entrada">Entrada</label><input id="catalogo-entrada" type="date" formControlName="fechaInicio" [min]="hoy" required></div>
         <div class="field"><label for="catalogo-salida">Salida</label><input id="catalogo-salida" type="date" formControlName="fechaFin" [min]="formulario.controls.fechaInicio.value || hoy" required></div>
-        <div class="field"><label for="catalogo-adultos">Adultos</label><input id="catalogo-adultos" type="number" min="1" max="20" step="1" formControlName="cantidadAdultos" required></div>
+        <div class="field"><label for="catalogo-adultos">Adultos (incluye al titular)</label><input id="catalogo-adultos" type="number" min="1" max="20" step="1" formControlName="cantidadAdultos" required></div>
         <div class="field"><label for="catalogo-ninos">Niños</label><input id="catalogo-ninos" type="number" min="0" max="20" step="1" formControlName="cantidadNinos" required></div>
         <div class="field"><label for="catalogo-tipo">Tipo de habitación</label><select id="catalogo-tipo" formControlName="tipoHabitacionId"><option [ngValue]="null">Todos los tipos</option>@for (tipo of filtros?.tipos || []; track tipo.id) { <option [ngValue]="tipo.id">{{ tipo.nombre }}</option> }</select></div>
         <div class="field"><label for="catalogo-minimo">Precio mínimo por noche</label><input id="catalogo-minimo" type="number" min="0" step="0.01" formControlName="precioMinimo"></div>
         <div class="field"><label for="catalogo-maximo">Precio máximo por noche</label><input id="catalogo-maximo" type="number" min="0" step="0.01" formControlName="precioMaximo"></div>
-        <div class="field"><label for="catalogo-orden">Ordenar por</label><select id="catalogo-orden" formControlName="orden"><option value="tarifa-asc">Menor precio</option><option value="tarifa-desc">Mayor precio</option><option value="capacidad">Menor capacidad</option></select></div>
+        <div class="field"><label for="catalogo-orden">Ordenar por</label><select id="catalogo-orden" formControlName="orden"><option value="tarifa-asc">Menor precio</option><option value="tarifa-desc">Mayor precio</option><option value="capacidad">Menor capacidad</option>
+          <option value="disponibilidad">Tipos con más habitaciones libres</option></select></div>
       </div>
       <p class="ayuda">El precio corresponde al promedio por noche para las fechas y huéspedes elegidos, antes de descuentos e impuestos.</p>
       <fieldset class="amenidades-filtro"><legend>Amenidades</legend><p class="ayuda">La habitación debe incluir todas las que seleccionés.</p>
@@ -36,13 +37,24 @@
     </fieldset>
   </form>
 </section>
-@if (consultaAplicada; as consulta) {
+@if (filtrosPendientes) {
+  <div class="message message-warning" role="status">
+    @if (nochesSeleccionadas > 0) {
+      <p>{{ nochesSeleccionadas }} {{ nochesSeleccionadas === 1 ? 'noche' : 'noches' }} · Adultos (incluye titular) {{ formulario.controls.cantidadAdultos.value }} · Niños {{ formulario.controls.cantidadNinos.value }}</p>
+    }
+    <p>Actualizá la búsqueda para ver habitaciones y precios con los nuevos datos.</p>
+    @if (!filtrosAbiertos) {
+      <button type="button" (click)="buscar()" [disabled]="cargando || !conectividad.enLinea()">Actualizar búsqueda</button>
+    }
+  </div>
+}
+@if (!filtrosPendientes && consultaAplicada; as consulta) {
   <div class="resumen-busqueda"><p>Del {{ consulta.fechaInicio + 'T12:00:00' | date:'dd/MM/yyyy' }} al {{ consulta.fechaFin + 'T12:00:00' | date:'dd/MM/yyyy' }} · {{ consulta.cantidadAdultos }} {{ consulta.cantidadAdultos === 1 ? 'adulto' : 'adultos' }} · {{ consulta.cantidadNinos }} {{ consulta.cantidadNinos === 1 ? 'niño' : 'niños' }}</p>
     @if (resultado) { <strong>{{ resultado.totalRegistros }} {{ resultado.totalRegistros === 1 ? 'habitación disponible' : 'habitaciones disponibles' }}</strong> }
   </div>
 }
 @if (cargando) { <p role="status" class="cargando">Buscando habitaciones para tu visita…</p> }
-@if (resultado; as pagina) {
+@if (!filtrosPendientes && resultado; as pagina) {
   @if (pagina.habitaciones.length === 0) {
     <section class="sin-resultados" role="status"><h2>No encontramos habitaciones con esos filtros</h2><p>Probá otras fechas o quitá alguna amenidad. No se creó ninguna reservación.</p><button type="button" class="button button-secondary" (click)="filtrosAbiertos = true">Revisar filtros</button></section>
   }
@@ -52,8 +64,8 @@
         <div class="portada"><app-foto-habitacion [ruta]="habitacion.fotoPrincipal" [descripcion]="habitacion.tipo + ', habitación ' + habitacion.numero" />
           @if (fotos.esReferencial(habitacion.fotoPrincipal)) { <span class="referencia">Imagen referencial</span> }
         </div>
-        <div class="ficha-contenido"><p class="eyebrow">HABITACIÓN {{ habitacion.numero }} · PISO {{ habitacion.piso }}</p><h2>{{ habitacion.tipo }}</h2><p>{{ habitacion.descripcion }}</p>
-          <p class="capacidad">Capacidad: {{ habitacion.capacidadAdultos }} adultos y {{ habitacion.capacidadNinos }} niños.</p>
+        <div class="ficha-contenido"><p class="eyebrow">HABITACIÓN {{ habitacion.numero }} · PISO {{ habitacion.piso }}</p><h2>{{ habitacion.tipo }}</h2><p>{{ habitacion.descripcion || "Distribución de camas sin especificar." }}</p>
+          <p class="capacidad">{{ acompanantes(habitacion.capacidadAdultos) }} Cupos para niños: {{ habitacion.capacidadNinos }}.</p>
           <ul class="etiquetas" aria-label="Amenidades de la habitación">@for (amenidad of habitacion.amenidades; track amenidad.id) { <li>{{ amenidad.nombre }}</li> }</ul>
           <div class="precio"><strong>{{ habitacion.tarifaPorNoche | colones }}</strong><span>promedio por noche</span></div>
           <p class="costo-estadia">{{ habitacion.costoSinImpuestos | colones }} por {{ habitacion.noches }} {{ habitacion.noches === 1 ? 'noche' : 'noches' }}, antes de descuentos e impuestos.</p>
@@ -71,7 +83,7 @@
   @if (cargandoDetalle) { <p role="status">Cargando las fotografías…</p> }
   @if (errorDetalle) { <p class="message message-error" role="alert">{{ errorDetalle }}</p> }
   @if (detalle; as datos) {
-    <app-galeria-habitacion [fotos]="datos.fotos" /><p>{{ datos.descripcion }}</p><p>Capacidad: {{ datos.capacidadAdultos }} adultos y {{ datos.capacidadNinos }} niños.</p>
+    <app-galeria-habitacion [fotos]="datos.fotos" /><p>{{ datos.descripcion }}</p><p>{{ acompanantes(datos.capacidadAdultos) }} Cupos para niños: {{ datos.capacidadNinos }}.</p>
     <ul class="etiquetas">@for (amenidad of datos.amenidades; track amenidad.id) { <li>{{ amenidad.nombre }}</li> }</ul>
     @if (seleccionada; as habitacion) { <button type="button" (click)="reservar(habitacion)" [disabled]="!conectividad.enLinea()">Reservar esta habitación</button> }
   }

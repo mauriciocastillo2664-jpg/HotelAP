@@ -22,6 +22,10 @@ public interface IPedidoRestauranteLN
         int usuarioId,
         CancellationToken cancellationToken = default);
 
+    Task<Respuesta<bool>> CambiarCantidadAsync(
+        TCambioCantidadPedido datos, int usuarioId,
+        CancellationToken cancellationToken = default);
+
     Task<Respuesta<bool>> AgregarPlatilloAsync(
         TAgregarPlatilloPedido datos,
         int usuarioId,

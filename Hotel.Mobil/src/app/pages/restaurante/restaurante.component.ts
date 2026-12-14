@@ -55,15 +55,39 @@ export class RestauranteComponent implements OnInit, AfterViewInit {
   todoIncluidoActivo = false;
   coberturaConsultada = false;
 
+  consultandoCobertura = false;
+  estadiaActiva = false;
+  errorCobertura = '';
+
   consultarCobertura(): void {
-    this.reservaciones.listarTodas().pipe(takeUntilDestroyed(this.destruir)).subscribe({
+    if (this.consultandoCobertura || !this.conectividad.enLinea()) {
+      return;
+    }
+    this.consultandoCobertura = true;
+    this.coberturaConsultada = false;
+    this.errorCobertura = '';
+    this.errorPedido = '';
+    this.reservaciones.listarTodas().pipe(
+      takeUntilDestroyed(this.destruir),
+      finalize(() => this.consultandoCobertura = false)
+    ).subscribe({
       next: reservas => {
+        this.estadiaActiva = reservas.some(r => r.estadoReservacionId === 3);
         this.todoIncluidoActivo = reservas.some(r => r.todoIncluido && r.estadoReservacionId === 3);
         this.coberturaConsultada = true;
+        if (!this.carrito.resultadoIncierto() && !this.carrito.enviando()) {
+          const entrega = this.formulario.getRawValue();
+          if (!this.estadiaActiva && entrega.modalidad === 'RoomService') {
+            this.formulario.controls.modalidad.setValue('Mesa');
+            this.aviso = 'La habitación no está disponible. Revisá la entrega en mesa antes de confirmar.';
+          }
+          if (this.todoIncluidoActivo && entrega.codigoDescuento) {
+            this.formulario.controls.codigoDescuento.setValue('');
+          }
+        }
       },
-      error: () => {
-        this.coberturaConsultada = false;
-        this.errorPedido = 'No pudimos consultar la cobertura de tu estadía. Volvé a consultar antes de confirmar.';
+      error: error => {
+        this.errorCobertura = mensajeErrorApi(error, 'No pudimos verificar tu estadía. Volvé a consultar para confirmar el pedido.');
       }
     });
   }
@@ -137,6 +161,12 @@ export class RestauranteComponent implements OnInit, AfterViewInit {
     this.errorPedido = '';
     if (this.formulario.invalid) {
       this.errorPedido = 'Revisá las instrucciones, el descuento y la fecha y hora del hotel.';
+      return;
+    }
+    const entrega = this.formulario.getRawValue();
+    if (!this.carrito.resultadoIncierto() && !this.estadiaActiva
+        && (entrega.modalidad === 'RoomService' || entrega.cargarAHabitacion)) {
+      this.errorPedido = 'Para el servicio o cargo a habitación necesitás hacer check-in. Si ya ingresaste, actualizá la estadía.';
       return;
     }
     this.carrito.confirmar(this.todoIncluidoActivo).pipe(takeUntilDestroyed(this.destruir)).subscribe({

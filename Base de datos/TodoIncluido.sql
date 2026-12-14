@@ -38,7 +38,9 @@ CREATE OR ALTER PROCEDURE dbo.sp_CrearReservacion
     @UsuarioId INT = NULL,
     @TodoIncluido BIT = 0,
     @TarifaAdultoEsperada DECIMAL(10,2) = NULL,
-    @TarifaNinoEsperada DECIMAL(10,2) = NULL
+    @TarifaNinoEsperada DECIMAL(10,2) = NULL,
+    @Adicionales NVARCHAR(MAX) = NULL,
+    @TotalEsperado DECIMAL(19,2) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -55,15 +57,14 @@ BEGIN
                    WHERE c.Id = @ClienteId AND e.PermiteAcceso = 1)
         THROW 50001, 'El cliente no existe o no está activo.', 1;
 
-    DECLARE @TipoId INT, @CapAdultos INT, @CapTotal INT;
-    SELECT @TipoId = t.Id, @CapAdultos = t.CapacidadAdultos, @CapTotal = t.CapacidadAdultos + t.CapacidadNinos
-    FROM Habitaciones h INNER JOIN TiposHabitacion t ON t.Id = h.TipoHabitacionId
-    WHERE h.Id = @HabitacionId;
-
-    IF @TipoId IS NULL
-        THROW 50004, 'La habitación no existe.', 1;
-    IF @Adultos > @CapAdultos OR @Adultos + @Ninos > @CapTotal
-        THROW 50001, 'La cantidad de personas supera la capacidad de la habitación.', 1;
+    DECLARE @Cuartos TABLE (Id INT PRIMARY KEY, Costo DECIMAL(19,2));
+    INSERT @Cuartos (Id) VALUES (@HabitacionId);
+    IF @Adicionales IS NOT NULL
+    BEGIN
+        IF ISJSON(@Adicionales) <> 1
+            THROW 50001, 'La lista de habitaciones no es válida.', 1;
+        INSERT @Cuartos (Id) SELECT CONVERT(INT, [value]) FROM OPENJSON(@Adicionales);
+    END;
 
     -- el código promocional tiene prioridad sobre el descuento fijo del cliente
     DECLARE @DescuentoId INT;
@@ -78,13 +79,33 @@ BEGIN
 
     BEGIN TRANSACTION;
     BEGIN TRY
-        -- bloquea la habitación: si dos usuarios reservan a la vez, el segundo espera
-        DECLARE @Bloqueo INT;
-        SELECT @Bloqueo = Id FROM Habitaciones WITH (UPDLOCK, HOLDLOCK) WHERE Id = @HabitacionId;
+        DECLARE @Cantidad INT = (SELECT COUNT(*) FROM @Cuartos);
+        IF @Cantidad = 0 OR @Adultos < @Cantidad OR @Ninos < 0
+            THROW 50001, 'Se necesita al menos un adulto por habitación.', 1;
+        IF @Adultos % @Cantidad <> 0 OR @Ninos % @Cantidad <> 0
+            THROW 50001, 'Distribuya los adultos y niños por igual entre las habitaciones.', 1;
 
-        -- la disponibilidad se revisa DENTRO de la transacción
-        IF dbo.fn_HabitacionDisponible(@HabitacionId, @Inicio, @Fin, NULL) = 0
-            THROW 50002, 'La habitación no está disponible en esas fechas.', 1;
+        DECLARE @PorCuarto INT = (@Adultos + @Ninos) / @Cantidad;
+        DECLARE @Bloqueo INT;
+        SELECT @Bloqueo = h.Id
+        FROM dbo.Habitaciones h WITH (UPDLOCK, HOLDLOCK)
+        JOIN @Cuartos c ON c.Id = h.Id
+        ORDER BY h.Id;
+
+        IF EXISTS (
+            SELECT 1 FROM @Cuartos c
+            WHERE dbo.fn_HabitacionDisponible(c.Id, @Inicio, @Fin, NULL) = 0
+        )
+            THROW 50002, 'Una habitación no está disponible en esas fechas.', 1;
+
+        UPDATE c SET Costo = dbo.fn_CostoHospedaje(t.Id, @Inicio, @Fin, @PorCuarto)
+        FROM @Cuartos c
+        JOIN dbo.Habitaciones h ON h.Id = c.Id
+        JOIN dbo.TiposHabitacion t WITH (HOLDLOCK) ON t.Id = h.TipoHabitacionId
+        WHERE h.Activo = 1 AND t.Activo = 1 AND t.CapacidadAdultos >= @Adultos / @Cantidad
+            AND t.CapacidadAdultos + t.CapacidadNinos >= @PorCuarto;
+        IF EXISTS (SELECT 1 FROM @Cuartos WHERE Costo IS NULL)
+            THROW 50001, 'Revise la capacidad y el estado de cada habitación.', 1;
 
         DECLARE @TarifaAdulto DECIMAL(10,2) = 0, @TarifaNino DECIMAL(10,2) = 0;
         DECLARE @CostoTI DECIMAL(19,2) = 0;
@@ -101,10 +122,12 @@ BEGIN
                 THROW 50006, 'Las tarifas del plan cambiaron. Actualice los precios antes de reservar.', 1;
             SET @CostoTI = DATEDIFF(DAY, @Inicio, @Fin) * (@Adultos * @TarifaAdulto + @Ninos * @TarifaNino);
         END;
-        DECLARE @Subtotal DECIMAL(19,2) = dbo.fn_CostoHospedaje(@TipoId, @Inicio, @Fin, @Adultos + @Ninos) + @CostoTI;
+        DECLARE @Subtotal DECIMAL(19,2) = (SELECT SUM(Costo) FROM @Cuartos) + @CostoTI;
         DECLARE @Descuento DECIMAL(19,2) = dbo.fn_MontoDescuento(@DescuentoId, @Subtotal - @CostoTI, 'Hospedaje');
         DECLARE @Impuestos DECIMAL(19,2) = ROUND((@Subtotal - @Descuento) * CAST(dbo.fn_Parametro('IVA') AS DECIMAL(10,2)) / 100, 2);
         DECLARE @Total DECIMAL(19,2) = @Subtotal - @Descuento + @Impuestos;
+        IF @TotalEsperado IS NOT NULL AND @Total <> @TotalEsperado
+            THROW 50006, 'El precio cambió. Actualice la cotización.', 1;
         IF @Total > 99999999.99
             THROW 50001, 'El importe de la reserva supera el máximo permitido.', 1;
         DECLARE @Anticipo DECIMAL(19,2) = ROUND(@Total * CAST(dbo.fn_Parametro('PorcentajeAnticipo') AS DECIMAL(10,2)) / 100, 2);
@@ -121,7 +144,7 @@ BEGIN
         SET @Id = SCOPE_IDENTITY();
 
         INSERT INTO ReservacionHabitaciones (ReservacionId, HabitacionId, FechaInicio, FechaFin, Subtotal)
-        VALUES (@Id, @HabitacionId, @Inicio, @Fin, @Subtotal - @CostoTI);
+        SELECT @Id, Id, @Inicio, @Fin, Costo FROM @Cuartos ORDER BY CASE WHEN Id = @HabitacionId THEN 0 ELSE 1 END, Id;
 
         -- el titular queda como primer huésped
         INSERT INTO HuespedesReservacion (ReservacionId, NombreCompleto, TipoIdentificacionId, NumeroIdentificacion, EsTitular)
@@ -176,16 +199,9 @@ BEGIN
     IF DATEDIFF(DAY, @Inicio, @Fin) > CAST(dbo.fn_Parametro('MaxNochesPorReserva') AS INT)
         THROW 50001, 'La reservación supera el máximo de noches permitido.', 1;
 
-    DECLARE @HabitacionId INT, @TipoId INT, @CapAdultos INT, @CapTotal INT;
-    SELECT TOP 1 @HabitacionId = rh.HabitacionId, @TipoId = t.Id,
-                 @CapAdultos = t.CapacidadAdultos, @CapTotal = t.CapacidadAdultos + t.CapacidadNinos
-    FROM ReservacionHabitaciones rh
-    INNER JOIN Habitaciones h ON h.Id = rh.HabitacionId
-    INNER JOIN TiposHabitacion t ON t.Id = h.TipoHabitacionId
-    WHERE rh.ReservacionId = @ReservacionId;
-
-    IF @Adultos <= 0 OR @Ninos < 0 OR @Adultos > @CapAdultos OR @Adultos + @Ninos > @CapTotal
-        THROW 50001, 'La cantidad de personas no es válida para la capacidad de la habitación.', 1;
+    DECLARE @Cuartos TABLE (Id INT PRIMARY KEY, Costo DECIMAL(19,2));
+    INSERT @Cuartos (Id)
+    SELECT HabitacionId FROM dbo.ReservacionHabitaciones WHERE ReservacionId = @ReservacionId;
 
     -- conserva el descuento que ya tenía; si no tenía, usa el del cliente
     IF @DescuentoId IS NULL
@@ -193,17 +209,46 @@ BEGIN
 
     BEGIN TRANSACTION;
     BEGIN TRY
-        DECLARE @Bloqueo INT;
-        SELECT @Bloqueo = Id FROM Habitaciones WITH (UPDLOCK, HOLDLOCK) WHERE Id = @HabitacionId;
+        IF NOT EXISTS (
+            SELECT 1 FROM dbo.Reservaciones WITH (UPDLOCK, HOLDLOCK)
+            WHERE Id = @ReservacionId AND EstadoReservacionId IN (1, 2)
+                AND EstadoReservacionId = @Estado AND ClienteId = @Dueno
+        )
+            THROW 50002, 'El estado de la reserva cambió. Actualice antes de modificar.', 1;
 
-        IF dbo.fn_HabitacionDisponible(@HabitacionId, @Inicio, @Fin, @ReservacionId) = 0
-            THROW 50002, 'La habitación no está disponible en las nuevas fechas.', 1;
+        DECLARE @Cantidad INT = (SELECT COUNT(*) FROM @Cuartos);
+        IF @Cantidad = 0 OR @Adultos < @Cantidad OR @Ninos < 0
+            THROW 50001, 'Se necesita al menos un adulto por habitación.', 1;
+        IF @Adultos % @Cantidad <> 0 OR @Ninos % @Cantidad <> 0
+            THROW 50001, 'Distribuya los adultos y niños por igual entre las habitaciones.', 1;
+
+        DECLARE @PorCuarto INT = (@Adultos + @Ninos) / @Cantidad;
+        DECLARE @Bloqueo INT;
+        SELECT @Bloqueo = h.Id
+        FROM dbo.Habitaciones h WITH (UPDLOCK, HOLDLOCK)
+        JOIN @Cuartos c ON c.Id = h.Id
+        ORDER BY h.Id;
+
+        IF EXISTS (
+            SELECT 1 FROM @Cuartos c
+            WHERE dbo.fn_HabitacionDisponible(c.Id, @Inicio, @Fin, @ReservacionId) = 0
+        )
+            THROW 50002, 'Una habitación no está disponible en esas fechas.', 1;
+
+        UPDATE c SET Costo = dbo.fn_CostoHospedaje(t.Id, @Inicio, @Fin, @PorCuarto)
+        FROM @Cuartos c
+        JOIN dbo.Habitaciones h ON h.Id = c.Id
+        JOIN dbo.TiposHabitacion t WITH (HOLDLOCK) ON t.Id = h.TipoHabitacionId
+        WHERE h.Activo = 1 AND t.Activo = 1 AND t.CapacidadAdultos >= @Adultos / @Cantidad
+            AND t.CapacidadAdultos + t.CapacidadNinos >= @PorCuarto;
+        IF EXISTS (SELECT 1 FROM @Cuartos WHERE Costo IS NULL)
+            THROW 50001, 'Revise la capacidad y el estado de cada habitación.', 1;
 
         DECLARE @CostoTI DECIMAL(19,2) = 0;
         SELECT @CostoTI = CASE WHEN TodoIncluido = 1 THEN DATEDIFF(DAY, @Inicio, @Fin)
             * (@Adultos * TarifaTodoIncluidoAdulto + @Ninos * TarifaTodoIncluidoNino) ELSE 0 END
         FROM dbo.Reservaciones WHERE Id = @ReservacionId;
-        DECLARE @Subtotal DECIMAL(19,2) = dbo.fn_CostoHospedaje(@TipoId, @Inicio, @Fin, @Adultos + @Ninos) + @CostoTI;
+        DECLARE @Subtotal DECIMAL(19,2) = (SELECT SUM(Costo) FROM @Cuartos) + @CostoTI;
         DECLARE @Descuento DECIMAL(19,2) = dbo.fn_MontoDescuento(@DescuentoId, @Subtotal - @CostoTI, 'Hospedaje');
         DECLARE @Impuestos DECIMAL(19,2) = ROUND((@Subtotal - @Descuento) * CAST(dbo.fn_Parametro('IVA') AS DECIMAL(10,2)) / 100, 2);
         DECLARE @Total DECIMAL(19,2) = @Subtotal - @Descuento + @Impuestos;
@@ -225,8 +270,10 @@ BEGIN
             AnticipoRequerido = @Anticipo, EstadoReservacionId = @NuevoEstado
         WHERE Id = @ReservacionId;
 
-        UPDATE ReservacionHabitaciones SET FechaInicio = @Inicio, FechaFin = @Fin, Subtotal = @Subtotal - @CostoTI
-        WHERE ReservacionId = @ReservacionId;
+        UPDATE rh SET FechaInicio = @Inicio, FechaFin = @Fin, Subtotal = c.Costo
+        FROM dbo.ReservacionHabitaciones rh
+        JOIN @Cuartos c ON c.Id = rh.HabitacionId
+        WHERE rh.ReservacionId = @ReservacionId;
 
         EXEC sp_ActualizarPago @ReservacionId = @ReservacionId;
 

@@ -189,6 +189,23 @@ public class PedidoRestauranteLN : BaseLN<PedidoRestauranteLN>, IPedidoRestauran
         return await ObtenerAsync(resultado.Data, usuarioId, cancellationToken);
     }
 
+    public async Task<Respuesta<bool>> CambiarCantidadAsync(
+        TCambioCantidadPedido datos, int usuarioId, CancellationToken cancellationToken = default)
+    {
+        if (datos.PedidoId <= 0 || datos.PlatilloId <= 0 || datos.CantidadAnterior < 0
+            || datos.Cantidad < 0 || datos.Cantidad == datos.CantidadAnterior)
+        {
+            return Fallar<bool>("Revisá el pedido, el platillo y las cantidades.", 400);
+        }
+
+        if (usuarioId <= 0 || !await PuedeModificarPedidoAsync(datos.PedidoId, usuarioId, cancellationToken))
+        {
+            return Fallar<bool>("No tiene permiso para modificar este pedido.", 403);
+        }
+
+        return await _procedimientos.CambiarCantidadAsync(datos, usuarioId, cancellationToken);
+    }
+
     public async Task<Respuesta<bool>> AgregarPlatilloAsync(
         TAgregarPlatilloPedido datos,
         int usuarioId,

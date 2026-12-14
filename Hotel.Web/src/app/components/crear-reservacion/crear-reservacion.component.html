@@ -123,12 +123,23 @@
             · {{ textoHuespedes(criterios.cantidadAdultos, criterios.cantidadNinos) }}.
             Los costos incluyen los recargos de temporada y fin de semana, sin descuentos ni impuestos.
           </p>
+          @if (disponibles.length > 1) {
+            <label>
+              <input type="checkbox" #multiple [checked]="varias" [disabled]="ocupado"
+                     (change)="cambiarModalidad(multiple.checked)">
+              Seleccionar varias habitaciones
+            </label>
+            @if (varias) {
+              <p class="help">Cada habitación tendrá {{ textoHuespedes(criterios.cantidadAdultos, criterios.cantidadNinos) }}.
+                Seleccioná de nuevo una habitación para quitarla. El descuento se aplica una vez al hospedaje total.</p>
+            }
+          }
           @if (disponibles.length) {
             <ul class="habitaciones" role="list">
               @for (disponible of disponibles; track disponible.id) {
                 <li>
-                  <button type="button" class="habitacion" [class.habitacion-elegida]="habitacion?.id === disponible.id"
-                          [attr.aria-pressed]="habitacion?.id === disponible.id" (click)="elegirHabitacion(disponible)" [disabled]="ocupado">
+                  <button type="button" class="habitacion" [class.habitacion-elegida]="seleccionada(disponible.id)"
+                          [attr.aria-pressed]="seleccionada(disponible.id)" (click)="elegirHabitacion(disponible)" [disabled]="ocupado">
                     @if (foto(disponible); as url) {
                       <img class="foto-habitacion" [src]="url" alt="" loading="lazy">
                     }
@@ -148,7 +159,7 @@
                       <span>{{ disponible.precioBasePorNoche | colones }} / noche</span>
                       <strong>{{ disponible.costoSinImpuestos | colones }}</strong>
                     </span>
-                    <span class="habitacion-accion">{{ habitacion?.id === disponible.id ? 'Seleccionada' : 'Elegir' }}</span>
+                    <span class="habitacion-accion">{{ seleccionada(disponible.id) ? 'Seleccionada' : 'Elegir' }}</span>
                   </button>
                 </li>
               }
@@ -259,7 +270,7 @@
                   ? 'Sin código se aplica el descuento fijo del cliente, si tiene uno.'
                   : 'Elija una habitación y un cliente para confirmar.' }}
               </p>
-              <button type="submit" class="button button-primary" [disabled]="!listaParaConfirmar || ocupado">
+              <button type="submit" class="button button-primary" [disabled]="!listaParaConfirmar || ocupado || !cotizacion || cotizando || formularioDatos.invalid">
                 {{ guardando ? 'Creando…' : 'Confirmar reservación' }}
               </button>
             </div>
@@ -269,21 +280,29 @@
         <aside class="resumen" aria-label="Resumen de la reservación">
           <h3>Resumen</h3>
           <dl class="montos">
-            <div><dt>Habitación</dt><dd>{{ habitacion ? habitacion.numero + ' · ' + habitacion.tipo : '—' }}</dd></div>
+            <div><dt>Habitaciones</dt><dd>{{ resumenHabitaciones }}</dd></div>
             <div><dt>Cliente</dt><dd>{{ cliente ? cliente.nombres + ' ' + cliente.apellidos : '—' }}</dd></div>
             @if (criterios) {
               <div><dt>Estadía</dt><dd>{{ nochesCriterios }} {{ nochesCriterios === 1 ? 'noche' : 'noches' }}</dd></div>
-              <div><dt>Huéspedes</dt><dd>{{ textoHuespedes(criterios.cantidadAdultos, criterios.cantidadNinos) }}</dd></div>
+              <div><dt>Huéspedes</dt><dd>{{ textoHuespedes(criterios.cantidadAdultos * cantidadHabitaciones, criterios.cantidadNinos * cantidadHabitaciones) }}</dd></div>
             }
-            @if (habitacion) {
-              <div class="monto-total"><dt>Hospedaje</dt><dd>{{ habitacion.costoSinImpuestos | colones }}</dd></div>
-              @if (formularioDatos.controls.todoIncluido.value) {
-                <div><dt>Todo incluido</dt><dd>{{ costoTodoIncluido | colones }}</dd></div>
+            @if (cotizacion; as precio) {
+              <div><dt>Hospedaje</dt><dd>{{ precio.hospedaje | colones }}</dd></div>
+              <div><dt>Descuento</dt><dd>−{{ precio.descuento | colones }}</dd></div>
+              @if (precio.todoIncluido > 0) {
+                <div><dt>Todo incluido</dt><dd>{{ precio.todoIncluido | colones }}</dd></div>
               }
-              <div><dt>IVA estimado (16 %)</dt><dd>{{ impuestoEstimado | colones }}</dd></div>
+              <div><dt>IVA ({{ precio.porcentajeIva }} %)</dt><dd>{{ precio.impuestos | colones }}</dd></div>
+              <div class="monto-total"><dt>Total</dt><dd>{{ precio.total | colones }}</dd></div>
+              <div><dt>Anticipo ({{ precio.porcentajeAnticipo }} %)</dt><dd>{{ precio.anticipo | colones }}</dd></div>
+              <div><dt>Saldo tras el anticipo</dt><dd>{{ precio.saldo | colones }}</dd></div>
             }
           </dl>
-          <p class="help">El descuento, el total y el anticipo (30 %) se calculan al confirmar.</p>
+          @if (cotizando) {
+            <p role="status">Calculando el total…</p>
+          } @else if (listaParaConfirmar && !cotizacion) {
+            <button type="button" (click)="actualizarPrecio()" [disabled]="ocupado || formularioDatos.invalid">Consultar precio</button>
+          }
         </aside>
       </div>
     </section>

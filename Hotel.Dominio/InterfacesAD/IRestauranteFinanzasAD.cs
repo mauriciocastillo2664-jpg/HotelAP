@@ -9,6 +9,10 @@ public interface IRestauranteFinanzasAD
         TCrearPedido datos, int usuarioId,
         CancellationToken cancellationToken = default);
 
+    Task<Respuesta<bool>> CambiarCantidadAsync(
+        TCambioCantidadPedido datos, int usuarioId,
+        CancellationToken cancellationToken = default);
+
     Task<Respuesta<bool>> AgregarPlatilloPedidoAsync(
         TAgregarPlatilloPedido datos,
         CancellationToken cancellationToken = default);

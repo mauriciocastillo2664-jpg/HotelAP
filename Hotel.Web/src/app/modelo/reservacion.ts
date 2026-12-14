@@ -85,7 +85,21 @@ export interface IHabitacionDisponible {
   fotoPrincipal: string | null;
 }
 
+export interface ICotizacionReserva {
+  hospedaje: number;
+  todoIncluido: number;
+  descuento: number;
+  porcentajeIva: number;
+  porcentajeAnticipo: number;
+  impuestos: number;
+  total: number;
+  anticipo: number;
+  saldo: number;
+}
+
 export interface ICrearReservacion {
+  habitacionesAdicionales?: number[];
+  totalEsperado?: number;
   todoIncluido?: boolean;
   tarifaAdultoEsperada?: number;
   tarifaNinoEsperada?: number;

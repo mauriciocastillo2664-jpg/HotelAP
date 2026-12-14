@@ -59,7 +59,7 @@ public class CatalogoHabitacionesLN : ICatalogoHabitacionesLN
             || datos.TipoHabitacionId <= 0 || datos.HabitacionId <= 0
             || datos.PrecioMinimo < 0 || datos.PrecioMaximo < 0 || datos.PrecioMinimo > datos.PrecioMaximo
             || datos.AmenidadIds == null || datos.AmenidadIds.Count > 20 || datos.AmenidadIds.Any(id => id <= 0)
-            || datos.Orden is not ("tarifa-asc" or "tarifa-desc" or "capacidad"))
+            || datos.Orden is not ("tarifa-asc" or "tarifa-desc" or "capacidad" or "disponibilidad"))
         {
             return Rechazar<TPaginaCatalogoHabitaciones>("Revisá las fechas, la capacidad, los precios y los filtros del catálogo.", 400);
         }

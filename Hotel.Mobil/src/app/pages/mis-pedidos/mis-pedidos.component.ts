@@ -16,6 +16,7 @@ import { ColonesPipe } from '../../pipes/colones.pipe';
 import { AutenticacionService } from '../../services/autenticacion.service';
 import { FinanzasService } from '../../services/finanzas.service';
 import { ReservacionService } from '../../services/reservacion.service';
+import { IPlatilloMenu, MenuHuespedService } from '../../services/menu-huesped.service';
 import { RestauranteService } from '../../services/restaurante.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
 
@@ -98,7 +99,7 @@ export class MisPedidosComponent implements OnInit {
   mensaje = '';
 
   get ocupado(): boolean {
-    return this.cargandoComprobante || this.guardando || this.pagando || this.cargandoDetalle;
+    return this.cargandoMenu || this.cargandoComprobante || this.guardando || this.pagando || this.cargandoDetalle;
   }
 
   get visibles(): IPedido[] {
@@ -107,6 +108,62 @@ export class MisPedidosComponent implements OnInit {
 
   get mensajeVacio(): string {
     return this.grupos.find(grupo => grupo.id === this.grupo)?.vacio ?? '';
+  }
+
+  private readonly menu = inject(MenuHuespedService);
+  opciones: IPlatilloMenu[] = [];
+  paginaMenu = 0;
+  cargandoMenu = false;
+  quitarId: number | null = null;
+
+  get editable(): boolean {
+    return this.cancelable && !!this.seleccionado && !this.facturaPedido(this.seleccionado)
+      && !this.pagoPedido?.facturaId && !this.confirmandoCancelacion;
+  }
+
+  consultarMenu(pagina: number): void {
+    if (!this.editable || this.ocupado || pagina < 1) {
+      return;
+    }
+    this.cargandoMenu = true;
+    this.error = '';
+    this.menu.listar(pagina).pipe(
+      takeUntilDestroyed(this.destruir),
+      finalize(() => this.cargandoMenu = false)
+    ).subscribe({
+      next: opciones => {
+        this.opciones = opciones;
+        this.paginaMenu = pagina;
+      },
+      error: error => this.error = mensajeErrorApi(error, 'No se pudo cargar el menú.')
+    });
+  }
+
+  cambiarCantidad(platilloId: number, diferencia: number): void {
+    const pedido = this.seleccionado;
+    const anterior = this.lineas.find(linea => linea.detalle.platilloId === platilloId)?.detalle.cantidad ?? 0;
+    const cantidad = anterior + diferencia;
+    if (!pedido || !this.editable || this.ocupado || cantidad < 0 || diferencia === 0
+        || (cantidad === 0 && (this.lineas.length < 2 || this.quitarId !== platilloId))) {
+      return;
+    }
+
+    this.guardando = true;
+    this.error = '';
+    this.restaurante.cambiarCantidad(pedido.id, platilloId, anterior, cantidad).pipe(
+      takeUntilDestroyed(this.destruir),
+      finalize(() => this.guardando = false)
+    ).subscribe({
+      next: () => {
+        this.guardando = false;
+        this.seleccionar(pedido.id);
+        this.cargar();
+      },
+      error: error => {
+        this.error = mensajeErrorApi(error, 'No se pudo actualizar el pedido.');
+        this.cargar();
+      }
+    });
   }
 
   get cancelable(): boolean {
@@ -203,6 +260,8 @@ export class MisPedidosComponent implements OnInit {
     this.lineasComprobante = [];
     this.errorComprobante = '';
     this.confirmandoCancelacion = false;
+    this.paginaMenu = 0;
+    this.quitarId = null;
     this.cargandoDetalle = true;
     this.restaurante.obtenerPedido(id).pipe(
       switchMap(pedido => forkJoin({

@@ -58,7 +58,8 @@ INNER JOIN (VALUES
 WHERE t.PrecioBasePorNoche < 1000;
 
 UPDATE Descuentos SET Valor = 10000.00
-WHERE Codigo = 'BIENVENIDA' AND Tipo = 'MontoFijo' AND Valor < 100;
+WHERE Codigo = 'BIENVENIDA' AND Tipo = 'MontoFijo' AND Valor = 20.00
+  AND AplicaA IN ('Hospedaje', 'Ambos');
 
 COMMIT TRANSACTION;
 

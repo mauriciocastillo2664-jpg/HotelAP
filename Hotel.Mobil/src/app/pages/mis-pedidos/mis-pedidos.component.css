@@ -142,3 +142,20 @@ td.vacio {
     margin-left: auto;
   }
 }
+
+.edicion-pedido {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 1rem;
+}
+
+.ajuste {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ajuste strong {
+  flex-basis: 100%;
+}

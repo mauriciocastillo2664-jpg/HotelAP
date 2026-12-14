@@ -5,6 +5,8 @@ namespace Hotel.Dominio.InterfacesAD;
 
 public interface IHospedajeAD
 {
+    Task<TCotizacionReserva?> CotizarAsync(TCrearReservacion datos, CancellationToken cancellationToken);
+
     Task<Respuesta<int>> CrearReservacionAsync(
         TCrearReservacion datos,
         int usuarioId,

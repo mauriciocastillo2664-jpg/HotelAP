@@ -73,6 +73,38 @@ export class HabitacionesComponent implements OnInit {
         .subscribe(() => this.cargarPagina(this.resultado?.pagina ?? 1, true));
   }
 
+  get filtrosPendientes(): boolean {
+    const consulta = this.consultaAplicada;
+    if (!consulta) {
+      return false;
+    }
+    const datos = this.formulario.getRawValue();
+    return datos.fechaInicio !== consulta.fechaInicio
+      || datos.fechaFin !== consulta.fechaFin
+      || datos.cantidadAdultos !== consulta.cantidadAdultos
+      || datos.cantidadNinos !== consulta.cantidadNinos
+      || datos.tipoHabitacionId !== consulta.tipoHabitacionId
+      || datos.precioMinimo !== consulta.precioMinimo
+      || datos.precioMaximo !== consulta.precioMaximo
+      || datos.orden !== consulta.orden
+      || this.amenidadesSeleccionadas.length !== consulta.amenidadIds.length
+      || this.amenidadesSeleccionadas.some(id => !consulta.amenidadIds.includes(id));
+  }
+
+  get nochesSeleccionadas(): number {
+    const datos = this.formulario.getRawValue();
+    return contarNoches(datos.fechaInicio || '', datos.fechaFin || '');
+  }
+
+  acompanantes(capacidad: number): string {
+    if (capacidad === 1) {
+      return 'Solo un adulto (titular). No admite otro adulto.';
+    }
+    return capacidad === 2
+      ? 'Admite al titular y un acompañante adulto.'
+      : 'Admite al titular y hasta ' + (capacidad - 1) + ' acompañantes adultos.';
+  }
+
   cargarFiltros(): void {
     if (this.cargandoFiltros || !this.conectividad.enLinea())
     {
@@ -106,6 +138,7 @@ export class HabitacionesComponent implements OnInit {
       this.filtrosAbiertos = true;
       return;
     }
+    this.actualizado = null;
     this.consultaAplicada = {
       fechaInicio: datos.fechaInicio, fechaFin: datos.fechaFin,
       cantidadAdultos: datos.cantidadAdultos!, cantidadNinos: datos.cantidadNinos!, tipoHabitacionId: datos.tipoHabitacionId,
@@ -116,7 +149,7 @@ export class HabitacionesComponent implements OnInit {
   }
 
   cargarPagina(pagina: number, enSegundoPlano = false): void {
-    if (!this.consultaAplicada || this.cargando || !this.conectividad.enLinea())
+    if (this.filtrosPendientes || !this.consultaAplicada || this.cargando || !this.conectividad.enLinea())
     {
         return;
     }
@@ -172,7 +205,7 @@ export class HabitacionesComponent implements OnInit {
   }
 
   reservar(habitacion: IHabitacionCatalogo): void {
-    if (!this.consultaAplicada || !this.conectividad.enLinea())
+    if (this.filtrosPendientes || !this.consultaAplicada || !this.conectividad.enLinea())
     {
         return;
     }

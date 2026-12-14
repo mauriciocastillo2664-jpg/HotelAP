@@ -8,7 +8,7 @@
     <section class="tarjeta formulario-acceso" aria-labelledby="titulo-login">
       <p class="eyebrow">BIENVENIDO DE VUELTA</p>
       <h2 id="titulo-login">Ingresá a tu cuenta</h2>
-      <p>Acceso para huéspedes del hotel.</p>
+      <p>Acceso para huéspedes y personal de servicio.</p>
       @if (error) { <p role="alert" class="error">{{ error }}</p> }
       @if (autenticacion.avisoSesion()) {
         <p role="status">{{ autenticacion.avisoSesion() }}</p>

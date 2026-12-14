@@ -94,6 +94,7 @@ var jwtConfigured = !string.IsNullOrWhiteSpace(issuer)
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
+        options.IncludeErrorDetails = false;
         options.MapInboundClaims = false;
         options.TokenValidationParameters = new TokenValidationParameters
         {
@@ -232,7 +233,7 @@ builder.Services.AddRateLimiter(options =>
         }, cancellationToken);
     };
 });
-builder.Services.AddControllers();
+builder.Services.AddControllers(options => options.Conventions.Add(new RutasVersionUno()));
 builder.Services.AddOpenApi();
 
 
@@ -263,6 +264,7 @@ app.UseStaticFiles(new StaticFileOptions
     RequestPath = AlmacenImagenes.RutaPublica,
     OnPrepareResponse = contexto => contexto.Context.Response.Headers.XContentTypeOptions = "nosniff"
 });
+app.UseStatusCodePages(RespuestasHttp.EscribirAsync);
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

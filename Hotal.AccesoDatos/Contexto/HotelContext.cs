@@ -825,6 +825,8 @@ public partial class HotelContext : DbContext
 
             entity.HasIndex(e => e.ReservacionId, "IX_Pedidos_Reservacion");
 
+            entity.HasIndex(e => new { e.ClienteId, e.Id }, "IX_Pedidos_Cliente_Id");
+
             entity.Property(e => e.CargoAhabitacion).HasColumnName("CargoAHabitacion");
             entity.Property(e => e.Descuento).HasColumnType("decimal(10, 2)");
             entity.Property(e => e.EstadoPedidoId).HasDefaultValue(1);

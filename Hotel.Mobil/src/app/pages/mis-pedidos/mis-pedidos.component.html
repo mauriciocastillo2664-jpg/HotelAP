@@ -230,6 +230,56 @@
           <div class="message message-error" role="alert">{{ error }}</div>
         }
 
+        @if (editable) {
+          <section class="edicion-pedido">
+            <h3>Modificar pedido</h3>
+            @for (linea of lineas; track linea.detalle.id) {
+              @let item = linea.detalle;
+              <div class="ajuste" role="group" [attr.aria-label]="linea.nombre">
+                <strong>{{ linea.nombre || 'Platillo #' + item.platilloId }}</strong>
+                <button type="button" class="button button-secondary" aria-label="Restar uno"
+                  [disabled]="ocupado || item.cantidad <= 1" (click)="cambiarCantidad(item.platilloId, -1)">−</button>
+                {{ item.cantidad }}
+                <button type="button" class="button button-secondary" aria-label="Sumar uno"
+                  [disabled]="ocupado" (click)="cambiarCantidad(item.platilloId, 1)">+</button>
+                @if (lineas.length > 1) {
+                  @if (quitarId === item.platilloId) {
+                    <button type="button" class="button button-secondary" [disabled]="ocupado"
+                      (click)="cambiarCantidad(item.platilloId, -item.cantidad)">Confirmar eliminación</button>
+                    <button type="button" class="button button-secondary" (click)="quitarId = null">Conservar</button>
+                  } @else {
+                    <button type="button" class="button button-secondary" [disabled]="ocupado"
+                      (click)="quitarId = item.platilloId">Quitar</button>
+                  }
+                }
+              </div>
+            }
+            @if (!paginaMenu) {
+              <button type="button" class="button button-secondary" [disabled]="ocupado"
+                (click)="consultarMenu(1)">Agregar del menú</button>
+            } @else {
+              @for (opcion of opciones; track opcion.id) {
+                <button type="button" class="button button-secondary" [disabled]="ocupado"
+                  (click)="cambiarCantidad(opcion.id, 1)">+ {{ opcion.nombre }} · {{ opcion.precio | colones }}</button>
+              } @empty {
+                <p>No hay más platillos.</p>
+              }
+              <div class="ajuste">
+                @if (paginaMenu > 1) {
+                  <button type="button" class="button button-secondary" [disabled]="ocupado" (click)="consultarMenu(paginaMenu - 1)">Anterior</button>
+                }
+                @if (opciones.length === 20) {
+                  <button type="button" class="button button-secondary" [disabled]="ocupado" (click)="consultarMenu(paginaMenu + 1)">Más opciones</button>
+                }
+                <button type="button" class="button button-secondary" [disabled]="ocupado" (click)="paginaMenu = 0">Cerrar menú</button>
+              </div>
+            }
+            @if (guardando || cargandoMenu) {
+              <p role="status">Actualizando…</p>
+            }
+          </section>
+        }
+
         @if (cancelable) {
           @if (!confirmandoCancelacion) {
             <div class="option-list">

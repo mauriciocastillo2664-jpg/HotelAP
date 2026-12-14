@@ -135,12 +135,53 @@ public class ReservacionLN : BaseHospedajeLN<ReservacionLN>, IReservacionLN
         };
     }
 
-public async Task<Respuesta<TReservacion>> InsertarAsync(
+    public async Task<Respuesta<TCotizacionReserva>> CotizarAsync(
+        TCrearReservacion datos, int usuarioId, CancellationToken cancellationToken)
+    {
+        if (!FechasValidas(datos.FechaInicio, datos.FechaFin, datos.CantidadAdultos, datos.CantidadNinos)
+            || datos.FechaInicio < DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-6))
+            || !datos.DistribucionValida() || datos.HabitacionId < 1
+            || datos.CodigoDescuento?.Length > 20)
+        {
+            return Fallar<TCotizacionReserva>("Revisá las fechas, los huéspedes y el código de descuento.", 400);
+        }
+
+        // Una sola consulta para autorizar tanto al titular como al personal de recepción.
+        bool autorizado = await _unidadDeTrabajo.Repositorio<Usuario>().Consultar()
+            .AnyAsync(u => u.Id == usuarioId && u.EstadoUsuario.PermiteAcceso
+                && ((u.ClienteId == datos.ClienteId && u.Cliente!.EstadoUsuario.PermiteAcceso)
+                    || u.Rols.Any(rol => rol.Permisos.Any(p => p.Codigo == "Reservaciones.Crear"))),
+                cancellationToken);
+        if (!autorizado)
+        {
+            return Fallar<TCotizacionReserva>("No tiene permiso para cotizar esta estadía.", 403);
+        }
+
+        var precio = await _hospedaje.CotizarAsync(datos, cancellationToken);
+        if (precio == null)
+        {
+            return Fallar<TCotizacionReserva>("Revisá la disponibilidad, la capacidad y la vigencia del descuento.", 400);
+        }
+
+        var baseImponible = precio.Hospedaje - precio.Descuento + precio.TodoIncluido;
+        precio.Impuestos = Math.Round(baseImponible * precio.PorcentajeIva / 100m, 2, MidpointRounding.AwayFromZero);
+        precio.Total = baseImponible + precio.Impuestos;
+        precio.Anticipo = Math.Round(precio.Total * precio.PorcentajeAnticipo / 100m, 2, MidpointRounding.AwayFromZero);
+        if (precio.Total > 99999999.99m || (datos.TodoIncluido && precio.TodoIncluido <= 0))
+        {
+            return Fallar<TCotizacionReserva>("No se puede cotizar esta estadía con las tarifas actuales.", 400);
+        }
+        return new Respuesta<TCotizacionReserva> { Data = precio };
+    }
+
+    public async Task<Respuesta<TReservacion>> InsertarAsync(
         TCrearReservacion datos,
         int usuarioId,
         CancellationToken cancellationToken = default)
     {
         if (!FechasValidas(datos.FechaInicio, datos.FechaFin, datos.CantidadAdultos, datos.CantidadNinos)
+            || !datos.DistribucionValida()
+            || (datos.HabitacionesAdicionales.Count > 0 && !datos.TotalEsperado.HasValue)
             || datos.ClienteId < 1 || datos.HabitacionId < 1
             || datos.Observaciones?.Length > 300 || datos.CodigoDescuento?.Length > 20)
         {
@@ -160,6 +201,15 @@ public async Task<Respuesta<TReservacion>> InsertarAsync(
         if (!personal && !propietario)
         {
             return Fallar<TReservacion>("No tiene permiso para crear esta reservación.", 403);
+        }
+
+        if (datos.TotalEsperado.HasValue)
+        {
+            var cotizacion = await CotizarAsync(datos, usuarioId, cancellationToken);
+            if (!cotizacion.Success || cotizacion.Data?.Total != datos.TotalEsperado)
+            {
+                return Fallar<TReservacion>("Cambió la disponibilidad o el precio. Actualizá la cotización antes de confirmar.", 409);
+            }
         }
 
         var resultado = await _hospedaje.CrearReservacionAsync(datos, usuarioId, cancellationToken);

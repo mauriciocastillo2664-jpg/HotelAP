@@ -268,7 +268,54 @@ export class PedidosComponent implements OnInit {
     }
   }
 
+  quitarId: number | null = null;
+  readonly puedeEditar = this.puedeCrear || this.autenticacion.tienePermiso('Pedidos.Gestionar');
+
+  get editable(): boolean {
+    return !!this.seleccionado && this.puedeEditar && !this.cargandoDetalle && !this.cobrando
+      && !this.factura && !this.pago?.facturaId && ESTADOS_MODIFICABLES.includes(this.seleccionado.estadoPedidoId);
+  }
+
+  get opcionesMenu(): IPlatillo[] {
+    return [...this.platillos.values()].filter(platillo => platillo.activo && platillo.disponible);
+  }
+
+  cambiarCantidad(platilloId: number, diferencia: number): void {
+    const pedido = this.seleccionado;
+    if (!pedido || !this.editable || this.avanzandoId !== null || !platilloId) {
+      return;
+    }
+
+    const lineas = this.lineas(pedido);
+    const anterior = lineas.find(linea => linea.platilloId === platilloId)?.cantidad ?? 0;
+    const cantidad = anterior + diferencia;
+    if (cantidad < 0 || (cantidad === 0 && (lineas.length < 2 || this.quitarId !== platilloId))) {
+      return;
+    }
+
+    this.avanzandoId = pedido.id;
+    this.errorDetalle = '';
+    this.restaurante.cambiarCantidad(pedido.id, platilloId, anterior, cantidad).pipe(
+      switchMap(() => this.restaurante.obtenerPedido(pedido.id)),
+      takeUntilDestroyed(this.destruir),
+      finalize(() => this.avanzandoId = null)
+    ).subscribe({
+      next: actualizado => {
+        this.fusionar([actualizado]);
+        if (this.seleccionado?.id === actualizado.id) {
+          this.verDetalle(actualizado);
+        }
+      },
+      error: error => {
+        if (this.seleccionado?.id === pedido.id) {
+          this.errorDetalle = mensajeErrorApi(error, 'Volvé a consultar el pedido antes de modificarlo.');
+        }
+      }
+    });
+  }
+
   verDetalle(pedido: IPedido): void {
+    this.quitarId = null;
     this.seleccionado = pedido;
     this.historial = [];
     this.pago = null;

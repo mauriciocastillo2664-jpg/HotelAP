@@ -54,6 +54,16 @@ public class ReservacionController : ControllerBase
 		return StatusCode(resultado.EstadoHttp, resultado);
 	}
 
+	[HttpPost("cotizar")]
+	public async Task<IActionResult> Cotizar([FromBody] TCrearReservacion datos, CancellationToken cancellationToken)
+	{
+		if (!IntentarObtenerUsuarioId(out int usuarioId))
+			return Unauthorized();
+
+		var resultado = await _reservacionLN.CotizarAsync(datos, usuarioId, cancellationToken);
+		return StatusCode(resultado.EstadoHttp, resultado);
+	}
+
 	// POST: api/Reservacion
 	[HttpPost]
 	public async Task<IActionResult> Insertar(

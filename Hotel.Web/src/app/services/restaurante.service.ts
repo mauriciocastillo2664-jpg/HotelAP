@@ -87,6 +87,12 @@ export class RestauranteService {
       .pipe(map(respuesta => extraerDatos(respuesta)));
   }
 
+  cambiarCantidad(pedidoId: number, platilloId: number, cantidadAnterior: number, cantidad: number): Observable<boolean> {
+    return this.http.put<IRespuesta<boolean>>(this.api + '/PedidoRestaurante/cantidad', {
+      pedidoId, platilloId, cantidadAnterior, cantidad
+    }).pipe(map(respuesta => extraerDatos(respuesta)));
+  }
+
   agregarPlatillo(pedidoId: number, platilloId: number, cantidad: number): Observable<boolean> {
     return this.http.post<IRespuesta<boolean>>(`${this.api}/PedidoRestaurante/platillo`, { pedidoId, platilloId, cantidad })
       .pipe(map(respuesta => extraerDatos(respuesta)));

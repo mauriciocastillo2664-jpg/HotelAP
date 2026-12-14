@@ -216,7 +216,26 @@
                   @for (linea of lineas(pedido); track linea.id) {
                     <tr>
                       <td>{{ nombrePlatillo(linea.platilloId) }}</td>
-                      <td class="numero">{{ linea.cantidad }}</td>
+                      @if (editable) {
+                        <td class="numero">
+                          <button type="button" aria-label="Restar uno" [disabled]="linea.cantidad <= 1 || avanzandoId !== null"
+                                  (click)="cambiarCantidad(linea.platilloId, -1)">−</button>
+                          {{ linea.cantidad }}
+                          <button type="button" aria-label="Sumar uno" [disabled]="avanzandoId !== null"
+                                  (click)="cambiarCantidad(linea.platilloId, 1)">+</button>
+                          @if (lineas(pedido).length > 1) {
+                            @if (quitarId === linea.platilloId) {
+                              <button type="button" [disabled]="avanzandoId !== null"
+                                      (click)="cambiarCantidad(linea.platilloId, -linea.cantidad)">Confirmar eliminación</button>
+                              <button type="button" (click)="quitarId = null">Conservar</button>
+                            } @else {
+                              <button type="button" (click)="quitarId = linea.platilloId">Quitar</button>
+                            }
+                          }
+                        </td>
+                      } @else {
+                        <td class="numero">{{ linea.cantidad }}</td>
+                      }
                       <td class="numero">{{ linea.precioUnitario | colones }}</td>
                       <td class="numero">{{ (linea.subtotal ?? linea.precioUnitario * linea.cantidad) | colones }}</td>
                     </tr>
@@ -228,6 +247,18 @@
             </div>
           </div>
           <div>
+            @if (editable && opcionesMenu.length) {
+              <div class="field">
+                <label for="nuevo-platillo">Agregar al pedido</label>
+                <select id="nuevo-platillo" #nuevo>
+                  @for (opcion of opcionesMenu; track opcion.id) {
+                    <option [value]="opcion.id">{{ opcion.nombre }} · {{ opcion.precio | colones }}</option>
+                  }
+                </select>
+                <button type="button" class="button button-secondary" [disabled]="avanzandoId !== null"
+                        (click)="cambiarCantidad(+nuevo.value, 1)">Agregar una unidad</button>
+              </div>
+            }
             <h3>Seguimiento</h3>
             <ol class="seguimiento">
               @for (paso of historial; track paso.id) {

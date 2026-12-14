@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError, TimeoutError } from 'rxjs';
 import { ICliente } from '../../modelo/cliente';
 import { IHabitacionDisponible, IReservacion, fechaIso, sumarDias } from '../../modelo/reservacion';
 import { ITipoHabitacion } from '../../modelo/tipo-habitacion';
@@ -36,7 +36,17 @@ describe('CrearReservacionComponent', () => {
   } as IReservacion;
 
   function crear(permisos = ['Reservaciones.Crear', 'Reservaciones.Leer', 'Clientes.Leer']): void {
-    servicio = jasmine.createSpyObj<ReservacionService>('ReservacionService', ['buscarDisponibilidad', 'crear', 'tarifasTodoIncluido']);
+    servicio = jasmine.createSpyObj<ReservacionService>('ReservacionService', ['buscarDisponibilidad', 'crear', 'tarifasTodoIncluido', 'cotizar']);
+    servicio.cotizar.and.callFake(datos => {
+      const hospedaje = 60000;
+      const todoIncluido = datos.todoIncluido ? 175000 : 0;
+      const impuestos = (hospedaje + todoIncluido) * 0.16;
+      const total = hospedaje + todoIncluido + impuestos;
+      return of({
+        hospedaje, todoIncluido, descuento: 0, porcentajeIva: 16, porcentajeAnticipo: 30,
+        impuestos, total, anticipo: total * 0.3, saldo: total * 0.7
+      });
+    });
     servicio.tarifasTodoIncluido.and.returnValue(of({ adulto: 35000, nino: 17500 }));
     clientes = jasmine.createSpyObj<ClienteService>('ClienteService', ['buscar']);
     const tiposServicio = jasmine.createSpyObj<TipoHabitacionService>('TipoHabitacionService', ['listar']);
@@ -62,6 +72,16 @@ describe('CrearReservacionComponent', () => {
     componente.ngOnInit();
   }
 
+  it('usa las fotos locales de recepción bajo la ruta base de Hotel.Web', () => {
+    crear();
+    const doble = { ...disponible, tipo: 'Doble Estándar' };
+    expect(componente.foto(doble)).toBe('assets/habitaciones/doble.jpg');
+    expect(componente.foto({ ...doble, fotoPrincipal: '/assets/habitaciones/referenciales/doble.png' }))
+      .toBe('assets/habitaciones/doble.jpg');
+    expect(componente.foto({ ...doble, fotoPrincipal: '/assets/habitaciones/doble-2.jpg' }))
+      .toBe('assets/habitaciones/doble-2.jpg');
+  });
+
   function prepararSeleccion(): void {
     componente.buscarDisponibilidad();
     componente.elegirHabitacion(disponible);
@@ -70,6 +90,23 @@ describe('CrearReservacionComponent', () => {
     componente.elegirCliente(activo);
   }
 
+  it('cotiza juntas dos habitaciones sin duplicar la primera y recalcula al quitarla', () => {
+    crear();
+    componente.formularioBusqueda.patchValue({ cantidadAdultos: 2, cantidadNinos: 1 });
+    prepararSeleccion();
+    componente.cambiarModalidad(true);
+    componente.elegirHabitacion({ ...disponible, id: 5, numero: '202' });
+    expect(servicio.cotizar.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({
+      habitacionId: 4, habitacionesAdicionales: [5], cantidadAdultos: 4, cantidadNinos: 2
+    }));
+    componente.elegirHabitacion(disponible);
+    const datos = servicio.cotizar.calls.mostRecent().args[0];
+    expect(datos.habitacionId).toBe(5);
+    expect(datos.habitacionesAdicionales).toBeUndefined();
+    expect(datos.cantidadAdultos).toBe(2);
+    expect(datos.cantidadNinos).toBe(1);
+  });
+
   it('incluye adultos, niños y noches al estimar el plan y lo envía al reservar', () => {
     crear();
     componente.formularioBusqueda.patchValue({ cantidadAdultos: 2, cantidadNinos: 1, fechaFin: sumarDias(hoy, 2) });
@@ -77,8 +114,8 @@ describe('CrearReservacionComponent', () => {
     componente.elegirHabitacion(disponible);
     componente.elegirCliente(activo);
     componente.formularioDatos.controls.todoIncluido.setValue(true);
-    expect(componente.costoTodoIncluido).toBe(175000);
-    expect(componente.impuestoEstimado).toBe(37600);
+    expect(componente.cotizacion?.todoIncluido).toBe(175000);
+    expect(componente.cotizacion?.impuestos).toBe(37600);
     servicio.crear.and.returnValue(of(creada));
     componente.confirmar();
     expect(servicio.crear).toHaveBeenCalledWith(jasmine.objectContaining({
@@ -105,6 +142,62 @@ describe('CrearReservacionComponent', () => {
     componente.buscarDisponibilidad();
     expect(componente.formularioBusqueda.hasError('demasiadasNoches')).toBeTrue();
     expect(servicio.buscarDisponibilidad).not.toHaveBeenCalled();
+  });
+
+  it('impide confirmar mientras cambia el descuento o no hay cotización', () => {
+    crear();
+    prepararSeleccion();
+    componente.formularioDatos.controls.codigoDescuento.setValue('NUEVO');
+    expect(componente.cotizacion).toBeNull();
+    componente.confirmar();
+    expect(servicio.crear).not.toHaveBeenCalled();
+    componente.actualizarPrecio();
+    expect(servicio.cotizar.calls.mostRecent().args[0].codigoDescuento).toBe('NUEVO');
+  });
+
+  it('normaliza espacios al buscar un nombre y apellidos', () => {
+    crear();
+    componente.formularioCliente.controls.texto.setValue('  Ana   María  Mora López  ');
+    componente.buscarClientes();
+    expect(clientes.buscar).toHaveBeenCalledWith('Ana María Mora López', 1, 10);
+  });
+
+  it('actualiza inmediatamente al borrar el código sin esperar al temporizador', () => {
+    crear();
+    prepararSeleccion();
+    servicio.cotizar.calls.reset();
+    componente.formularioDatos.controls.codigoDescuento.setValue('BIENVENIDA');
+    expect(componente.cotizacion).toBeNull();
+    componente.formularioDatos.controls.codigoDescuento.setValue('');
+    expect(servicio.cotizar).toHaveBeenCalledTimes(1);
+    expect(servicio.cotizar.calls.mostRecent().args[0].codigoDescuento).toBeNull();
+    expect(componente.cotizacion?.total).toBe(69600);
+  });
+
+  it('descarta una consulta anterior al cambiar el plan', () => {
+    crear();
+    prepararSeleccion();
+    const pendiente = new Subject<NonNullable<typeof componente.cotizacion>>();
+    servicio.cotizar.and.returnValues(pendiente, of({ ...componente.cotizacion!, total: 1213360 }));
+    componente.actualizarPrecio();
+    expect(pendiente.observed).toBeTrue();
+    componente.formularioDatos.controls.todoIncluido.setValue(true);
+    expect(pendiente.observed).toBeFalse();
+    expect(componente.cotizacion?.total).toBe(1213360);
+  });
+
+  it('permite reintentar una cotización vencida sin confirmar importes anteriores', () => {
+    crear();
+    prepararSeleccion();
+    const precio = componente.cotizacion!;
+    servicio.cotizar.and.returnValues(throwError(() => new TimeoutError()), of(precio));
+    componente.actualizarPrecio();
+    expect(componente.error).toContain('tardó demasiado');
+    expect(componente.cotizando).toBeFalse();
+    componente.confirmar();
+    expect(servicio.crear).not.toHaveBeenCalled();
+    componente.actualizarPrecio();
+    expect(componente.cotizacion).toEqual(precio);
   });
 
   it('busca disponibilidad con los criterios y omite el tipo si es cualquiera', () => {
@@ -154,6 +247,7 @@ describe('CrearReservacionComponent', () => {
     componente.formularioDatos.setValue({ codigoDescuento: ' bienvenida ', observaciones: '  Llega tarde ', todoIncluido: false });
     componente.confirmar();
     expect(servicio.crear).toHaveBeenCalledWith({
+      totalEsperado: 69600,
       clienteId: 8, habitacionId: 4, fechaInicio: hoy, fechaFin: sumarDias(hoy, 1),
       cantidadAdultos: 1, cantidadNinos: 0, codigoDescuento: 'BIENVENIDA', observaciones: 'Llega tarde'
     });

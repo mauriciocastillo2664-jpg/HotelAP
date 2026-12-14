@@ -5,6 +5,8 @@ namespace Hotel.Dominio.InterfazLN;
 
 public interface IReservacionLN
 {
+    Task<Respuesta<TCotizacionReserva>> CotizarAsync(TCrearReservacion datos, int usuarioId, CancellationToken cancellationToken);
+
     Task<Respuesta<List<TReservacion>>> ListarAsync(int usuarioId, int pagina = 1, int tamanoPagina = 20, CancellationToken cancellationToken = default);
 
     Task<Respuesta<TReservacion>> ObtenerAsync(int id, int usuarioId, CancellationToken cancellationToken = default);

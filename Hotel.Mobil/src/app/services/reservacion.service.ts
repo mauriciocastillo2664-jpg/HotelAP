@@ -4,7 +4,7 @@ import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { IRespuesta } from '../models/autenticacion';
 import {
-  ICrearReservacion, IConsultaDisponibilidad, IEstadoReservacion, IHabitacionDisponible, IHistorialReservacion,
+  ICotizacionReserva, ICrearReservacion, IConsultaDisponibilidad, IEstadoReservacion, IHabitacionDisponible, IHistorialReservacion,
   IHuespedReservacion, IModificarReservacion, IReservacion, IReservacionHabitacion
 } from '../models/reservacion';
 import { extraerDatos } from './respuesta-api';
@@ -13,6 +13,11 @@ import { extraerDatos } from './respuesta-api';
 export class ReservacionService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/Reservacion`;
+
+  cotizar(datos: ICrearReservacion): Observable<ICotizacionReserva> {
+    return this.http.post<IRespuesta<ICotizacionReserva>>(`${this.url}/cotizar`, datos)
+      .pipe(map(respuesta => extraerDatos(respuesta)));
+  }
 
   tarifasTodoIncluido(): Observable<{ adulto: number; nino: number }> {
     return this.http.get<IRespuesta<{ todoIncluidoAdultoPorNoche: number; todoIncluidoNinoPorNoche: number }>>(

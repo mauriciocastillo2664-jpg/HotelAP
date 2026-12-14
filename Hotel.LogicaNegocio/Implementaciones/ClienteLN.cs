@@ -44,18 +44,34 @@ public class ClienteLN : BaseLN<ClienteLN>, IClienteLN
         }
 
         string filtro = texto?.Trim() ?? string.Empty;
-        var consulta = _unidadDeTrabajo.Repositorio<Cliente>().Consultar();
+        if (filtro.Length > 100)
+        {
+            return Fallar<List<TCliente>>("La búsqueda admite hasta 100 caracteres.", 400);
+        }
 
-        if (!string.IsNullOrWhiteSpace(filtro))
+        var consulta = _unidadDeTrabajo.Repositorio<Cliente>().Consultar();
+        var palabras = filtro.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (palabras.Length == 1)
         {
             consulta = consulta.Where(registro => registro.Nombres.Contains(filtro)
                 || registro.Apellidos.Contains(filtro)
                 || registro.Email.Contains(filtro)
                 || registro.NumeroIdentificacion.Contains(filtro));
         }
+        else
+        {
+            // Cada palabra puede estar en cualquiera de los dos campos del nombre.
+            foreach (var palabra in palabras.Distinct())
+            {
+                consulta = consulta.Where(registro => registro.Nombres.Contains(palabra)
+                    || registro.Apellidos.Contains(palabra));
+            }
+        }
 
+        var nombreCompleto = string.Join(" ", palabras);
         var datos = await consulta
-            .OrderBy(registro => registro.Nombres)
+            .OrderByDescending(registro => registro.Nombres + " " + registro.Apellidos == nombreCompleto)
+            .ThenBy(registro => registro.Nombres)
             .ThenBy(registro => registro.Id)
             .Skip((pagina - 1) * tamanoPagina)
             .Take(tamanoPagina)

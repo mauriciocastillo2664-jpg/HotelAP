@@ -73,7 +73,18 @@ public class PedidoRestauranteController : ControllerBase
 		return StatusCode(resultado.EstadoHttp, resultado);
 	}
 
-	// POST: api/PedidoRestaurante/platillo
+    // PUT: api/PedidoRestaurante/cantidad
+    [HttpPut("cantidad")]
+    public async Task<IActionResult> CambiarCantidad(
+        [FromBody] TCambioCantidadPedido datos, CancellationToken cancellationToken)
+    {
+        if (!IntentarObtenerUsuarioId(out int usuarioId))
+            return Unauthorized();
+
+        var resultado = await _pedidoRestauranteLN.CambiarCantidadAsync(datos, usuarioId, cancellationToken);
+        return StatusCode(resultado.EstadoHttp, resultado);
+    }
+
 	[HttpPost("platillo")]
 	public async Task<IActionResult> AgregarPlatillo(
 		[FromBody] TAgregarPlatilloPedido datos,

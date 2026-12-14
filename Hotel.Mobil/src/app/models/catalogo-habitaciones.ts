@@ -19,7 +19,7 @@ export interface IConsultaCatalogo {
   precioMinimo: number | null;
   precioMaximo: number | null;
   amenidadIds: number[];
-  orden: 'tarifa-asc' | 'tarifa-desc' | 'capacidad';
+  orden: 'tarifa-asc' | 'tarifa-desc' | 'capacidad' | 'disponibilidad';
 }
 
 export interface IHabitacionCatalogo {

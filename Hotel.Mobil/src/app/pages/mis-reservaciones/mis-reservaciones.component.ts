@@ -7,7 +7,8 @@ import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { Observable, catchError, finalize, forkJoin, map, of, switchMap } from 'rxjs';
+import { ICotizacionReserva, ICrearReservacion } from '../../models/reservacion';
+import { Subscription, timer, Observable, catchError, finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { ABONO_CONFIRMADO, ESTADO_PAGO, IAbono, IFactura, IFacturaDetalle, IPago, nombreMetodoPago } from '../../models/finanzas';
 import { HORA_CHECK_IN, HORA_CHECK_OUT } from '../../models/estadia';
 import { IHabitacion } from '../../models/habitacion';
@@ -94,7 +95,7 @@ export class MisReservacionesComponent implements OnInit {
   }, { validators: fechasValidas });
 
   readonly formularioDatos = this.fb.nonNullable.group({
-    codigoDescuento: ['', [Validators.maxLength(20), Validators.pattern(/^[A-Za-z0-9_-]*$/)]],
+    codigoDescuento: ['', [Validators.maxLength(20), Validators.pattern(/^\s*[A-Za-z0-9_-]*\s*$/)]],
     observaciones: ['', Validators.maxLength(300)],
     todoIncluido: [false]
   });
@@ -207,11 +208,6 @@ export class MisReservacionesComponent implements OnInit {
     return this.criterios ? contarNoches(this.criterios.fechaInicio, this.criterios.fechaFin) : 0;
   }
 
-  /** Estimación del IVA (16 %) sobre el hospedaje; el monto final lo calcula el sistema. */
-  get impuestoEstimado(): number {
-    return this.habitacion ? Math.round((this.habitacion.costoSinImpuestos + this.costoTodoIncluido) * 0.16 * 100) / 100 : 0;
-  }
-
   tarifasTodoIncluido: { adulto: number; nino: number } | null = null;
 
   cargarTarifasTodoIncluido(): void {
@@ -221,16 +217,76 @@ export class MisReservacionesComponent implements OnInit {
     });
   }
 
-  get costoTodoIncluido(): number {
-    if (!this.formularioDatos.controls.todoIncluido.value || !this.criterios || !this.tarifasTodoIncluido) {
-      return 0;
+  get busquedaPendiente(): boolean {
+    if (!this.criterios) {
+      return false;
     }
-    const noches = contarNoches(this.criterios.fechaInicio, this.criterios.fechaFin);
-    return Math.round(noches * (this.criterios.cantidadAdultos * this.tarifasTodoIncluido.adulto
-      + this.criterios.cantidadNinos * this.tarifasTodoIncluido.nino) * 100) / 100;
+    const datos = this.formularioBusqueda.getRawValue();
+    return datos.fechaInicio !== this.criterios.fechaInicio
+      || datos.fechaFin !== this.criterios.fechaFin
+      || datos.cantidadAdultos !== this.criterios.cantidadAdultos
+      || datos.cantidadNinos !== this.criterios.cantidadNinos;
+  }
+
+  cotizacion: ICotizacionReserva | null = null;
+  cotizando = false;
+  private consultaPrecio?: Subscription;
+
+  private invalidarPrecio(): void {
+    this.consultaPrecio?.unsubscribe();
+    this.cotizacion = null;
+    this.cotizando = false;
+    this.errorReserva = '';
+  }
+
+  private datosReserva(): ICrearReservacion | null {
+    const { criterios, habitacion, clienteId } = this;
+    if (!criterios || !habitacion || !clienteId || this.busquedaPendiente) {
+      return null;
+    }
+    const { codigoDescuento, observaciones, todoIncluido } = this.formularioDatos.getRawValue();
+    return {
+      ...(todoIncluido ? {
+        todoIncluido: true,
+        tarifaAdultoEsperada: this.tarifasTodoIncluido?.adulto,
+        tarifaNinoEsperada: this.tarifasTodoIncluido?.nino
+      } : {}),
+      clienteId,
+      habitacionId: habitacion.id,
+      fechaInicio: criterios.fechaInicio,
+      fechaFin: criterios.fechaFin,
+      cantidadAdultos: criterios.cantidadAdultos,
+      cantidadNinos: criterios.cantidadNinos,
+      codigoDescuento: codigoDescuento.trim().toUpperCase() || null,
+      observaciones: observaciones.trim() || null
+    };
+  }
+
+  actualizarPrecio(espera = 0): void {
+    this.invalidarPrecio();
+    const datos = this.datosReserva();
+    if (!datos || this.formularioDatos.controls.codigoDescuento.invalid || this.guardando) {
+      return;
+    }
+    this.cotizando = true;
+    const inicio = espera > 0 ? timer(espera) : of(0);
+    this.consultaPrecio = inicio.pipe(
+      switchMap(() => this.servicio.cotizar(datos)),
+      takeUntilDestroyed(this.destruir),
+      finalize(() => this.cotizando = false)
+    ).subscribe({
+      next: precio => this.cotizacion = precio,
+      error: error => this.errorReserva = mensajeErrorApi(error, 'No pudimos calcular el total. Volvé a consultar.')
+    });
   }
 
   ngOnInit(): void {
+    this.formularioDatos.controls.codigoDescuento.valueChanges.pipe(takeUntilDestroyed(this.destruir))
+      .subscribe(() => this.actualizarPrecio(450));
+    this.formularioDatos.controls.todoIncluido.valueChanges.pipe(takeUntilDestroyed(this.destruir))
+      .subscribe(() => this.actualizarPrecio());
+    this.formularioBusqueda.valueChanges.pipe(takeUntilDestroyed(this.destruir))
+      .subscribe(() => this.actualizarPrecio());
     this.cargarTarifasTodoIncluido();
     if (this.clienteId === null) {
       return;
@@ -271,6 +327,7 @@ export class MisReservacionesComponent implements OnInit {
         this.criterios = consulta;
         this.disponibles = habitacion ? [habitacion] : [];
         this.habitacion = habitacion;
+        this.actualizarPrecio();
         if (!habitacion) {
           this.errorDisponibilidad = 'La habitación elegida ya no está libre para esa visita. Buscá otra disponibilidad.';
         }
@@ -515,6 +572,7 @@ export class MisReservacionesComponent implements OnInit {
     if (this.guardando) {
       return;
     }
+    this.invalidarPrecio();
     this.reservando = false;
     this.criterios = null;
     this.disponibles = [];
@@ -551,6 +609,7 @@ export class MisReservacionesComponent implements OnInit {
       cantidadNinos: valores.cantidadNinos ?? 0,
       tipoHabitacionId: null
     };
+    this.invalidarPrecio();
     this.buscando = true;
     this.habitacion = null;
     this.servicio.buscarDisponibilidad(criterios).pipe(
@@ -572,7 +631,7 @@ export class MisReservacionesComponent implements OnInit {
   elegirHabitacion(habitacion: IHabitacionDisponible): void {
     if (!this.ocupado) {
       this.habitacion = habitacion;
-      this.errorReserva = '';
+      this.actualizarPrecio();
       setTimeout(() => document.getElementById('confirmar-titulo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     }
   }
@@ -585,7 +644,7 @@ export class MisReservacionesComponent implements OnInit {
     const criterios = this.criterios;
     const habitacion = this.habitacion;
     const clienteId = this.clienteId;
-    if (this.ocupado || !criterios || !habitacion || clienteId === null) {
+    if (this.ocupado || this.busquedaPendiente || !criterios || !habitacion || clienteId === null) {
       return;
     }
     this.formularioDatos.markAllAsTouched();
@@ -598,22 +657,14 @@ export class MisReservacionesComponent implements OnInit {
       this.errorReserva = 'La fecha de entrada ya pasó. Buscá la disponibilidad de nuevo.';
       return;
     }
-    const { codigoDescuento, observaciones, todoIncluido } = this.formularioDatos.getRawValue();
+    const datos = this.datosReserva();
+    if (!datos || !this.cotizacion || this.cotizando) {
+      return;
+    }
     this.guardando = true;
     this.servicio.crear({
-      ...(todoIncluido ? {
-        todoIncluido: true,
-        tarifaAdultoEsperada: this.tarifasTodoIncluido?.adulto,
-        tarifaNinoEsperada: this.tarifasTodoIncluido?.nino
-      } : {}),
-      clienteId,
-      habitacionId: habitacion.id,
-      fechaInicio: criterios.fechaInicio,
-      fechaFin: criterios.fechaFin,
-      cantidadAdultos: criterios.cantidadAdultos,
-      cantidadNinos: criterios.cantidadNinos,
-      codigoDescuento: codigoDescuento.trim().toUpperCase() || null,
-      observaciones: observaciones.trim() || null
+      ...datos,
+      totalEsperado: this.cotizacion.total
     }).pipe(
       takeUntilDestroyed(this.destruir),
       finalize(() => this.guardando = false)
@@ -627,7 +678,11 @@ export class MisReservacionesComponent implements OnInit {
         this.mensaje = `¡Listo! Tu reservación ${reservacion.codigo} quedó registrada. `
           + 'Podés pagar el anticipo o el saldo completo desde la app, o hacerlo en recepción. La reserva se confirma al cubrir el anticipo.';
       },
-      error: error => this.errorReserva = this.mensajeCreacion(error)
+      error: error => {
+        this.cotizacion = null;
+        this.errorReserva = this.mensajeCreacion(error);
+        this.cargarTarifasTodoIncluido();
+      }
     });
   }
 
@@ -737,6 +792,9 @@ export class MisReservacionesComponent implements OnInit {
   private mensajeCreacion(error: unknown): string {
     const estado = (error as { status?: number } | null)?.status;
     const mensaje = mensajeErrorApi(error, 'No se pudo crear la reservación.');
+    if (estado === 409 && mensaje.includes('cotización')) {
+      return mensaje;
+    }
     if (estado === 409 && mensaje.includes('tarifas')) {
       this.cargarTarifasTodoIncluido();
       return 'Las tarifas del todo incluido cambiaron. Revisá el resumen actualizado antes de confirmar.';

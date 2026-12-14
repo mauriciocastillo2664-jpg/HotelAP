@@ -14,6 +14,49 @@ public class HospedajeAD : IHospedajeAD
 {
     private readonly HotelContext _contexto;
 
+    public async Task<TCotizacionReserva?> CotizarAsync(TCrearReservacion datos, CancellationToken cancellationToken)
+    {
+        // Mismas funciones que la creación. No se aparta la habitación ni se generan consecutivos.
+        var codigo = datos.CodigoDescuento;
+        var habitaciones = datos.HabitacionesAdicionales.Prepend(datos.HabitacionId).ToArray();
+        var ids = System.Text.Json.JsonSerializer.Serialize(habitaciones);
+        int adultos = datos.CantidadAdultos / habitaciones.Length;
+        int personas = adultos + datos.CantidadNinos / habitaciones.Length;
+        var noches = datos.FechaFin.DayNumber - datos.FechaInicio.DayNumber;
+        var filas = await _contexto.Database.SqlQuery<TCotizacionReserva>($"""
+            DECLARE @DescuentoId int, @Hospedaje decimal(19,2);
+            SELECT @DescuentoId = DescuentoId FROM dbo.Clientes WHERE Id = {datos.ClienteId};
+            IF {codigo} IS NOT NULL
+                SET @DescuentoId = dbo.fn_DescuentoValido({codigo}, 'Hospedaje');
+
+            IF ({codigo} IS NULL OR @DescuentoId IS NOT NULL)
+                AND {noches} <= CAST(dbo.fn_Parametro('MaxNochesPorReserva') AS int)
+                AND EXISTS (SELECT 1 FROM dbo.Clientes WHERE Id = {datos.ClienteId})
+            BEGIN
+                SELECT @Hospedaje = SUM(dbo.fn_CostoHospedaje(t.Id, {datos.FechaInicio}, {datos.FechaFin}, {personas}))
+                FROM OPENJSON({ids}) j
+                JOIN dbo.Habitaciones h ON h.Id = CONVERT(int, j.[value])
+                JOIN dbo.TiposHabitacion t ON t.Id = h.TipoHabitacionId
+                WHERE h.Activo = 1 AND t.Activo = 1 AND t.CapacidadAdultos >= {adultos}
+                    AND t.CapacidadAdultos + t.CapacidadNinos >= {personas}
+                    AND dbo.fn_HabitacionDisponible(h.Id, {datos.FechaInicio}, {datos.FechaFin}, NULL) = 1
+                HAVING COUNT(*) = {habitaciones.Length};
+            END;
+
+            SELECT @Hospedaje AS Hospedaje,
+                CASE WHEN {datos.TodoIncluido} = 1 THEN {noches} * (
+                    {datos.CantidadAdultos} * CAST(dbo.fn_Parametro('TodoIncluidoAdultoPorNoche') AS decimal(10,2)) +
+                    {datos.CantidadNinos} * CAST(dbo.fn_Parametro('TodoIncluidoNinoPorNoche') AS decimal(10,2)))
+                ELSE 0 END AS TodoIncluido,
+                dbo.fn_MontoDescuento(@DescuentoId, @Hospedaje, 'Hospedaje') AS Descuento,
+                CAST(dbo.fn_Parametro('IVA') AS decimal(10,2)) AS PorcentajeIva,
+                CAST(dbo.fn_Parametro('PorcentajeAnticipo') AS decimal(10,2)) AS PorcentajeAnticipo
+            WHERE @Hospedaje IS NOT NULL
+            """).ToListAsync(cancellationToken);
+        return filas.SingleOrDefault();
+    }
+
+
     public HospedajeAD(HotelContext contexto)
     {
         _contexto = contexto;
@@ -39,6 +82,12 @@ public class HospedajeAD : IHospedajeAD
             ["@TarifaNinoEsperada"] = datos.TarifaNinoEsperada,
             ["@UsuarioId"] = usuarioId
         };
+
+        if (datos.HabitacionesAdicionales.Count > 0)
+        {
+            parametros["@Adicionales"] = System.Text.Json.JsonSerializer.Serialize(datos.HabitacionesAdicionales);
+            parametros["@TotalEsperado"] = datos.TotalEsperado;
+        }
 
         try
         {

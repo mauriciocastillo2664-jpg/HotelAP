@@ -85,6 +85,88 @@ public class RestauranteFinanzasAD : IRestauranteFinanzasAD
         }
     }
 
+    public async Task<Respuesta<bool>> CambiarCantidadAsync(
+        TCambioCantidadPedido datos, int usuarioId, CancellationToken cancellationToken = default)
+    {
+        await using var conexion = CrearConexion();
+        await conexion.OpenAsync(cancellationToken);
+        await using var comando = conexion.CreateCommand();
+        comando.CommandText = """
+            SET XACT_ABORT ON;
+            BEGIN TRANSACTION;
+            IF NOT EXISTS (
+                SELECT 1 FROM dbo.PedidosRestaurante WITH (UPDLOCK, HOLDLOCK)
+                WHERE Id = @PedidoId AND EstadoPedidoId IN (1, 2)
+            ) OR dbo.fn_PedidoFacturado(@PedidoId) = 1
+                THROW 50101, 'Pedido cerrado', 1;
+
+            DECLARE @Actual int = 0;
+            SELECT @Actual = Cantidad FROM dbo.DetallePedidos WITH (UPDLOCK, HOLDLOCK)
+            WHERE PedidoId = @PedidoId AND PlatilloId = @PlatilloId;
+
+            IF @Actual <> @Anterior
+                THROW 50102, 'Cantidad modificada', 1;
+
+            IF @Cantidad > @Actual
+            BEGIN
+                DECLARE @Diferencia int = @Cantidad - @Actual;
+                EXEC dbo.sp_AgregarPlatilloPedido @PedidoId, @PlatilloId, @Diferencia;
+            END
+            ELSE
+            BEGIN
+                IF @Cantidad = 0
+                BEGIN
+                    IF NOT EXISTS (SELECT 1 FROM dbo.DetallePedidos
+                        WHERE PedidoId = @PedidoId AND PlatilloId <> @PlatilloId)
+                        THROW 50103, 'Pedido vacío', 1;
+
+                    DELETE FROM dbo.DetallePedidos
+                    WHERE PedidoId = @PedidoId AND PlatilloId = @PlatilloId;
+                END
+                ELSE
+                    UPDATE dbo.DetallePedidos SET Cantidad = @Cantidad
+                    WHERE PedidoId = @PedidoId AND PlatilloId = @PlatilloId;
+
+                EXEC dbo.sp_RecalcularPedido @PedidoId;
+            END;
+
+            INSERT dbo.Auditoria (UsuarioId, Accion, Entidad, EntidadId, Datos)
+            VALUES (@UsuarioId, 'CambiarCantidad', 'PedidosRestaurante', @PedidoId,
+                    CONCAT('Platillo ', @PlatilloId, ': ', @Actual, ' -> ', @Cantidad));
+            COMMIT;
+            """;
+        comando.Parameters.Add("@PedidoId", SqlDbType.Int).Value = datos.PedidoId;
+        comando.Parameters.Add("@PlatilloId", SqlDbType.Int).Value = datos.PlatilloId;
+        comando.Parameters.Add("@Anterior", SqlDbType.Int).Value = datos.CantidadAnterior;
+        comando.Parameters.Add("@Cantidad", SqlDbType.Int).Value = datos.Cantidad;
+        comando.Parameters.Add("@UsuarioId", SqlDbType.Int).Value = usuarioId;
+
+        try
+        {
+            await comando.ExecuteNonQueryAsync(cancellationToken);
+            return new Respuesta<bool> { Data = true };
+        }
+        catch (SqlException error) when (error.Number is 50101 or 50102 or 50103 or 8115 or 1205)
+        {
+            return new Respuesta<bool>
+            {
+                Success = false,
+                EstadoHttp = error.Number == 8115 ? 400 : 409,
+                Error = error.Number switch
+                {
+                    50101 => "Solo se pueden editar pedidos pendientes o confirmados sin factura.",
+                    50103 => "Para quitar el último platillo, cancelá el pedido.",
+                    8115 => "La cantidad supera el importe permitido.",
+                    _ => "El pedido cambió. Volvé a abrirlo antes de editarlo."
+                }
+            };
+        }
+        catch (SqlException error) when (error.Number is >= 50001 and <= 50004)
+        {
+            return ErrorDeNegocio<bool>(error.Number);
+        }
+    }
+
     public async Task<Respuesta<bool>> AgregarPlatilloPedidoAsync(
         TAgregarPlatilloPedido datos,
         CancellationToken cancellationToken = default)

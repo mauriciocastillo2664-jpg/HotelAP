@@ -1,3 +1,4 @@
+import { esPersonalMovil } from '../../guards/huesped.guard';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -42,6 +43,10 @@ export class LoginComponent {
     ).subscribe({
       next: sesion => {
         this.formulario.controls.contrasena.reset();
+        if (esPersonalMovil(this.autenticacion)) {
+          void this.router.navigateByUrl('/personal');
+          return;
+        }
         if (!sesion.usuario.clienteId) {
           this.error = 'Este acceso es para huéspedes. Para trabajar en el hotel, ingresá al portal de empleados.';
           this.autenticacion.cerrarSesion().subscribe({ error: () => undefined });

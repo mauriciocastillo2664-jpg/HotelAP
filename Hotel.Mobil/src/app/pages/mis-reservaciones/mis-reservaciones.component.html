@@ -51,7 +51,7 @@
                 </span>
               </div>
               <div class="field">
-                <label for="reservar-adultos">Adultos *</label>
+                <label for="reservar-adultos">Adultos (incluye al titular) *</label>
                 <input id="reservar-adultos" type="number" min="1" max="20" step="1" formControlName="cantidadAdultos"
                        aria-describedby="reservar-adultos-error" [attr.aria-invalid]="campoBusquedaInvalido('cantidadAdultos')">
                 <span id="reservar-adultos-error" class="field-error">
@@ -81,7 +81,12 @@
           <div class="message message-error" role="alert">{{ errorDisponibilidad }}</div>
         }
 
-        @if (criterios) {
+        @if (busquedaPendiente) {
+          <p class="message message-warning" role="status">
+            Cambiaste las fechas o los huéspedes. Pulsá «Ver habitaciones» para actualizar el precio y elegir de nuevo.
+          </p>
+        }
+        @if (criterios && !busquedaPendiente) {
           <div class="detail-section" aria-live="polite">
             <h3>
               <span class="paso" aria-hidden="true">2</span>
@@ -126,11 +131,11 @@
           </div>
         }
 
-        @if (habitacion && criterios) {
+        @if (habitacion && criterios && !busquedaPendiente) {
           <div class="detail-section">
             <h3 id="confirmar-titulo"><span class="paso" aria-hidden="true">3</span>Confirmá tu reservación</h3>
             <div class="confirmar">
-              <form [formGroup]="formularioDatos" (ngSubmit)="confirmarReserva()">
+              <form id="datos-reserva" [formGroup]="formularioDatos" (ngSubmit)="confirmarReserva()">
                 <fieldset [disabled]="guardando">
                   <legend class="sr-only">Datos adicionales</legend>
                   <div class="field">
@@ -160,12 +165,6 @@
                   @if (errorReserva) {
                     <div class="message message-error" role="alert">{{ errorReserva }}</div>
                   }
-                  <div class="form-footer">
-                    <p class="help">Podés pagar el anticipo o el total desde la app, o hacerlo en recepción.</p>
-                    <button type="submit" class="button button-primary" [disabled]="ocupado">
-                      {{ guardando ? 'Reservando…' : 'Confirmar reservación' }}
-                    </button>
-                  </div>
                 </fieldset>
               </form>
 
@@ -177,13 +176,28 @@
                   <div><dt>Salida</dt><dd>{{ fecha(criterios.fechaFin) | date: 'dd/MM/yyyy' }}</dd></div>
                   <div><dt>Estadía</dt><dd>{{ nochesCriterios }} {{ nochesCriterios === 1 ? 'noche' : 'noches' }}</dd></div>
                   <div><dt>Huéspedes</dt><dd>{{ textoHuespedes(criterios.cantidadAdultos, criterios.cantidadNinos) }}</dd></div>
-                  <div class="monto-total"><dt>Hospedaje</dt><dd>{{ habitacion.costoSinImpuestos | colones }}</dd></div>
-                  @if (formularioDatos.controls.todoIncluido.value) {
-                    <div><dt>Todo incluido</dt><dd>{{ costoTodoIncluido | colones }}</dd></div>
+                  @if (cotizacion; as precio) {
+                    <div><dt>Hospedaje</dt><dd>{{ precio.hospedaje | colones }}</dd></div>
+                    <div><dt>Descuento</dt><dd>−{{ precio.descuento | colones }}</dd></div>
+                    @if (precio.todoIncluido > 0) {
+                      <div><dt>Todo incluido</dt><dd>{{ precio.todoIncluido | colones }}</dd></div>
+                    }
+                    <div><dt>IVA ({{ precio.porcentajeIva }} %)</dt><dd>{{ precio.impuestos | colones }}</dd></div>
+                    <div class="monto-total"><dt>Total</dt><dd>{{ precio.total | colones }}</dd></div>
+                    <div><dt>Anticipo ({{ precio.porcentajeAnticipo }} %)</dt><dd>{{ precio.anticipo | colones }}</dd></div>
+                    <div><dt>Saldo tras el anticipo</dt><dd>{{ precio.saldo | colones }}</dd></div>
                   }
-                  <div><dt>IVA estimado (16 %)</dt><dd>{{ impuestoEstimado | colones }}</dd></div>
                 </dl>
-                <p class="help">Los descuentos, el total y el anticipo se calculan al confirmar.</p>
+                @if (cotizando) {
+                  <p role="status">Calculando el total de tu estadía…</p>
+                } @else if (!cotizacion) {
+                  <button type="button" (click)="actualizarPrecio()" [disabled]="ocupado || formularioDatos.invalid">Consultar precio</button>
+                } @else {
+                  <p class="help">Podés pagar el anticipo o el total desde la app o en recepción.</p>
+                  <button type="submit" form="datos-reserva" class="button button-primary" [disabled]="ocupado || formularioDatos.invalid">
+                    {{ guardando ? 'Reservando…' : 'Confirmar reservación' }}
+                  </button>
+                }
               </aside>
             </div>
           </div>
