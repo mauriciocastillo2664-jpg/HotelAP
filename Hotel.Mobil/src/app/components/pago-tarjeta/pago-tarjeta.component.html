@@ -113,6 +113,8 @@
           <label
             >Vencimiento<input
               formControlName="vencimiento"
+              #vencimiento
+              (input)="actualizarVencimiento(vencimiento)"
               inputmode="numeric"
               maxlength="5"
               autocomplete="off"

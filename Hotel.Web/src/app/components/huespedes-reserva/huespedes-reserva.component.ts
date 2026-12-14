@@ -99,6 +99,27 @@ export class HuespedesReservaComponent implements OnChanges {
       });
   }
 
+  reglaDocumento(id: number | null) {
+    const nombre = this.tipos.find(tipo => tipo.id === id)?.nombre.trim().toLowerCase();
+    if (nombre === 'cédula de identidad' || nombre === 'cedula de identidad') {
+      return {
+        maximo: 11,
+        entrada: 'numeric',
+        patron: /^(?:[1-9][0-9]{8}|[1-9]-[0-9]{4}-[0-9]{4})$/,
+        ayuda: '9 dígitos, con o sin guiones.'
+      };
+    }
+    if (nombre === 'dimex') {
+      return {
+        maximo: 12,
+        entrada: 'numeric',
+        patron: /^[1-9][0-9]{10,11}$/,
+        ayuda: '11 o 12 dígitos.'
+      };
+    }
+    return { maximo: 30, entrada: 'text', patron: null, ayuda: '' };
+  }
+
   private crearFila(menor: boolean, datos?: IAcompanante) {
     return this.fb.group({
       nombreCompleto: this.fb.nonNullable.control(datos?.nombreCompleto ?? '', [
@@ -118,6 +139,13 @@ export class HuespedesReservaComponent implements OnChanges {
           : [Validators.required, Validators.maxLength(30)]
       ),
       esMenor: this.fb.nonNullable.control(menor)
+    }, {
+      validators: fila => {
+        const tipo = fila.get('tipoIdentificacionId')?.value ?? null;
+        const numero = fila.get('numeroIdentificacion')?.value.trim();
+        const { patron } = this.reglaDocumento(tipo);
+        return numero && patron && !patron.test(numero) ? { formatoDocumento: true } : null;
+      }
     });
   }
 
@@ -149,6 +177,10 @@ export class HuespedesReservaComponent implements OnChanges {
     if (!this.registro?.permiteEditar || this.guardando || this.cargando)
       return;
     this.formulario.markAllAsTouched();
+    if (this.filas.controls.some(fila => fila.hasError('formatoDocumento'))) {
+      this.error = 'Revise la longitud y el formato del documento indicado.';
+      return;
+    }
     const acompanantes = this.filas.getRawValue().map((h) => ({
       ...h,
       nombreCompleto: h.nombreCompleto.trim(),

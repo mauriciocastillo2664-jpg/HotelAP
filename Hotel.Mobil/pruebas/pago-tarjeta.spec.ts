@@ -9,6 +9,7 @@ import { PagoTarjetaComponent } from '../src/app/components/pago-tarjeta/pago-ta
 import { PagoSimuladoService } from '../src/app/services/pago-simulado.service';
 import { ConectividadService } from '../src/app/services/conectividad.service';
 import {
+  formatearVencimiento,
   numeroTarjetaValido,
   vencimientoValido
 } from '../src/app/components/pago-tarjeta/validacion-tarjeta';
@@ -79,26 +80,40 @@ function completarTarjeta(componente: PagoTarjetaComponent): void {
   const ano = String((new Date().getFullYear() + 2) % 100).padStart(2, '0');
   componente.formulario.setValue({
     titular: 'Persona de ejemplo',
-    numero: '1122334455667788',
+    numero: '4111111111111111',
     vencimiento: `12/${ano}`,
     codigo: '123'
   });
 }
 
-test('acepta números de 13 a 19 dígitos y vencimientos con o sin separador', () => {
-  assert.equal(numeroTarjetaValido('0000 0000 0000 0000'), true);
-  assert.equal(numeroTarjetaValido('1122334455667788'), true);
-  assert.equal(numeroTarjetaValido('4000 1111 2222 3333'), true);
-  assert.equal(numeroTarjetaValido('1234567890123'), true);
-  assert.equal(numeroTarjetaValido('1234-5678-9012-3456-789'), true);
+test('valida longitud y dígito de control, con espacios o guiones opcionales', () => {
+  assert.equal(numeroTarjetaValido('4111 1111 1111 1111'), true);
+  assert.equal(numeroTarjetaValido('3782-822463-10005'), true);
+  assert.equal(numeroTarjetaValido('0000 0000 0000 0000'), false);
+  assert.equal(numeroTarjetaValido('4111111111111112'), false);
   assert.equal(numeroTarjetaValido('123456789012'), false);
   assert.equal(numeroTarjetaValido('12345678901234567890'), false);
   assert.equal(numeroTarjetaValido('1234abcd56789012'), false);
   assert.equal(numeroTarjetaValido(''), false);
-  assert.equal(vencimientoValido('1229', new Date(2026, 11, 12)), true);
-  assert.equal(vencimientoValido('12/30', new Date(2026, 11, 12)), true);
-  assert.equal(vencimientoValido('11/26', new Date(2026, 11, 12)), false);
-  assert.equal(vencimientoValido('13/30'), false);
+});
+
+test('inserta la barra del vencimiento y permite borrar el año', () => {
+  assert.equal(formatearVencimiento('1229'), '12/29');
+  assert.equal(formatearVencimiento('12/29'), '12/29');
+  assert.equal(formatearVencimiento('12/2'), '12/2');
+  assert.equal(formatearVencimiento('12/'), '12');
+  assert.equal(formatearVencimiento('122999'), '12/29');
+});
+
+test('valida el vencimiento hasta el último día del mes', () => {
+  const diciembre = new Date(2026, 11, 31, 23, 59);
+  assert.equal(vencimientoValido('1229', diciembre), true);
+  assert.equal(vencimientoValido('12/26', diciembre), true);
+  assert.equal(vencimientoValido('12/26', new Date(2027, 0, 1)), false);
+  assert.equal(vencimientoValido('11/26', diciembre), false);
+  assert.equal(vencimientoValido('00/30', diciembre), false);
+  assert.equal(vencimientoValido('13/30', diciembre), false);
+  assert.equal(vencimientoValido('12/3', diciembre), false);
 });
 
 test('pagar en recepción no llama a registrar pagos', () => {
@@ -212,7 +227,8 @@ test('acepta un código de cuatro dígitos y vencimiento sin barra', () => {
 test('rechaza códigos incompletos, nombres vacíos, números cortos y tarjetas vencidas', () => {
   for (const invalido of [
     { codigo: '12' }, { codigo: '12345' }, { titular: '   ' },
-    { numero: '123456' }, { numero: '1234567890123456a' }, { vencimiento: '01/20' }
+    { numero: '123456' }, { numero: '4111111111111112' },
+    { numero: '1234567890123456a' }, { vencimiento: '01/20' }
   ]) {
     const p = preparar();
     completarTarjeta(p.componente);

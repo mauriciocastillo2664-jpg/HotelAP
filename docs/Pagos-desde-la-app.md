@@ -10,7 +10,7 @@
 
 ## Formulario de tarjeta
 
-El formulario acepta números inventados de 13 a 19 dígitos, con espacios o guiones opcionales, nombre de al menos tres caracteres, código de seguridad de tres o cuatro dígitos y vencimiento vigente en MM/AA o MMAA. Valida el formato, sin exigir un número prefijado ni una marca de tarjeta.
+El formulario admite números de prueba de 13 a 19 dígitos que pasen la validación de Luhn, con espacios o guiones opcionales. Para el vencimiento se pueden escribir los cuatro dígitos y el formulario agrega la barra. Acepta meses de 01 a 12 y el vencimiento se considera vigente hasta el final del mes indicado. El nombre debe tener al menos tres caracteres y el código de seguridad debe tener tres o cuatro dígitos. La validación se hace en el formulario, sin consultar a un banco. Para las pruebas podés usar el número `4111 1111 1111 1111` con un vencimiento vigente y un código inventado.
 
 No muestra un botón de autocompletado ni mensajes de tarjeta de prueba. Las pantallas usan «Tarjeta», «Pago desde la app» y «Cobros en recepción». Los reportes distinguen los canales con esas etiquetas, también al descargar Excel.
 

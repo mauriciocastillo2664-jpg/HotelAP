@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using AutoMapper;
 using Hotel.Dominio.Entidades;
 using Hotel.Dominio.EntidadesTipadas;
@@ -122,6 +123,41 @@ public class HuespedReservacionLN : BaseHospedajeLN<HuespedReservacionLN>, IHues
             huesped.NombreCompleto = huesped.NombreCompleto.Trim();
             huesped.NumeroIdentificacion = huesped.NumeroIdentificacion?.Trim().ToUpperInvariant();
         }
+        var idsDocumento = datos.Acompanantes
+            .Where(h => h.TipoIdentificacionId.HasValue)
+            .Select(h => h.TipoIdentificacionId!.Value)
+            .Distinct()
+            .ToArray();
+        if (idsDocumento.Length > 0)
+        {
+            var tipos = await _unidadDeTrabajo.Repositorio<TipoIdentificacion>().Consultar()
+                .Where(tipo => idsDocumento.Contains(tipo.Id))
+                .ToDictionaryAsync(tipo => tipo.Id, tipo => tipo.Nombre, cancellationToken);
+
+            foreach (var huesped in datos.Acompanantes)
+            {
+                if (huesped.TipoIdentificacionId is not int tipoId)
+                    continue;
+
+                if (!tipos.TryGetValue(tipoId, out var nombre))
+                    return Fallar<TRegistroHuespedes>("El tipo de identificación no existe.", 400);
+
+                string numero = huesped.NumeroIdentificacion!;
+                switch (nombre.Trim().ToLowerInvariant())
+                {
+                    case "cédula de identidad":
+                    case "cedula de identidad":
+                        if (!Regex.IsMatch(numero, @"^(?:[1-9][0-9]{8}|[1-9]-[0-9]{4}-[0-9]{4})$"))
+                            return Fallar<TRegistroHuespedes>("La cédula debe tener 9 dígitos, con o sin guiones.", 400);
+                        break;
+                    case "dimex":
+                        if (!Regex.IsMatch(numero, @"^[1-9][0-9]{10,11}$"))
+                            return Fallar<TRegistroHuespedes>("El DIMEX debe tener 11 o 12 dígitos.", 400);
+                        break;
+                }
+            }
+        }
+
         var resultado = await _huespedes.GuardarAsync(reservacionId, datos, usuarioId, cancellationToken);
         if (!resultado.Success)
             return Fallar<TRegistroHuespedes>(resultado.Error, resultado.EstadoHttp);

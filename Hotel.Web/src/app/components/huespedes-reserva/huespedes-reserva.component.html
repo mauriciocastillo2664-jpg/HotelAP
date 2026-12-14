@@ -66,9 +66,15 @@
                 <label
                   >Número de identificación<input
                     formControlName="numeroIdentificacion"
-                    maxlength="30"
+                    [attr.maxlength]="reglaDocumento(fila.controls.tipoIdentificacionId.value).maximo"
+                    [attr.inputmode]="reglaDocumento(fila.controls.tipoIdentificacionId.value).entrada"
+                    [attr.aria-invalid]="fila.touched && fila.hasError('formatoDocumento') ? 'true' : null"
                     autocomplete="off"
-                /></label>
+                />
+                  @if (reglaDocumento(fila.controls.tipoIdentificacionId.value).ayuda; as ayuda) {
+                    <small>{{ ayuda }}</small>
+                  }
+                </label>
               </div>
             </fieldset>
           } @empty {
