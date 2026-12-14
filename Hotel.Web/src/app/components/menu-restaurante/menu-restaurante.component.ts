@@ -5,6 +5,7 @@ import { finalize, forkJoin, of, switchMap } from 'rxjs';
 import { montoValido } from '../../modelo/finanzas';
 import { ICategoriaPlatillo, IPlatillo } from '../../modelo/restaurante';
 import { ColonesPipe } from '../../pipes/colones.pipe';
+import { RutaImagenPipe } from '../../pipes/ruta-imagen.pipe';
 import { RestauranteService } from '../../services/restaurante.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
 
@@ -28,7 +29,7 @@ type AccionEstado =
 @Component({
   selector: 'app-menu-restaurante',
   standalone: true,
-  imports: [ReactiveFormsModule, ColonesPipe],
+  imports: [ReactiveFormsModule, ColonesPipe, RutaImagenPipe],
   templateUrl: './menu-restaurante.component.html',
   styleUrls: ['../compartido/pantalla.css', './menu-restaurante.component.css']
 })

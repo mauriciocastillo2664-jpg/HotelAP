@@ -10,6 +10,7 @@ import {
 } from '../../modelo/habitacion';
 import { ITipoHabitacion } from '../../modelo/tipo-habitacion';
 import { ColonesPipe } from '../../pipes/colones.pipe';
+import { RutaImagenPipe } from '../../pipes/ruta-imagen.pipe';
 import { AutenticacionService } from '../../services/autenticacion.service';
 import { HabitacionService } from '../../services/habitacion.service';
 import { mensajeErrorApi } from '../../services/respuesta-api';
@@ -30,7 +31,7 @@ type AccionActivo = { habitacion: IHabitacion; activar: boolean };
 @Component({
   selector: 'app-habitaciones',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, ColonesPipe],
+  imports: [ReactiveFormsModule, DatePipe, ColonesPipe, RutaImagenPipe],
   templateUrl: './habitaciones.component.html',
   styleUrl: './habitaciones.component.css'
 })

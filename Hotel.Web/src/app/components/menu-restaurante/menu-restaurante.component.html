@@ -179,7 +179,7 @@
                   <label for="platillo-archivo">Imagen del platillo</label>
                   <div class="imagen-platillo">
                     @if (imagenActual; as url) {
-                      <img class="foto-platillo foto-platillo-grande" [src]="url" alt="Vista previa de la imagen del platillo">
+                      <img class="foto-platillo foto-platillo-grande" [src]="url | rutaImagen" alt="Vista previa de la imagen del platillo">
                     } @else {
                       <span class="foto-platillo foto-platillo-grande foto-vacia" aria-hidden="true">Sin imagen</span>
                     }
@@ -274,7 +274,7 @@
                   <td>
                     <span class="platillo-con-foto">
                       @if (platillo.imagenUrl) {
-                        <img class="foto-platillo" [src]="platillo.imagenUrl" alt="" loading="lazy">
+                        <img class="foto-platillo" [src]="platillo.imagenUrl | rutaImagen" alt="" loading="lazy">
                       } @else {
                         <span class="foto-platillo foto-vacia" aria-hidden="true"></span>
                       }

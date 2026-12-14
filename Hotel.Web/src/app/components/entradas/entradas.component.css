@@ -520,6 +520,14 @@ td a {
   font-size: 12px;
 }
 
+.habitacion-linea {
+  display: block;
+}
+
+.habitacion-linea + .habitacion-linea {
+  margin-top: 8px;
+}
+
 .aviso-lista {
   margin-top: 20px;
   font-size: 14px;

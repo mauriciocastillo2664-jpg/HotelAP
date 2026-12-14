@@ -124,6 +124,19 @@ describe('SalidasComponent', () => {
     expect(componente.cuenta?.detalle?.lineas.length).toBe(2);
   });
 
+  it('muestra todas las habitaciones de la reservación', () => {
+    crear();
+    reservaciones.listarHabitaciones.and.returnValue(of([
+      { id: 1, reservacionId: 1, habitacionId: 4, fechaInicio: base.fechaInicio, fechaFin: base.fechaFin, subtotal: 50000 },
+      { id: 2, reservacionId: 1, habitacionId: 5, fechaInicio: base.fechaInicio, fechaFin: base.fechaFin, subtotal: 50000 }
+    ]));
+    const habitaciones = TestBed.inject(HabitacionService) as jasmine.SpyObj<HabitacionService>;
+    habitaciones.obtener.and.callFake(id => of({ id, numero: id === 4 ? '201' : '202', piso: 2, tipoHabitacionId: 2,
+      estadoHabitacionId: 3, activo: true, rowVersion: 'x' }));
+    componente.seleccionar(saleHoy);
+    expect(componente.cuenta?.habitaciones.map(info => info.habitacion.numero)).toEqual(['201', '202']);
+  });
+
   it('con saldo pendiente no permite registrar la salida', () => {
     crear();
     finanzas.obtenerPagoReservacion.and.returnValue(of({ ...pagado, totalAbonado: 34800, saldo: 81200 }));

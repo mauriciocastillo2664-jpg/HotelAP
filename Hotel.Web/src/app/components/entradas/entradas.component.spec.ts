@@ -153,6 +153,24 @@ describe('EntradasComponent', () => {
     expect(componente.nombreEstadoHabitacion(4)).toBe('En limpieza');
   });
 
+  it('muestra todas las habitaciones y exige que todas estén listas', () => {
+    crear();
+    reservaciones.listarHabitaciones.and.returnValue(of([
+      { id: 1, reservacionId: 1, habitacionId: 4, fechaInicio: base.fechaInicio, fechaFin: base.fechaFin, subtotal: 50000 },
+      { id: 2, reservacionId: 1, habitacionId: 5, fechaInicio: base.fechaInicio, fechaFin: base.fechaFin, subtotal: 50000 }
+    ]));
+    habitaciones.obtener.and.callFake(id => of(id === 5
+      ? { ...habitacion, id: 5, numero: '202', estadoHabitacionId: 4 }
+      : habitacion));
+    componente.seleccionar(hoy);
+    componente.actualizarHuespedes(true);
+    componente.versionHuespedes = 'AQIDBAUGBwg=';
+    componente.identidadVerificada.setValue(true);
+    expect(componente.detalles.map(info => info.habitacion.numero)).toEqual(['201', '202']);
+    expect(componente.noListas.map(info => info.habitacion.numero)).toEqual(['202']);
+    expect(componente.puedeRegistrar).toBeFalse();
+  });
+
   it('explica el conflicto cuando la API lo rechaza', () => {
     crear();
     componente.seleccionar(hoy);

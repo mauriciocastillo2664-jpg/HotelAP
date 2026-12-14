@@ -66,7 +66,8 @@ export class EntradasComponent implements OnInit {
   tipos: ITipoHabitacion[] | null = null;
 
   seleccionada: IReservacion | null = null;
-  detalle: IHabitacionDetalle | null = null;
+  // una reservación puede tener varias habitaciones
+  detalles: IHabitacionDetalle[] = [];
   registrada: { reservacion: IReservacion; estadia: IEstadia | null } | null = null;
 
   cargando = false;
@@ -103,7 +104,11 @@ export class EntradasComponent implements OnInit {
   }
 
   get habitacionLista(): boolean {
-    return !!this.detalle && ESTADOS_HABITACION_LISTA.includes(this.detalle.habitacion.estadoHabitacionId);
+    return this.detalles.length > 0 && this.noListas.length === 0;
+  }
+
+  get noListas(): IHabitacionDetalle[] {
+    return this.detalles.filter(info => !ESTADOS_HABITACION_LISTA.includes(info.habitacion.estadoHabitacionId));
   }
 
   // antes de la hora de check-in hace falta autorización de un supervisor
@@ -114,7 +119,7 @@ export class EntradasComponent implements OnInit {
   get puedeRegistrar(): boolean {
     return this.huespedesCompletos && this.identidadVerificada.value && !!this.versionHuespedes
       && !!this.seleccionada && this.seleccionada.estadoReservacionId === ESTADO_RESERVACION.confirmada
-      && this.enFechas(this.seleccionada) && (this.habitacionLista || !this.detalle)
+      && this.enFechas(this.seleccionada) && (this.habitacionLista || this.detalles.length === 0)
       && (!this.requiereAutorizacion || this.autorizacion.value);
   }
 
@@ -157,18 +162,18 @@ export class EntradasComponent implements OnInit {
     this.autorizacion.setValue(false);
     this.cargandoDetalle = true;
     this.seleccionada = reservacion;
-    this.detalle = null;
+    this.detalles = [];
     // se vuelve a consultar para tener el estado actual
     forkJoin({
       reservacion: this.reservaciones.obtener(reservacion.id),
-      detalle: this.cargarHabitacion(reservacion.id)
+      detalles: this.cargarHabitaciones(reservacion.id)
     }).pipe(
       takeUntilDestroyed(this.destruir),
       finalize(() => this.cargandoDetalle = false)
     ).subscribe({
-      next: ({ reservacion: actual, detalle }) => {
+      next: ({ reservacion: actual, detalles }) => {
         this.seleccionada = actual;
-        this.detalle = detalle;
+        this.detalles = detalles;
         this.actualizarFila(actual);
         setTimeout(() => document.getElementById('entrada-titulo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
       },
@@ -182,7 +187,7 @@ export class EntradasComponent implements OnInit {
   cerrar(): void {
     if (!this.ocupado) {
       this.seleccionada = null;
-      this.detalle = null;
+      this.detalles = [];
       this.error = '';
     }
   }
@@ -207,7 +212,7 @@ export class EntradasComponent implements OnInit {
         this.registrada = { reservacion: actual, estadia: estadias[estadias.length - 1] ?? null };
         this.actualizarFila(actual);
         this.seleccionada = null;
-        this.detalle = null;
+        this.detalles = [];
         setTimeout(() => document.getElementById('registrada-titulo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
       },
       error: error => this.error = this.mensajeEntrada(error)
@@ -273,17 +278,20 @@ export class EntradasComponent implements OnInit {
       .sort((a, b) => a.fechaInicio.localeCompare(b.fechaInicio) || a.id - b.id);
   }
 
-  private cargarHabitacion(reservacionId: number): Observable<IHabitacionDetalle | null> {
+  private cargarHabitaciones(reservacionId: number): Observable<IHabitacionDetalle[]> {
     const tipos$ = this.tipos ? of(this.tipos) : this.tiposServicio.listar().pipe(catchError(() => of<ITipoHabitacion[]>([])));
     return this.reservaciones.listarHabitaciones(reservacionId).pipe(
       switchMap(habitaciones => habitaciones.length
-        ? forkJoin({ habitacion: this.habitacionesServicio.obtener(habitaciones[0].habitacionId), tipos: tipos$ }).pipe(
-          map(({ habitacion, tipos }) => {
+        ? forkJoin({
+          lista: forkJoin(habitaciones.map(registro => this.habitacionesServicio.obtener(registro.habitacionId))),
+          tipos: tipos$
+        }).pipe(
+          map(({ lista, tipos }) => {
             this.tipos = tipos;
-            return { habitacion, tipo: tipos.find(tipo => tipo.id === habitacion.tipoHabitacionId) ?? null };
+            return lista.map(habitacion => ({ habitacion, tipo: tipos.find(tipo => tipo.id === habitacion.tipoHabitacionId) ?? null }));
           }))
-        : of(null)),
-      catchError(() => of(null))
+        : of<IHabitacionDetalle[]>([])),
+      catchError(() => of<IHabitacionDetalle[]>([]))
     );
   }
 

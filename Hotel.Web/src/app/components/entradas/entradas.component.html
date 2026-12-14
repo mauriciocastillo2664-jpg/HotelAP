@@ -139,22 +139,27 @@
             </dd>
           </div>
           <div>
-            <dt>Habitación</dt>
+            <dt>{{ detalles.length > 1 ? 'Habitaciones' : 'Habitación' }}</dt>
             <dd>
-              @if (detalle; as info) {
-                {{ info.habitacion.numero }}
-                <small>{{ info.tipo?.nombre ?? 'Tipo no disponible' }} · {{ info.habitacion.piso === 0 ? 'Planta baja' : 'Piso ' + info.habitacion.piso }}</small>
-              } @else {
+              @for (info of detalles; track info.habitacion.id) {
+                <span class="habitacion-linea">
+                  {{ info.habitacion.numero }}
+                  <small>{{ info.tipo?.nombre ?? 'Tipo no disponible' }} · {{ info.habitacion.piso === 0 ? 'Planta baja' : 'Piso ' + info.habitacion.piso }}</small>
+                </span>
+              } @empty {
                 No disponible
               }
             </dd>
           </div>
           <div>
-            <dt>Estado de la habitación</dt>
+            <dt>{{ detalles.length > 1 ? 'Estado de las habitaciones' : 'Estado de la habitación' }}</dt>
             <dd>
-              @if (detalle; as info) {
-                <span [class]="claseEstadoHabitacion(info.habitacion.estadoHabitacionId)">{{ nombreEstadoHabitacion(info.habitacion.estadoHabitacionId) }}</span>
-              } @else {
+              @for (info of detalles; track info.habitacion.id) {
+                <span class="habitacion-linea">
+                  @if (detalles.length > 1) { {{ info.habitacion.numero }}: }
+                  <span [class]="claseEstadoHabitacion(info.habitacion.estadoHabitacionId)">{{ nombreEstadoHabitacion(info.habitacion.estadoHabitacionId) }}</span>
+                </span>
+              } @empty {
                 —
               }
             </dd>
@@ -193,10 +198,12 @@
           <div class="message message-warning">
             La reservación ya no está confirmada (cambió su estado). Actualice la lista.
           </div>
-        } @else if (detalle && !habitacionLista) {
+        } @else if (detalles.length && !habitacionLista) {
           <div class="message message-warning">
-            La habitación {{ detalle.habitacion.numero }} está {{ nombreEstadoHabitacion(detalle.habitacion.estadoHabitacionId).toLowerCase() }}.
-            Cuando esté lista (Disponible o Reservada) se puede registrar la entrada.
+            @for (info of noListas; track info.habitacion.id) {
+              La habitación {{ info.habitacion.numero }} está {{ nombreEstadoHabitacion(info.habitacion.estadoHabitacionId).toLowerCase() }}.
+            }
+            Cuando {{ noListas.length > 1 ? 'estén listas' : 'esté lista' }} (Disponible o Reservada) se puede registrar la entrada.
           </div>
         } @else {
           @if (requiereAutorizacion) {

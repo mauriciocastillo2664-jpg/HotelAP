@@ -238,7 +238,7 @@
               @if (fotos.length) {
                 <ul class="galeria-habitacion" role="list">
                   @for (foto of fotos; track foto.url) {
-                    <li><img class="foto-habitacion" [src]="foto.url" [alt]="foto.descripcion" loading="lazy"></li>
+                    <li><img class="foto-habitacion" [src]="foto.url | rutaImagen" [alt]="foto.descripcion" loading="lazy"></li>
                   }
                 </ul>
               }

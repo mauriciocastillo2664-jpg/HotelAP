@@ -25,7 +25,8 @@ interface IHabitacionDetalle {
 }
 
 interface ICuenta {
-  habitacion: IHabitacionDetalle | null;
+  // una reservación puede tener varias habitaciones
+  habitaciones: IHabitacionDetalle[];
   estadia: IEstadia | null;
   cargos: ICargoAdicional[];
   // null si no se pudo consultar, por ejemplo sin Pagos.Leer
@@ -312,7 +313,7 @@ export class SalidasComponent implements OnInit {
 
   private cargarCuenta(reservacion: IReservacion): Observable<ICuenta> {
     return forkJoin({
-      habitacion: this.cargarHabitacion(reservacion.id),
+      habitaciones: this.cargarHabitaciones(reservacion.id),
       estadia: this.estadias.listar(reservacion.id).pipe(
         map(estadias => estadias[estadias.length - 1] ?? null),
         catchError(() => of(null))),
@@ -330,17 +331,20 @@ export class SalidasComponent implements OnInit {
       : of(null);
   }
 
-  private cargarHabitacion(reservacionId: number): Observable<IHabitacionDetalle | null> {
+  private cargarHabitaciones(reservacionId: number): Observable<IHabitacionDetalle[]> {
     const tipos$ = this.tipos ? of(this.tipos) : this.tiposServicio.listar().pipe(catchError(() => of<ITipoHabitacion[]>([])));
     return this.reservaciones.listarHabitaciones(reservacionId).pipe(
       switchMap(habitaciones => habitaciones.length
-        ? forkJoin({ habitacion: this.habitacionesServicio.obtener(habitaciones[0].habitacionId), tipos: tipos$ }).pipe(
-          map(({ habitacion, tipos }) => {
+        ? forkJoin({
+          lista: forkJoin(habitaciones.map(registro => this.habitacionesServicio.obtener(registro.habitacionId))),
+          tipos: tipos$
+        }).pipe(
+          map(({ lista, tipos }) => {
             this.tipos = tipos;
-            return { habitacion, tipo: tipos.find(tipo => tipo.id === habitacion.tipoHabitacionId) ?? null };
+            return lista.map(habitacion => ({ habitacion, tipo: tipos.find(tipo => tipo.id === habitacion.tipoHabitacionId) ?? null }));
           }))
-        : of(null)),
-      catchError(() => of(null))
+        : of<IHabitacionDetalle[]>([])),
+      catchError(() => of<IHabitacionDetalle[]>([]))
     );
   }
 

@@ -149,12 +149,14 @@
               </dd>
             </div>
             <div>
-              <dt>Habitación</dt>
+              <dt>{{ (cuenta?.habitaciones?.length ?? 0) > 1 ? 'Habitaciones' : 'Habitación' }}</dt>
               <dd>
-                @if (cuenta?.habitacion; as info) {
-                  {{ info.habitacion.numero }}
-                  <small>{{ info.tipo?.nombre ?? 'Tipo no disponible' }}</small>
-                } @else {
+                @for (info of cuenta?.habitaciones ?? []; track info.habitacion.id) {
+                  <span class="habitacion-linea">
+                    {{ info.habitacion.numero }}
+                    <small>{{ info.tipo?.nombre ?? 'Tipo no disponible' }}</small>
+                  </span>
+                } @empty {
                   No disponible
                 }
               </dd>

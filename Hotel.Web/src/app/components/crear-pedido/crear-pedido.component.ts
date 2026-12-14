@@ -14,6 +14,7 @@ import {
   PORCENTAJE_ROOM_SERVICE, claseEstadoPedido, estimarTotales, nombreEstadoPedido, nombreModalidad
 } from '../../modelo/restaurante';
 import { ColonesPipe } from '../../pipes/colones.pipe';
+import { RutaImagenPipe } from '../../pipes/ruta-imagen.pipe';
 import { AutenticacionService } from '../../services/autenticacion.service';
 import { ClienteService } from '../../services/cliente.service';
 import { HabitacionService } from '../../services/habitacion.service';
@@ -47,7 +48,7 @@ function fechaFutura(control: AbstractControl<string>): ValidationErrors | null 
 @Component({
   selector: 'app-crear-pedido',
   standalone: true,
-  imports: [ReactiveFormsModule, ColonesPipe, RouterLink],
+  imports: [ReactiveFormsModule, ColonesPipe, RouterLink, RutaImagenPipe],
   templateUrl: './crear-pedido.component.html',
   styleUrls: ['../compartido/pantalla.css', './crear-pedido.component.css']
 })
