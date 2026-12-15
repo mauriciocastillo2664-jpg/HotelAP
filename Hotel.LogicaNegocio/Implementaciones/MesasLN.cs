@@ -34,6 +34,29 @@ public class MesasLN : IMesasLN
         }
         return await _datos.ActivasAsync(cancellationToken);
     }
+    public async Task<Respuesta<List<TReservacionActivaMesa>>> ReservacionesActivasAsync(DateOnly fecha, int usuarioId, CancellationToken cancellationToken)
+    {
+        if (!await _autorizacion.TienePermisoAsync(usuarioId,"Pedidos.Gestionar",cancellationToken))
+        {
+            return Error<List<TReservacionActivaMesa>>("No tiene permiso para reservar mesas a nombre de un huésped.",403);
+        }
+        return await _datos.ReservacionesActivasAsync(fecha,cancellationToken);
+    }
+    public async Task<Respuesta<int>> ReservarParaReservacionAsync(TReservarMesaPersonal datos, int usuarioId, CancellationToken cancellationToken)
+    {
+        if (!await _autorizacion.TienePermisoAsync(usuarioId,"Pedidos.Gestionar",cancellationToken))
+        {
+            return Error<int>("No tiene permiso para reservar mesas a nombre de un huésped.",403);
+        }
+        datos.Observaciones=string.IsNullOrWhiteSpace(datos.Observaciones) ? null : datos.Observaciones.Trim();
+        // el código de la reservación se antepone a las observaciones y la columna admite 300
+        if (datos.ReservacionId<=0 || datos.MesaId<=0 || datos.SolicitudId==Guid.Empty || datos.Observaciones?.Length>250
+            || !HorarioValido(datos.Inicio,datos.DuracionMinutos,datos.Personas))
+        {
+            return Error<int>("Revise la reservación, el horario, la mesa y la cantidad de personas.", 400);
+        }
+        return await _datos.ReservarParaReservacionAsync(datos,usuarioId,cancellationToken);
+    }
     public async Task<Respuesta<List<TMesaDisponible>>> DisponiblesAsync(DateTimeOffset inicio, int minutos, int personas,int usuarioId, CancellationToken cancellationToken)
     {
         if (!await PuedeConsultar(usuarioId,cancellationToken))

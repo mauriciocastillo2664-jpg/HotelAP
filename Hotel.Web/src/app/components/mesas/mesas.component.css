@@ -21,6 +21,7 @@ label {
   margin: 10px 0;
 }
 input,
+select,
 textarea {
   font: inherit;
   padding: 12px;

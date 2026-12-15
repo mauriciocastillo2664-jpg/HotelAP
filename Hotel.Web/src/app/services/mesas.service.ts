@@ -6,6 +6,7 @@ import { IRespuesta } from '../modelo/autenticacion';
 import {
   IMesaDisponible,
   IReservaMesa,
+  IReservacionActivaMesa,
   ISolicitudMesa,
 } from '../modelo/operaciones-hotel';
 import { extraerDatos } from './respuesta-api';
@@ -20,9 +21,15 @@ export class MesasService {
       >(`${this.url}/disponibles`, { params: { inicio, minutos, personas } })
       .pipe(map(extraerDatos));
   }
+  reservacionesActivas(fecha: string) {
+    return this.http
+      .get<IRespuesta<IReservacionActivaMesa[]>>(`${this.url}/reservaciones-activas`, { params: { fecha } })
+      .pipe(map(extraerDatos));
+  }
+  // el personal siempre reserva a nombre del cliente de una reservación activa
   reservar(datos: ISolicitudMesa) {
     return this.http
-      .post<IRespuesta<number>>(this.url, datos)
+      .post<IRespuesta<number>>(`${this.url}/personal`, datos)
       .pipe(map(extraerDatos));
   }
   listar(fecha: string, pagina: number) {
