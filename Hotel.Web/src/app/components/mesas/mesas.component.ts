@@ -12,6 +12,7 @@ import { finalize } from 'rxjs';
 import {
   IMesaDisponible,
   IReservaMesa,
+  IReservacionActivaMesa,
   ISolicitudMesa,
 } from '../../modelo/operaciones-hotel';
 import { AutenticacionService } from '../../services/autenticacion.service';
@@ -38,6 +39,9 @@ export class MesasComponent implements OnInit {
   reservas: IReservaMesa[] = [];
   seleccion: IMesaDisponible | null = null;
   solicitud: ISolicitudMesa | null = null;
+  reservacionesActivas: IReservacionActivaMesa[] = [];
+  reservacionId: number | null = null;
+  cargandoReservaciones = false;
   pagina = 1;
   ocupado = false;
   enLinea = navigator.onLine;
@@ -51,9 +55,6 @@ export class MesasComponent implements OnInit {
   mensaje = '';
   get personal(): boolean {
     return this.autenticacion.tienePermiso('Pedidos.Gestionar');
-  }
-  get huesped(): boolean {
-    return this.autenticacion.tienePermiso('Pedidos.Propios');
   }
   ngOnInit(): void {
     this.listar();
@@ -80,8 +81,7 @@ export class MesasComponent implements OnInit {
     if (this.ocupado) return;
     this.error = '';
     this.mensaje = '';
-    this.seleccion = null;
-    this.solicitud = null;
+    this.volver();
     this.ocupado = true;
     this.servicio
       .disponibles(
@@ -108,18 +108,55 @@ export class MesasComponent implements OnInit {
   }
   elegir(mesa: IMesaDisponible): void {
     this.seleccion = mesa;
+    this.reservacionId = null;
+    this.reservacionesActivas = [];
+    this.error = '';
     this.solicitud = {
+      reservacionId: 0,
       mesaId: mesa.id,
       solicitudId: crypto.randomUUID(),
       inicio: `${this.fecha}T${this.hora}:00-06:00`,
       duracionMinutos: this.minutos,
       personas: this.personas,
-      observaciones: this.observaciones.trim() || null,
+      observaciones: null,
     };
+    this.cargarReservaciones();
+  }
+  cargarReservaciones(): void {
+    this.cargandoReservaciones = true;
+    this.servicio
+      .reservacionesActivas(this.fecha)
+      .pipe(
+        takeUntilDestroyed(this.destruir),
+        finalize(() => (this.cargandoReservaciones = false)),
+      )
+      .subscribe({
+        next: (datos) => {
+          this.reservacionesActivas = datos;
+          if (datos.length === 1) this.reservacionId = datos[0].reservacionId;
+        },
+        error: (error) =>
+          (this.error = mensajeErrorApi(
+            error,
+            'No se pudieron consultar las reservaciones activas.',
+          )),
+      });
+  }
+  volver(): void {
+    this.solicitud = null;
+    this.seleccion = null;
+    this.reservacionId = null;
+    this.reservacionesActivas = [];
   }
   confirmar(): void {
-    const solicitud = this.solicitud;
-    if (!solicitud || this.ocupado || !navigator.onLine) return;
+    const reservacionId = this.reservacionId;
+    if (!this.solicitud || !reservacionId || this.ocupado || !navigator.onLine) return;
+    // misma solicitudId en un reintento para no duplicar la reserva
+    const solicitud: ISolicitudMesa = {
+      ...this.solicitud,
+      reservacionId,
+      observaciones: this.observaciones.trim() || null,
+    };
     this.ocupado = true;
     this.error = '';
     this.servicio
@@ -130,9 +167,9 @@ export class MesasComponent implements OnInit {
       )
       .subscribe({
         next: (id) => {
-          this.mensaje = `Reserva de mesa #${id} procesada. Revisá su estado actualizado en la lista.`;
-          this.solicitud = null;
-          this.seleccion = null;
+          this.mensaje = `Reserva de mesa #${id} confirmada. Puede verla en la lista de reservas del día.`;
+          this.volver();
+          this.observaciones = '';
           this.mesas = [];
           this.ocupado = false;
           this.listar();
@@ -140,11 +177,10 @@ export class MesasComponent implements OnInit {
         error: (error) => {
           this.error = mensajeErrorApi(
             error,
-            'No se confirmó la respuesta. Reintentá aquí para evitar duplicados.',
+            'No se confirmó la respuesta. Reintente aquí para evitar duplicados.',
           );
           if (error.status === 409) {
-            this.solicitud = null;
-            this.seleccion = null;
+            this.volver();
             this.mesas = [];
           }
         },
@@ -152,7 +188,7 @@ export class MesasComponent implements OnInit {
   }
   cambiar(reserva: IReservaMesa, estado: string): void {
     if (this.ocupado || !this.motivo.trim()) {
-      this.error = 'Escribí el motivo antes de cambiar una reserva.';
+      this.error = 'Escriba el motivo antes de cambiar una reserva.';
       return;
     }
     this.ocupado = true;
@@ -173,7 +209,7 @@ export class MesasComponent implements OnInit {
         error: (error) =>
           (this.error = mensajeErrorApi(
             error,
-            'La reserva pudo cambiar. Actualizá antes de reintentar.',
+            'La reserva pudo cambiar. Actualice antes de reintentar.',
           )),
       });
   }

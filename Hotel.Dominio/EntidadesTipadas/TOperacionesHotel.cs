@@ -32,6 +32,25 @@ public class TReservarMesa
     public string? Observaciones { get; set; }
 }
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public class TReservarMesaPersonal
+{
+    public int ReservacionId { get; set; }
+    public int MesaId { get; set; }
+    public Guid SolicitudId { get; set; }
+    public DateTimeOffset Inicio { get; set; }
+    public int DuracionMinutos { get; set; }
+    public int Personas { get; set; }
+    public string? Observaciones { get; set; }
+}
+public class TReservacionActivaMesa
+{
+    public int ReservacionId { get; set; }
+    public string Codigo { get; set; } = string.Empty;
+    public string Cliente { get; set; } = string.Empty;
+    public string Estado { get; set; } = string.Empty;
+    public string? Habitaciones { get; set; }
+}
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public class TCambiarReservaMesa
 {
     public int Id { get; set; }

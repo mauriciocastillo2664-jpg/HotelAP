@@ -27,7 +27,15 @@ export interface IReservaMesa {
   observaciones: string | null;
   version: string;
 }
+export interface IReservacionActivaMesa {
+  reservacionId: number;
+  codigo: string;
+  cliente: string;
+  estado: string;
+  habitaciones: string | null;
+}
 export interface ISolicitudMesa {
+  reservacionId: number;
   mesaId: number;
   solicitudId: string;
   inicio: string;

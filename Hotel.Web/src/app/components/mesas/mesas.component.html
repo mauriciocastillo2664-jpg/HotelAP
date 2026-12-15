@@ -1,7 +1,7 @@
 <h1>Reservas de mesas</h1>
 @if (!enLinea) {
   <p role="status">
-    Sin conexión. Necesitás internet para consultar o confirmar una reserva.
+    Sin conexión. Necesita conexión para consultar o confirmar una reserva.
   </p>
 }
 <p>
@@ -16,9 +16,7 @@
 }
 <form (ngSubmit)="buscar()">
   <fieldset [disabled]="ocupado || !!solicitud">
-    <legend>
-      {{ huesped ? "Buscar una mesa" : "Consultar disponibilidad" }}
-    </legend>
+    <legend>Consultar disponibilidad</legend>
     <label
       >Fecha<input name="fecha" type="date" [(ngModel)]="fecha" required
     /></label>
@@ -49,15 +47,6 @@
         max="12"
         required
     /></label>
-    @if (huesped) {
-      <label
-        >Observaciones<textarea
-          name="observaciones"
-          [(ngModel)]="observaciones"
-          maxlength="300"
-        ></textarea>
-      </label>
-    }
     <button type="submit">Buscar mesas</button>
   </fieldset>
 </form>
@@ -66,15 +55,13 @@
     <article>
       <h2>{{ mesa.nombre }}</h2>
       <p>Hasta {{ mesa.capacidad }} personas</p>
-      @if (huesped) {
-        <button
-          type="button"
-          (click)="elegir(mesa)"
-          [disabled]="ocupado || !!solicitud"
-        >
-          Elegir {{ mesa.nombre }}
-        </button>
-      }
+      <button
+        type="button"
+        (click)="elegir(mesa)"
+        [disabled]="ocupado || !!solicitud"
+      >
+        Elegir {{ mesa.nombre }}
+      </button>
     </article>
   }
 </section>
@@ -86,18 +73,48 @@
       {{ datos.inicio | date: "dd/MM/yyyy HH:mm" : "-0600" }} ·
       {{ datos.personas }} personas · {{ datos.duracionMinutos }} minutos.
     </p>
+    @if (cargandoReservaciones) {
+      <p role="status">Consultando las reservaciones activas…</p>
+    } @else if (!reservacionesActivas.length) {
+      <p role="alert" class="error">
+        No hay ninguna reservación activa para esa fecha que pueda ocupar una
+        mesa.
+      </p>
+    } @else {
+      <label
+        >Reservación del huésped<select
+          name="reservacion"
+          [(ngModel)]="reservacionId"
+          required
+        >
+          <option [ngValue]="null">Elija la reservación</option>
+          @for (reservacion of reservacionesActivas; track reservacion.reservacionId) {
+            <option [ngValue]="reservacion.reservacionId">
+              {{ reservacion.codigo }} · {{ reservacion.cliente }}
+              @if (reservacion.habitaciones) {
+                · Hab. {{ reservacion.habitaciones }}
+              }
+              · {{ reservacion.estado === "EnCurso" ? "En curso" : reservacion.estado }}
+            </option>
+          }
+        </select></label
+      >
+      <label
+        >Observaciones<textarea
+          name="observaciones"
+          [(ngModel)]="observaciones"
+          maxlength="250"
+        ></textarea>
+      </label>
+    }
     <button
       type="button"
       (click)="confirmar()"
-      [disabled]="ocupado || !enLinea"
+      [disabled]="ocupado || !enLinea || !reservacionId"
     >
       Confirmar mesa
     </button>
-    <button
-      type="button"
-      (click)="solicitud = null; seleccion = null"
-      [disabled]="ocupado"
-    >
+    <button type="button" (click)="volver()" [disabled]="ocupado">
       Volver
     </button>
   </section>
