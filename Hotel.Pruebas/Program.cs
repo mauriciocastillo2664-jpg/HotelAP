@@ -1,12 +1,17 @@
 using Hotel.API.Controllers;
+using Hotel.API.Configuracion;
 using Hotel.API.Middleware;
 using Hotel.Dominio.EntidadesTipadas;
 using Hotel.Dominio.InterfazLN;
 using Hotel.LogicaNegocio.Implementaciones;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using System.Security.Claims;
 
 int aprobadas = 0;
 void Verificar(bool resultado, string caso)
@@ -60,12 +65,35 @@ Verificar(originales.Length > 0, "Rutas originales disponibles");
 Verificar(originales.All(original => rutas.Any(r =>
     r.RoutePattern.RawText == "api/v1/" + original.RoutePattern.RawText![4..]
     && r.DisplayName == original.DisplayName)), "Cada acción tiene su equivalente v1");
+var estadoCuenta = new SinPermisos();
+using var serviciosCuenta = new ServiceCollection()
+    .AddSingleton<IAutorizacionLN>(estadoCuenta).BuildServiceProvider();
+var http = new DefaultHttpContext { RequestServices = serviciosCuenta };
+var esquema = new AuthenticationScheme("Bearer", null, typeof(JwtBearerHandler));
+var opciones = new JwtBearerOptions();
+var identidad = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("sub", "7") }, "Bearer"));
+
+var antesDelBloqueo = new TokenValidatedContext(http, esquema, opciones) { Principal = identidad };
+await ValidacionCuentaJwt.ValidarAsync(antesDelBloqueo);
+Verificar(antesDelBloqueo.Result?.Failure == null, "Admite una cuenta activa");
+
+estadoCuenta.Activo = false;
+var despuesDelBloqueo = new TokenValidatedContext(http, esquema, opciones) { Principal = identidad };
+await ValidacionCuentaJwt.ValidarAsync(despuesDelBloqueo);
+Verificar(despuesDelBloqueo.Result?.Failure != null, "Rechaza el mismo token después de bloquear la cuenta");
+
+var sinIdentificador = new TokenValidatedContext(http, esquema, opciones);
+await ValidacionCuentaJwt.ValidarAsync(sinIdentificador);
+Verificar(sinIdentificador.Result?.Failure != null, "Rechaza un token sin identificador");
+
 Console.WriteLine($"{aprobadas} comprobaciones correctas.");
 
 sealed class SinPermisos : IAutorizacionLN
 {
+    public bool Activo { get; set; } = true;
+
     public Task<bool> UsuarioActivoAsync(int usuarioId, CancellationToken cancellationToken = default)
-        => Task.FromResult(true);
+        => Task.FromResult(Activo);
 
     public Task<bool> TienePermisoAsync(int usuarioId, string permiso, CancellationToken cancellationToken = default)
         => Task.FromResult(false);
