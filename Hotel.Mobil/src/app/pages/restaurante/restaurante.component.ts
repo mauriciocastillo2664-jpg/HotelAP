@@ -177,8 +177,16 @@ export class RestauranteComponent implements OnInit, AfterViewInit {
     }
     this.formulario.markAllAsTouched();
     this.errorPedido = '';
+    if (!this.carrito.resultadoIncierto()) {
+      const fechaDeseada = this.formulario.controls.fechaHoraDeseada;
+      fechaDeseada.updateValueAndValidity({ emitEvent: false });
+      if (fechaDeseada.hasError('fechaInvalida')) {
+        this.errorPedido = 'Elija una fecha y hora futuras de Costa Rica o deje el campo vacío para pedir ahora.';
+        return;
+      }
+    }
     if (this.formulario.invalid) {
-      this.errorPedido = 'Revise las instrucciones, el descuento y la fecha y hora del hotel.';
+      this.errorPedido = 'Revise las instrucciones, el descuento y los datos de entrega.';
       return;
     }
     const entrega = this.formulario.getRawValue();
