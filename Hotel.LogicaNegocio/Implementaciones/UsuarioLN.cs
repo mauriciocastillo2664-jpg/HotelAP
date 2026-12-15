@@ -103,6 +103,11 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
             return Fallar<bool>("El usuario y el estado deben ser positivos.", 400);
         }
 
+        if (usuarioId == usuarioDestinoId)
+        {
+            return Fallar<bool>("No puede cambiar el estado de su propia cuenta.", 409);
+        }
+
         Respuesta<bool> resultado = new() { Data = true };
         await _unidadDeTrabajo.EjecutarEnTransaccionAsync(async token =>
         {
@@ -191,6 +196,12 @@ public class UsuarioLN : BaseLN<UsuarioLN>, IUsuarioLN
             if (!await _autorizacion.TienePermisoAsync(usuarioId, "Usuarios.Gestionar", token))
             {
                 resultado = Fallar<bool>("No tiene permiso para administrar usuarios y roles.", 403);
+                return;
+            }
+
+            if (usuarioId == usuarioDestinoId)
+            {
+                resultado = Fallar<bool>("No puede cambiar los roles de su propia cuenta.", 409);
                 return;
             }
 

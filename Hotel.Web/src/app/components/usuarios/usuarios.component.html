@@ -173,7 +173,7 @@
           }
           <h4>Cambiar estado</h4>
           @if (esCuentaPropia) {
-            <p class="help">Para evitar perder su acceso, el estado de su propia cuenta debe cambiarlo otro administrador.</p>
+            <p class="help">Puede editar sus datos. Otro administrador debe gestionar el estado y los roles de su cuenta.</p>
           }
           <div class="option-list">
             @for (estado of estados; track estado.id) {
@@ -189,7 +189,7 @@
             @for (rol of roles; track rol.id) {
               <li>
                 <div><strong>{{ rol.nombre }}</strong><small>{{ rol.descripcion || 'Sin descripción' }}</small></div>
-                <button type="button" class="button button-secondary" (click)="prepararRol(rol, tieneRol(rol.id))" [disabled]="ocupado">
+                <button type="button" class="button button-secondary" (click)="prepararRol(rol, tieneRol(rol.id))" [disabled]="ocupado || esCuentaPropia">
                   {{ tieneRol(rol.id) ? 'Quitar rol' : 'Asignar rol' }}
                 </button>
               </li>

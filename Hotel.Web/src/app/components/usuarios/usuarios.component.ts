@@ -258,7 +258,7 @@ export class UsuariosComponent implements OnInit {
   }
 
   prepararRol(rol: IRol, quitar: boolean): void {
-    if (this.ocupado || !this.seleccionado) {
+    if (this.ocupado || this.esCuentaPropia || !this.seleccionado) {
       return;
     }
     this.accion = { tipo: quitar ? 'quitarRol' : 'asignarRol', id: rol.id, nombre: rol.nombre };
